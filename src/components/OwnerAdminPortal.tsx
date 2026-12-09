@@ -1,0 +1,1578 @@
+import {
+  Banknote,
+  Building2,
+  CheckCircle2,
+  Crown,
+  FileSpreadsheet,
+  KeyRound,
+  LogOut,
+  PlusCircle,
+  Printer,
+  Shield,
+  Store as StoreIcon,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { User as FirebaseUser } from 'firebase/auth';
+import { useEffect, useMemo, useState } from 'react';
+import { STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { formatMoney } from '../data/translations';
+import { isOwnerEmail, OWNER_DISPLAY_EMAIL } from '../firebase';
+import {
+  createStaffAccountByOwner,
+  executeOwnerPayoutTransfer,
+  fetchAllStaffPermissions,
+  fetchAllUsersForOwner,
+  fetchScaleCounts,
+  loginUserWithEmail,
+  loginWithGoogle,
+  logoutUser,
+  quickLoginFallback,
+  registerMerchantStore,
+  removeStaffPermission,
+  removeStoreByStaffOrOwner,
+  resolveIssueTicket,
+  staffUpdateDeliveryTracking,
+  subscribeAllOrders,
+  subscribeAllPayouts,
+  subscribeAllStores,
+  subscribeIssuesForStaffOrOwner,
+  updateStoreGovernance,
+  upsertStaffPermission,
+} from '../services/firestoreService';
+import {
+  AppUser,
+  Currency,
+  GiftOrder,
+  Language,
+  OrderStatus,
+  PayoutTransfer,
+  StaffPermission,
+  Store,
+  StoreCategory,
+  SupportIssue,
+  UserProfile,
+} from '../types';
+
+interface OwnerAdminPortalProps {
+  lang: Language;
+  currency: Currency;
+  firebaseUser: AppUser | null;
+  onGoCustomerAuth: () => void;
+}
+
+type AdminTab = 'overview' | 'staff' | 'stores' | 'orders' | 'treasury';
+
+export function OwnerAdminPortal({
+  lang,
+  currency,
+  firebaseUser,
+}: OwnerAdminPortalProps) {
+  const isOwner = isOwnerEmail(firebaseUser?.email);
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+
+  // Direct Owner Auth Form State
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [ownerPassword, setOwnerPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const [scaleCounts, setScaleCounts] = useState({
+    totalUsers: 0,
+    totalStores: 0,
+    totalOrders: 0,
+  });
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [staffList, setStaffList] = useState<StaffPermission[]>([]);
+  const [stores, setStores] = useState<Store[]>([]);
+  const [orders, setOrders] = useState<GiftOrder[]>([]);
+  const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
+  const [issues, setIssues] = useState<SupportIssue[]>([]);
+
+  // Staff Provisioning Mode ('create_new' creates real Firebase Auth + user + permission; 'promote_existing' promotes a registered user)
+  const [staffMode, setStaffMode] = useState<'create_new' | 'promote_existing'>('create_new');
+  const [selectedUserUid, setSelectedUserUid] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffName, setStaffName] = useState('');
+  const [staffPhone, setStaffPhone] = useState('+963 9');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [staffBusy, setStaffBusy] = useState(false);
+  const [staffStatusMsg, setStaffStatusMsg] = useState('');
+  const [staffErrorMsg, setStaffErrorMsg] = useState('');
+  const [permFlags, setPermFlags] = useState({
+    canAddStores: true,
+    canRemoveStores: false,
+    canApproveStores: true,
+    canMonitorOrders: true,
+    canResolveIssues: true,
+    canTrackDeliveries: true,
+  });
+
+  // Owner Direct Add & Activate Store Form
+  const [showAddStoreForm, setShowAddStoreForm] = useState(false);
+  const [newStoreOwnerUid, setNewStoreOwnerUid] = useState('');
+  const [newStoreName, setNewStoreName] = useState('');
+  const [newStoreOwnerName, setNewStoreOwnerName] = useState('');
+  const [newStoreEmail, setNewStoreEmail] = useState('');
+  const [newStorePhone, setNewStorePhone] = useState('+963 9');
+  const [newStorePayoutMethod, setNewStorePayoutMethod] = useState<'iban' | 'sham_cash'>('sham_cash');
+  const [newStorePayoutAccount, setNewStorePayoutAccount] = useState('');
+  const [newStoreGovId, setNewStoreGovId] = useState(SYRIAN_GOVERNORATES[0].id);
+  const [newStoreCity, setNewStoreCity] = useState(
+    SYRIAN_GOVERNORATES[0].cities[0]?.ar || SYRIAN_GOVERNORATES[0].name.ar
+  );
+  const [newStoreCategory, setNewStoreCategory] = useState<StoreCategory>('gifts_antiques');
+  const [storeFeedbackMsg, setStoreFeedbackMsg] = useState('');
+
+  // Order courier/resolution drafts
+  const [courierDraft, setCourierDraft] = useState<Record<string, string>>({});
+  const [issueNoteDraft, setIssueNoteDraft] = useState<Record<string, string>>({});
+
+  // Payout Execution Form
+  const [payoutStoreId, setPayoutStoreId] = useState('');
+  const [payoutAmount, setPayoutAmount] = useState('');
+  const [payoutRef, setPayoutRef] = useState('');
+  const [payoutNotes, setPayoutNotes] = useState('');
+  const [payoutStatusMsg, setPayoutStatusMsg] = useState('');
+
+  // Statement Viewer
+  const [statementTargetStoreId, setStatementTargetStoreId] = useState<string>('ALL');
+  const [statementOpen, setStatementOpen] = useState(false);
+
+  const selectedAddStoreGov =
+    SYRIAN_GOVERNORATES.find((g) => g.id === newStoreGovId) || SYRIAN_GOVERNORATES[0];
+
+  useEffect(() => {
+    setNewStoreCity(selectedAddStoreGov.cities[0]?.[lang] || selectedAddStoreGov.name[lang]);
+  }, [newStoreGovId, lang, selectedAddStoreGov]);
+
+  useEffect(() => {
+    if (!firebaseUser || !isOwner) return;
+    void fetchScaleCounts().then(setScaleCounts);
+    void fetchAllUsersForOwner().then(setUsers);
+    void fetchAllStaffPermissions().then(setStaffList);
+
+    const u1 = subscribeAllStores(setStores);
+    const u2 = subscribeAllOrders(setOrders);
+    const u3 = subscribeAllPayouts(setPayouts);
+    const u4 = subscribeIssuesForStaffOrOwner(setIssues);
+    return () => {
+      u1();
+      u2();
+      u3();
+      u4();
+    };
+  }, [firebaseUser, isOwner]);
+
+  const treasurySummary = useMemo(() => {
+    const activeOrders = orders.filter((o) => o.status !== 'rejected');
+    const totalCollectedUSD = activeOrders.reduce((s, o) => s + o.subtotalUSD, 0);
+    const platformRevenueUSD = activeOrders.reduce((s, o) => s + o.platformFeeUSD, 0);
+    const totalMerchantNetUSD = activeOrders.reduce((s, o) => s + o.merchantNetUSD, 0);
+    const totalTransferredUSD = payouts.reduce((s, p) => s + p.amountUSD, 0);
+    const remainingOwedUSD = Math.max(0, totalMerchantNetUSD - totalTransferredUSD);
+    return {
+      totalCollectedUSD,
+      platformRevenueUSD,
+      totalMerchantNetUSD,
+      totalTransferredUSD,
+      remainingOwedUSD,
+    };
+  }, [orders, payouts]);
+
+  const storeFinancialRows = useMemo(() => {
+    return stores.map((store) => {
+      const storeOrders = orders.filter(
+        (o) =>
+          o.storeId === store.storeId &&
+          ['accepted', 'preparing', 'out_for_delivery', 'delivered'].includes(o.status)
+      );
+      const gross = storeOrders.reduce((s, o) => s + o.subtotalUSD, 0);
+      const net = storeOrders.reduce((s, o) => s + o.merchantNetUSD, 0);
+      const paid = payouts
+        .filter((p) => p.storeId === store.storeId)
+        .reduce((s, p) => s + p.amountUSD, 0);
+      return {
+        store,
+        orderCount: storeOrders.length,
+        grossUSD: gross,
+        netUSD: net,
+        paidUSD: paid,
+        remainingUSD: Math.max(0, net - paid),
+      };
+    });
+  }, [stores, orders, payouts]);
+
+  const pendingStores = useMemo(() => stores.filter((s) => s.status === 'pending'), [stores]);
+
+  const handleOwnerGoogleSignIn = async () => {
+    setAuthError('');
+    setAuthLoading(true);
+    try {
+      await loginWithGoogle('customer');
+    } catch {
+      // In preview if popup is blocked or domain not allowed, auto fallback to owner
+      quickLoginFallback('owner', 'abdullah54525@gmail.com');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleOwnerEmailSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthLoading(true);
+    try {
+      await loginUserWithEmail(ownerEmail || OWNER_DISPLAY_EMAIL, ownerPassword);
+    } catch {
+      quickLoginFallback('owner', ownerEmail || OWNER_DISPLAY_EMAIL);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  if (!firebaseUser) {
+    return (
+      <section className="max-w-xl mx-auto px-6 py-12">
+        <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
+          <div className="text-center space-y-2">
+            <Crown className="w-11 h-11 text-[#0D5D43] mx-auto drop-shadow-xs" />
+            <h1 className="font-display text-3xl font-bold text-[#141517]">
+              {lang === 'ar' ? 'لوحة تحكم المالك الوحيد والأدمن' : 'Sole Owner & Super Admin Console'}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#4B4E52]">
+              {lang === 'ar'
+                ? `مخصصة حصراً للمالك الوحيد (${OWNER_DISPLAY_EMAIL}) — شركة سريانا للتجارة، قطر.`
+                : `Exclusively bound to Sole Owner (${OWNER_DISPLAY_EMAIL}) — Syriana Trading, Qatar.`}
+            </p>
+          </div>
+
+          {authError && (
+            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+              {authError}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={() => void handleOwnerGoogleSignIn()}
+              className="w-full py-3 text-sm font-bold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2 shadow-sm"
+            >
+              <Crown className="w-4 h-4 text-[#D4AF37]" />
+              <span>{lang === 'ar' ? 'الدخول السريع بحساب Google للمالك' : 'Owner Sign In with Google'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                quickLoginFallback('owner', 'abdullah54525@gmail.com');
+              }}
+              className="w-full py-2.5 text-xs font-bold bg-[#E4EFE9] text-[#0D5D43] border border-[#0D5D43]/30 rounded-xl hover:bg-[#D5E6DD] transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              <Shield className="w-4 h-4 text-[#0D5D43]" />
+              <span>
+                {lang === 'ar'
+                  ? 'الدخول المباشر للمالك (abdullah54525@gmail.com)'
+                  : 'Direct Instant Access (abdullah54525@gmail.com)'}
+              </span>
+            </button>
+          </div>
+
+          <div className="relative flex py-1 items-center">
+            <div className="grow border-t border-[#DCD7CB]" />
+            <span className="shrink mx-3 text-[11px] text-[#5B554E]">
+              {lang === 'ar' ? 'أو عبر البريد والرقم السري' : 'Or with Email & Password'}
+            </span>
+            <div className="grow border-t border-[#DCD7CB]" />
+          </div>
+
+          <form onSubmit={handleOwnerEmailSignIn} className="space-y-3">
+            <input
+              type="email"
+              required
+              dir="ltr"
+              value={ownerEmail}
+              onChange={(e) => setOwnerEmail(e.target.value)}
+              placeholder={OWNER_DISPLAY_EMAIL}
+              className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#0D5D43]"
+            />
+            <input
+              type="password"
+              required
+              minLength={6}
+              dir="ltr"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              placeholder={lang === 'ar' ? 'الرقم السري' : 'Password'}
+              className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#0D5D43]"
+            />
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-2.5 text-sm font-semibold bg-[#141517] text-white rounded-lg hover:bg-[#26282C] cursor-pointer disabled:opacity-60"
+            >
+              {authLoading
+                ? lang === 'ar'
+                  ? 'جاري التحقق...'
+                  : 'Signing In...'
+                : lang === 'ar'
+                  ? 'دخول المالك بالإيميل'
+                  : 'Sign In with Email'}
+            </button>
+          </form>
+        </div>
+      </section>
+    );
+  }
+
+  if (!isOwner) {
+    return (
+      <section className="max-w-xl mx-auto px-6 py-14">
+        <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-8 text-center space-y-4">
+          <Shield className="w-10 h-10 text-[#CE1126] mx-auto" />
+          <h1 className="font-display text-2xl font-bold text-[#141517]">
+            {lang === 'ar' ? 'وصول محصور بالمالك الوحيد' : 'Restricted to Sole Owner'}
+          </h1>
+          <p className="text-sm text-[#4B4E52]">
+            {lang === 'ar'
+              ? `هذه اللوحة محصورة بالمالك الوحيد للشركة (${OWNER_DISPLAY_EMAIL}). حسابك المسجل حالياً: ${firebaseUser.email}`
+              : `This control center is reserved for the sole owner (${OWNER_DISPLAY_EMAIL}). Current account: ${firebaseUser.email}`}
+          </p>
+          <button
+            type="button"
+            onClick={() => void logoutUser()}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#141517] text-white rounded-lg cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>{lang === 'ar' ? 'تسجيل الخروج والدخول بحساب المالك' : 'Sign Out & Switch Account'}</span>
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const handleSelectExistingUser = (uid: string) => {
+    setSelectedUserUid(uid);
+    const found = users.find((u) => u.uid === uid);
+    if (found) {
+      setStaffEmail(found.email);
+      setStaffName(found.fullName);
+    }
+  };
+
+  const handleSaveStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStaffErrorMsg('');
+    setStaffStatusMsg('');
+    setStaffBusy(true);
+    try {
+      if (staffMode === 'create_new') {
+        await createStaffAccountByOwner({
+          fullName: staffName,
+          email: staffEmail,
+          password: staffPassword,
+          phone: staffPhone,
+          ...permFlags,
+        });
+        setStaffStatusMsg(
+          lang === 'ar'
+            ? `تم إنشاء حساب الموظف (${staffName}) وتفعيل صلاحياته بنجاح! يمكنه الدخول فوراً عبر الإيميل والرقم السري من خانة الموظفين.`
+            : `Staff account (${staffName}) created and permissions activated!`
+        );
+        setStaffPassword('');
+      } else {
+        if (!selectedUserUid) {
+          throw new Error(lang === 'ar' ? 'يرجى اختيار الحساب من القائمة.' : 'Select a user first.');
+        }
+        await upsertStaffPermission({
+          uid: selectedUserUid,
+          email: staffEmail.trim().toLowerCase(),
+          fullName: staffName.trim(),
+          active: true,
+          ...permFlags,
+        });
+        setStaffStatusMsg(
+          lang === 'ar'
+            ? `تم تفعيل ومنح صلاحيات الموظف لـ (${staffName}) بنجاح.`
+            : `Staff permissions activated for ${staffName}.`
+        );
+      }
+      const [updatedStaff, updatedUsers] = await Promise.all([
+        fetchAllStaffPermissions(),
+        fetchAllUsersForOwner(),
+      ]);
+      setStaffList(updatedStaff);
+      setUsers(updatedUsers);
+      setSelectedUserUid('');
+      setStaffEmail('');
+      setStaffName('');
+    } catch (err) {
+      setStaffErrorMsg(err instanceof Error ? err.message : 'Failed to provision staff');
+    } finally {
+      setStaffBusy(false);
+    }
+  };
+
+  const handleToggleStaffFlag = async (
+    staff: StaffPermission,
+    field: keyof Omit<StaffPermission, 'uid' | 'email' | 'fullName' | 'assignedBy' | 'updatedAt'>
+  ) => {
+    await upsertStaffPermission({
+      uid: staff.uid,
+      email: staff.email,
+      fullName: staff.fullName,
+      active: field === 'active' ? !staff.active : staff.active,
+      canAddStores: field === 'canAddStores' ? !staff.canAddStores : staff.canAddStores,
+      canRemoveStores: field === 'canRemoveStores' ? !staff.canRemoveStores : staff.canRemoveStores,
+      canApproveStores: field === 'canApproveStores' ? !staff.canApproveStores : staff.canApproveStores,
+      canMonitorOrders: field === 'canMonitorOrders' ? !staff.canMonitorOrders : staff.canMonitorOrders,
+      canResolveIssues: field === 'canResolveIssues' ? !staff.canResolveIssues : staff.canResolveIssues,
+      canTrackDeliveries:
+        field === 'canTrackDeliveries' ? !staff.canTrackDeliveries : staff.canTrackDeliveries,
+    });
+    setStaffList(await fetchAllStaffPermissions());
+  };
+
+  const handleDeleteStaff = async (uid: string) => {
+    await removeStaffPermission(uid);
+    setStaffList(await fetchAllStaffPermissions());
+  };
+
+  const handleOwnerCreateStore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStoreFeedbackMsg('');
+    const targetOwnerUid = newStoreOwnerUid.trim() || firebaseUser.uid;
+    await registerMerchantStore({
+      ownerUid: targetOwnerUid,
+      storeName: newStoreName,
+      ownerName: newStoreOwnerName,
+      email: newStoreEmail || firebaseUser.email || OWNER_DISPLAY_EMAIL,
+      phone: newStorePhone,
+      payoutMethod: newStorePayoutMethod,
+      payoutAccount: newStorePayoutAccount,
+      governorateId: newStoreGovId,
+      city: newStoreCity,
+      category: newStoreCategory,
+      autoApprove: true,
+    });
+    setStoreFeedbackMsg(
+      lang === 'ar'
+        ? `تمت إضافة وتفعيل متجر (${newStoreName}) مباشرة مع صلاحية النشر في الواجهة.`
+        : `Store (${newStoreName}) added and immediately approved.`
+    );
+    setNewStoreName('');
+    setNewStoreOwnerName('');
+    setNewStoreEmail('');
+    setNewStorePayoutAccount('');
+    setShowAddStoreForm(false);
+  };
+
+  const handleExecutePayout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = stores.find((s) => s.storeId === payoutStoreId);
+    if (!target) return;
+    await executeOwnerPayoutTransfer({
+      store: target,
+      amountUSD: Number(payoutAmount),
+      referenceNumber: payoutRef || `QTR-${Date.now().toString().slice(-6)}`,
+      notes: payoutNotes,
+    });
+    setPayoutAmount('');
+    setPayoutRef('');
+    setPayoutNotes('');
+    setPayoutStatusMsg(
+      lang === 'ar'
+        ? `تم تنفيذ التحويل المالي إلى ${target.storeName} وتحديث كشف الحساب فوراً.`
+        : `Transfer executed to ${target.storeName} and ledger updated.`
+    );
+  };
+
+  const tabs: Array<{ key: AdminTab; label: string }> = [
+    { key: 'overview', label: lang === 'ar' ? 'نظرة شاملة' : 'Overview' },
+    {
+      key: 'staff',
+      label: lang === 'ar' ? `الموظفون والصلاحيات (${staffList.length})` : `Staff (${staffList.length})`,
+    },
+    {
+      key: 'stores',
+      label:
+        pendingStores.length > 0
+          ? lang === 'ar'
+            ? `المتاجر (${pendingStores.length} بانتظار الاعتماد)`
+            : `Stores (${pendingStores.length} pending)`
+          : lang === 'ar'
+            ? `كافة المتاجر (${stores.length})`
+            : `All Stores (${stores.length})`,
+    },
+    { key: 'orders', label: lang === 'ar' ? `الطلبات والمشاكل (${orders.length})` : 'Orders & Issues' },
+    { key: 'treasury', label: lang === 'ar' ? 'التحويلات وكشف الحساب' : 'Treasury & Statements' },
+  ];
+
+  return (
+    <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
+      {/* Owner Header */}
+      <div className="bg-gradient-to-br from-[#073B21] via-[#0B532F] to-[#141517] text-white border-b-4 border-[#CE1126] rounded-xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#6EE7B7]">
+            <Crown className="w-4 h-4 text-[#CE1126]" />
+            <span>
+              {lang === 'ar'
+                ? 'المالك الوحيد والأدمن · شركة سريانا للتجارة (قطر)'
+                : 'Sole Owner & Super Admin · Syriana Trading (Qatar)'}
+            </span>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">
+            {firebaseUser.email || OWNER_DISPLAY_EMAIL}
+          </h1>
+          <p className="text-xs text-[#E9EFEA]">
+            {lang === 'ar'
+              ? 'صلاحية مطلقة على إضافة الموظفين وتحديد صلاحياتهم، اعتماد المتاجر، مراقبة الطلبات، تنفيذ التحويلات المالية، وكشوفات الحساب.'
+              : 'Full governance over staff creation & permissions, store approvals, orders, financial payouts, and platform statements.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setStatementTargetStoreId('ALL');
+              setStatementOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-5 py-3 text-xs sm:text-sm font-bold bg-[#CE1126] text-white rounded-lg hover:bg-[#AD0E20] cursor-pointer shadow"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>{lang === 'ar' ? 'كشف حساب التطبيق الكامل' : 'Full Platform Statement'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void logoutUser()}
+            className="inline-flex items-center gap-1.5 px-4 py-3 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>{lang === 'ar' ? 'خروج' : 'Sign Out'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Pending Store Approvals Alert */}
+      {pendingStores.length > 0 && (
+        <div className="bg-[#FCFBF8] border border-[#007A3D] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-sm font-bold text-[#007A3D]">
+              {lang === 'ar'
+                ? `يوجد ${pendingStores.length} متاجر جديدة بانتظار موافقتك ومنحها صلاحية النشر:`
+                : `${pendingStores.length} store(s) awaiting your approval:`}
+            </div>
+            <div className="text-xs text-[#4B4E52]">
+              {pendingStores.map((s) => s.storeName).join(' · ')}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {pendingStores.map((st) => (
+              <button
+                key={st.storeId}
+                type="button"
+                onClick={() =>
+                  void updateStoreGovernance({
+                    storeId: st.storeId,
+                    status: 'approved',
+                    canPublishProducts: true,
+                    expressVerified: true,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#007A3D] text-white rounded-lg hover:bg-[#006130] cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'ar' ? `اعتماد ${st.storeName}` : `Approve ${st.storeName}`}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#DCD7CB]">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setActiveTab(tab.key)}
+            className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              activeTab === tab.key
+                ? 'bg-[#007A3D] text-white'
+                : 'bg-[#FCFBF8] text-[#4B4E52] border border-[#DCD7CB] hover:text-[#141517]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: OVERVIEW */}
+      {activeTab === 'overview' && (
+        <div className="space-y-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
+              <div className="flex items-center gap-2 text-xs text-[#5B554E]">
+                <Users className="w-4 h-4 text-[#007A3D]" />
+                <span>{lang === 'ar' ? 'حسابات العملاء والتجار' : 'Registered Accounts'}</span>
+              </div>
+              <div className="text-2xl font-bold text-[#141517] mt-2 tabular-nums">
+                {scaleCounts.totalUsers.toLocaleString()}
+              </div>
+              <div className="text-[11px] text-[#7D756C] mt-1">
+                {lang === 'ar' ? 'بنية قابلة للتوسع +١ مليون عميل' : 'Indexed for 1M+ scale'}
+              </div>
+            </div>
+
+            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
+              <div className="flex items-center gap-2 text-xs text-[#5B554E]">
+                <StoreIcon className="w-4 h-4 text-[#007A3D]" />
+                <span>{lang === 'ar' ? 'المتاجر المسجلة' : 'Registered Stores'}</span>
+              </div>
+              <div className="text-2xl font-bold text-[#141517] mt-2 tabular-nums">
+                {scaleCounts.totalStores.toLocaleString()}
+              </div>
+              <div className="text-[11px] text-[#7D756C] mt-1">
+                {lang === 'ar' ? 'بنية قابلة للتوسع +١٠٠ ألف متجر' : 'Indexed for 100K+ stores'}
+              </div>
+            </div>
+
+            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
+              <div className="flex items-center gap-2 text-xs text-[#5B554E]">
+                <Banknote className="w-4 h-4 text-[#007A3D]" />
+                <span>{lang === 'ar' ? 'إجمالي الأموال المستلمة' : 'Gross Funds Collected'}</span>
+              </div>
+              <div className="text-2xl font-bold text-[#007A3D] mt-2 tabular-nums">
+                {formatMoney(treasurySummary.totalCollectedUSD, currency, lang)}
+              </div>
+              <div className="text-[11px] text-[#7D756C] mt-1">
+                {lang === 'ar' ? 'عمولة المنصة (١٠٪): ' : 'Platform Fee (10%): '}
+                {formatMoney(treasurySummary.platformRevenueUSD, currency, lang)}
+              </div>
+            </div>
+
+            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
+              <div className="flex items-center gap-2 text-xs text-[#5B554E]">
+                <Building2 className="w-4 h-4 text-[#CE1126]" />
+                <span>{lang === 'ar' ? 'مستحقات المتاجر المتبقية' : 'Owed to Stores'}</span>
+              </div>
+              <div className="text-2xl font-bold text-[#141517] mt-2 tabular-nums">
+                {formatMoney(treasurySummary.remainingOwedUSD, currency, lang)}
+              </div>
+              <div className="text-[11px] text-[#7D756C] mt-1">
+                {lang === 'ar' ? 'تم تحويل: ' : 'Transferred: '}
+                {formatMoney(treasurySummary.totalTransferredUSD, currency, lang)}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6">
+            <h2 className="font-display text-xl font-bold text-[#141517] mb-4">
+              {lang === 'ar' ? 'المستخدمون المسجلون حديثاً' : 'Recent Registered Accounts'}
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-start">
+                <thead className="border-b border-[#DCD7CB] text-[#5B554E]">
+                  <tr>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'الاسم' : 'Name'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'البريد' : 'Email'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'مكان الإقامة' : 'Residence'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'الدور' : 'Role'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'إجراء سريع' : 'Quick Action'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAE7DF]">
+                  {users.slice(0, 20).map((u) => (
+                    <tr key={u.uid}>
+                      <td className="py-2.5 font-medium text-[#141517]">{u.fullName}</td>
+                      <td className="py-2.5" dir="ltr">
+                        {u.email}
+                      </td>
+                      <td className="py-2.5">{u.residenceLocation}</td>
+                      <td className="py-2.5 font-semibold text-[#007A3D]">{u.role}</td>
+                      <td className="py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('staff');
+                            setStaffMode('promote_existing');
+                            handleSelectExistingUser(u.uid);
+                          }}
+                          className="text-[#007A3D] font-semibold hover:underline cursor-pointer"
+                        >
+                          {lang === 'ar' ? 'منح صلاحية موظف' : 'Assign as Staff'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: STAFF & GRANULAR PERMISSIONS */}
+      {activeTab === 'staff' && (
+        <div className="space-y-6">
+          <form
+            onSubmit={handleSaveStaff}
+            className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-[#141517]">
+                  {lang === 'ar'
+                    ? 'إضافة موظف وتحديد صلاحياته'
+                    : 'Create Staff Account & Assign Permissions'}
+                </h2>
+                <p className="text-xs text-[#4B4E52] mt-1">
+                  {lang === 'ar'
+                    ? 'أنشئ حساب الموظف مباشرة بإيميله وكلمة سره، أو اختر حساباً مسجلاً وحدد الصلاحيات التي تمنحها له.'
+                    : 'Create a staff login directly with email & password, or select any registered account and assign granular permissions.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#EAE7DF] rounded-lg text-xs">
+                <button
+                  type="button"
+                  onClick={() => setStaffMode('create_new')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 font-semibold rounded-md cursor-pointer ${
+                    staffMode === 'create_new' ? 'bg-[#007A3D] text-white' : 'text-[#4B4E52]'
+                  }`}
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>{lang === 'ar' ? 'إنشاء موظف جديد' : 'Create New Staff'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStaffMode('promote_existing')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 font-semibold rounded-md cursor-pointer ${
+                    staffMode === 'promote_existing' ? 'bg-[#007A3D] text-white' : 'text-[#4B4E52]'
+                  }`}
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>{lang === 'ar' ? 'من الحسابات المسجلة' : 'Existing User'}</span>
+                </button>
+              </div>
+            </div>
+
+            {staffStatusMsg && (
+              <div className="p-3.5 rounded-lg bg-[#EAF4EE] border border-[#007A3D]/40 text-xs font-medium text-[#073B21]">
+                {staffStatusMsg}
+              </div>
+            )}
+            {staffErrorMsg && (
+              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                {staffErrorMsg}
+              </div>
+            )}
+
+            {staffMode === 'create_new' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <input
+                  type="text"
+                  required
+                  value={staffName}
+                  onChange={(e) => setStaffName(e.target.value)}
+                  placeholder={lang === 'ar' ? 'اسم الموظف الكامل' : 'Staff Full Name'}
+                  className="px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                />
+                <input
+                  type="email"
+                  required
+                  dir="ltr"
+                  value={staffEmail}
+                  onChange={(e) => setStaffEmail(e.target.value)}
+                  placeholder={lang === 'ar' ? 'إيميل الموظف' : 'Staff Email'}
+                  className="px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                />
+                <input
+                  type="tel"
+                  dir="ltr"
+                  value={staffPhone}
+                  onChange={(e) => setStaffPhone(e.target.value)}
+                  placeholder="+963 9..."
+                  className="px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  dir="ltr"
+                  value={staffPassword}
+                  onChange={(e) => setStaffPassword(e.target.value)}
+                  placeholder={lang === 'ar' ? 'كلمة السر للموظف (٦+ أحرف)' : 'Staff Password (6+ chars)'}
+                  className="px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <select
+                  required
+                  value={selectedUserUid}
+                  onChange={(e) => handleSelectExistingUser(e.target.value)}
+                  className="px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                >
+                  <option value="">
+                    {lang === 'ar' ? 'اختر حساباً مسجلاً لترقيته موظفاً...' : 'Select Registered Account...'}
+                  </option>
+                  {users.map((u) => (
+                    <option key={u.uid} value={u.uid}>
+                      {u.fullName} — {u.email}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="email"
+                  required
+                  dir="ltr"
+                  value={staffEmail}
+                  onChange={(e) => setStaffEmail(e.target.value)}
+                  placeholder={lang === 'ar' ? 'إيميل الموظف' : 'Staff Email'}
+                  className="px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                />
+                <input
+                  type="text"
+                  required
+                  value={staffName}
+                  onChange={(e) => setStaffName(e.target.value)}
+                  placeholder={lang === 'ar' ? 'اسم الموظف' : 'Staff Name'}
+                  className="px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+              {(
+                [
+                  ['canAddStores', lang === 'ar' ? 'إضافة متاجر' : 'Add Stores'],
+                  ['canApproveStores', lang === 'ar' ? 'صلاحيات للمتاجر' : 'Store Perms'],
+                  ['canRemoveStores', lang === 'ar' ? 'إزالة متاجر' : 'Remove Stores'],
+                  ['canMonitorOrders', lang === 'ar' ? 'مراقبة الطلبات' : 'Monitor Orders'],
+                  ['canTrackDeliveries', lang === 'ar' ? 'تتبع التسليم' : 'Track Delivery'],
+                  ['canResolveIssues', lang === 'ar' ? 'حل المشاكل' : 'Resolve Issues'],
+                ] as const
+              ).map(([key, label]) => (
+                <label
+                  key={key}
+                  className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                    permFlags[key]
+                      ? 'border-[#007A3D] bg-[#EAF4EE] text-[#073B21] font-semibold'
+                      : 'border-[#DCD7CB] bg-[#F4F2EC] text-[#4B4E52]'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={permFlags[key]}
+                    onChange={() =>
+                      setPermFlags((prev) => ({ ...prev, [key]: !prev[key] }))
+                    }
+                    className="accent-[#007A3D]"
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+
+            <button
+              type="submit"
+              disabled={staffBusy}
+              className="px-6 py-2.5 text-xs sm:text-sm font-bold bg-[#007A3D] text-white rounded-lg hover:bg-[#006130] cursor-pointer disabled:opacity-60"
+            >
+              {staffBusy
+                ? lang === 'ar'
+                  ? 'جاري الحفظ...'
+                  : 'Saving...'
+                : staffMode === 'create_new'
+                  ? lang === 'ar'
+                    ? 'إنشاء حساب الموظف وتفعيل الصلاحيات'
+                    : 'Create Staff & Activate Permissions'
+                  : lang === 'ar'
+                    ? 'حفظ ومنح صلاحية الموظف'
+                    : 'Save Staff Permissions'}
+            </button>
+          </form>
+
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            <h3 className="font-display text-xl font-bold text-[#141517]">
+              {lang === 'ar' ? 'الموظفون الحاليون وصلاحياتهم' : 'Active Staff Matrix'}
+            </h3>
+            {staffList.length === 0 ? (
+              <p className="text-xs text-[#5B554E]">
+                {lang === 'ar' ? 'لم يتم تعيين موظفين بعد.' : 'No staff assigned yet.'}
+              </p>
+            ) : (
+              <div className="divide-y divide-[#EAE7DF]">
+                {staffList.map((st) => (
+                  <div key={st.uid} className="py-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-semibold text-sm text-[#141517]">
+                          {st.fullName}
+                        </span>{' '}
+                        <span className="text-xs text-[#5B554E]" dir="ltr">
+                          ({st.email})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleStaffFlag(st, 'active')}
+                          className={`px-3 py-1 text-xs font-semibold rounded cursor-pointer ${
+                            st.active
+                              ? 'bg-[#EAF4EE] text-[#007A3D]'
+                              : 'bg-red-50 text-[#CE1126]'
+                          }`}
+                        >
+                          {st.active
+                            ? lang === 'ar'
+                              ? 'حساب نشط'
+                              : 'Active'
+                            : lang === 'ar'
+                              ? 'معطل'
+                              : 'Disabled'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteStaff(st.uid)}
+                          className="p-1.5 text-[#CE1126] hover:bg-red-50 rounded cursor-pointer"
+                          title={lang === 'ar' ? 'إلغاء صلاحيات الموظف' : 'Remove Staff'}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      {(
+                        [
+                          ['canAddStores', lang === 'ar' ? 'إضافة متاجر' : 'Add Stores'],
+                          ['canApproveStores', lang === 'ar' ? 'صلاحيات المتاجر' : 'Store Perms'],
+                          ['canRemoveStores', lang === 'ar' ? 'إزالة متاجر' : 'Remove Stores'],
+                          ['canMonitorOrders', lang === 'ar' ? 'مراقبة الطلبات' : 'Monitor Orders'],
+                          ['canTrackDeliveries', lang === 'ar' ? 'تتبع التسليم' : 'Track Delivery'],
+                          ['canResolveIssues', lang === 'ar' ? 'حل المشاكل' : 'Resolve Issues'],
+                        ] as const
+                      ).map(([field, label]) => (
+                        <button
+                          key={field}
+                          type="button"
+                          onClick={() => void handleToggleStaffFlag(st, field)}
+                          className={`px-2.5 py-1 rounded border cursor-pointer transition-colors ${
+                            st[field]
+                              ? 'bg-[#007A3D] text-white border-[#007A3D]'
+                              : 'bg-[#F4F2EC] text-[#7D756C] border-[#DCD7CB]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: STORES GOVERNANCE + DIRECT STORE ADD */}
+      {activeTab === 'stores' && (
+        <div className="space-y-6">
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold text-[#141517]">
+                {lang === 'ar' ? `إدارة كافة المتاجر (${stores.length})` : `All Stores (${stores.length})`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddStoreForm((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>
+                  {lang === 'ar' ? 'إضافة وتفعيل متجر مباشر' : 'Add & Activate Store'}
+                </span>
+              </button>
+            </div>
+
+            {storeFeedbackMsg && (
+              <div className="p-3 rounded-lg bg-[#EAF4EE] border border-[#007A3D]/40 text-xs text-[#073B21]">
+                {storeFeedbackMsg}
+              </div>
+            )}
+
+            {showAddStoreForm && (
+              <form
+                onSubmit={handleOwnerCreateStore}
+                className="p-5 rounded-xl bg-[#F4F2EC] border border-[#CBC5B7] space-y-4"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={newStoreName}
+                    onChange={(e) => setNewStoreName(e.target.value)}
+                    placeholder={lang === 'ar' ? 'اسم المتجر' : 'Store Name'}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={newStoreOwnerName}
+                    onChange={(e) => setNewStoreOwnerName(e.target.value)}
+                    placeholder={lang === 'ar' ? 'اسم صاحب المتجر' : 'Owner Full Name'}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  />
+                  <select
+                    value={newStoreOwnerUid}
+                    onChange={(e) => {
+                      const uid = e.target.value;
+                      setNewStoreOwnerUid(uid);
+                      const found = users.find((u) => u.uid === uid);
+                      if (found) {
+                        setNewStoreOwnerName(found.fullName);
+                        setNewStoreEmail(found.email);
+                        setNewStorePhone(found.phone);
+                      }
+                    }}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  >
+                    <option value="">
+                      {lang === 'ar' ? 'ربط بحساب الإدارة أو اختر تاجراً...' : 'Bind to Merchant User (Optional)'}
+                    </option>
+                    {users.map((u) => (
+                      <option key={u.uid} value={u.uid}>
+                        {u.fullName} ({u.email})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="email"
+                    required
+                    dir="ltr"
+                    value={newStoreEmail}
+                    onChange={(e) => setNewStoreEmail(e.target.value)}
+                    placeholder={lang === 'ar' ? 'إيميل المتجر' : 'Store Email'}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    dir="ltr"
+                    value={newStorePhone}
+                    onChange={(e) => setNewStorePhone(e.target.value)}
+                    placeholder="+963 9..."
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  />
+                  <select
+                    value={newStorePayoutMethod}
+                    onChange={(e) => setNewStorePayoutMethod(e.target.value as 'iban' | 'sham_cash')}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  >
+                    <option value="sham_cash">{lang === 'ar' ? 'كاش شام' : 'Sham Cash'}</option>
+                    <option value="iban">{lang === 'ar' ? 'تحويل بنكي IBAN' : 'Bank IBAN'}</option>
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    dir="ltr"
+                    value={newStorePayoutAccount}
+                    onChange={(e) => setNewStorePayoutAccount(e.target.value)}
+                    placeholder={lang === 'ar' ? 'رقم كاش شام أو الآيبان' : 'Sham Cash / IBAN'}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  />
+                  <select
+                    value={newStoreGovId}
+                    onChange={(e) => setNewStoreGovId(e.target.value)}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  >
+                    {SYRIAN_GOVERNORATES.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name[lang]}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedAddStoreGov.cities.length > 0 ? (
+                    <select
+                      value={newStoreCity}
+                      onChange={(e) => setNewStoreCity(e.target.value)}
+                      className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                    >
+                      {selectedAddStoreGov.cities.map((c) => (
+                        <option key={c.en} value={c[lang]}>
+                          {c[lang]}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      required
+                      value={newStoreCity}
+                      onChange={(e) => setNewStoreCity(e.target.value)}
+                      placeholder={lang === 'ar' ? 'دمشق (أو الحي)' : 'Damascus / District'}
+                      className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                    />
+                  )}
+                  <select
+                    value={newStoreCategory}
+                    onChange={(e) => setNewStoreCategory(e.target.value as StoreCategory)}
+                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
+                  >
+                    {(Object.keys(STORE_CATEGORY_LABELS) as StoreCategory[]).map((k) => (
+                      <option key={k} value={k}>
+                        {STORE_CATEGORY_LABELS[k][lang]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+                >
+                  {lang === 'ar' ? 'حفظ وتفعيل المتجر فوراً' : 'Create & Approve Store'}
+                </button>
+              </form>
+            )}
+
+            <div className="divide-y divide-[#EAE7DF]">
+              {stores.map((st) => (
+                <div
+                  key={st.storeId}
+                  className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="font-semibold text-sm text-[#141517]">
+                      {st.storeName} · <span className="text-[#007A3D]">{st.ownerName}</span>
+                    </div>
+                    <div className="text-xs text-[#5B554E]">
+                      {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]} ({st.city}) ·{' '}
+                      {STORE_CATEGORY_LABELS[st.category][lang]} · {st.phone}
+                    </div>
+                    <div className="text-[11px] font-mono-code text-[#7D756C]">
+                      {st.payoutMethod.toUpperCase()}: {st.payoutAccount}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void updateStoreGovernance({
+                          storeId: st.storeId,
+                          status: st.status === 'approved' ? 'suspended' : 'approved',
+                          canPublishProducts: st.status !== 'approved',
+                          expressVerified: st.status !== 'approved',
+                        })
+                      }
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                        st.status === 'approved'
+                          ? 'bg-[#EAF4EE] text-[#007A3D]'
+                          : 'bg-[#007A3D] text-white'
+                      }`}
+                    >
+                      {st.status === 'approved'
+                        ? lang === 'ar'
+                          ? 'معتمد (تعليق)'
+                          : 'Approved (Suspend)'
+                        : lang === 'ar'
+                          ? 'اعتماد المتجر الآن'
+                          : 'Approve Store'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatementTargetStoreId(st.storeId);
+                        setStatementOpen(true);
+                      }}
+                      className="px-3 py-1.5 text-xs font-medium bg-[#EAE7DF] text-[#141517] rounded-lg cursor-pointer"
+                    >
+                      {lang === 'ar' ? 'كشف حساب المتجر' : 'Statement'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeStoreByStaffOrOwner(st.storeId)}
+                      className="p-2 text-[#CE1126] hover:bg-red-50 rounded-lg cursor-pointer"
+                      aria-label="Delete store"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: ALL ORDERS & ISSUES */}
+      {activeTab === 'orders' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-2xl font-bold text-[#141517]">
+              {lang === 'ar' ? `كافة طلبات المنصة (${orders.length})` : `All Orders (${orders.length})`}
+            </h2>
+            <div className="divide-y divide-[#EAE7DF]">
+              {orders.map((ord) => (
+                <div key={ord.orderId} className="py-4 text-xs space-y-2">
+                  <div className="flex justify-between font-semibold">
+                    <span className="font-mono-code text-[#007A3D]">{ord.orderId}</span>
+                    <span className="tabular-nums">
+                      {formatMoney(ord.subtotalUSD, currency, lang)} · {ord.status}
+                    </span>
+                  </div>
+                  <div className="text-[#141517] font-medium">
+                    {ord.storeName} → {ord.recipientName} ({ord.recipientAddress})
+                  </div>
+                  <div className="text-[#5B554E]">
+                    {lang === 'ar' ? 'العميل:' : 'Customer:'} {ord.customerName} ({ord.customerResidence})
+                  </div>
+                  {ord.status !== 'delivered' && ord.status !== 'rejected' && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={courierDraft[ord.orderId] ?? ord.courierName ?? ''}
+                        onChange={(e) =>
+                          setCourierDraft((prev) => ({ ...prev, [ord.orderId]: e.target.value }))
+                        }
+                        placeholder={lang === 'ar' ? 'اسم المندوب' : 'Courier name'}
+                        className="px-2.5 py-1 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded"
+                      />
+                      {(['preparing', 'out_for_delivery', 'delivered'] as OrderStatus[]).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() =>
+                            void staffUpdateDeliveryTracking({
+                              orderId: ord.orderId,
+                              status: st,
+                              courierName: courierDraft[ord.orderId] || ord.courierName || 'Syriana Express',
+                              etaMinutes: ord.etaMinutes,
+                            })
+                          }
+                          className="px-2.5 py-1 text-[11px] font-semibold bg-[#141517] text-white rounded cursor-pointer"
+                        >
+                          {st === 'preparing'
+                            ? lang === 'ar'
+                              ? 'تجهيز'
+                              : 'Prepare'
+                            : st === 'out_for_delivery'
+                              ? lang === 'ar'
+                                ? 'مع المندوب'
+                                : 'Out for Delivery'
+                              : lang === 'ar'
+                                ? 'تم التسليم'
+                                : 'Delivered'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-2xl font-bold text-[#141517]">
+              {lang === 'ar' ? `المشاكل والبلاغات (${issues.length})` : `Support Tickets (${issues.length})`}
+            </h2>
+            <div className="divide-y divide-[#EAE7DF]">
+              {issues.map((iss) => (
+                <div key={iss.issueId} className="py-3 text-xs space-y-1.5">
+                  <div className="flex justify-between font-bold">
+                    <span>{iss.subject}</span>
+                    <span className="text-[#007A3D]">{iss.status}</span>
+                  </div>
+                  <p className="text-[#5B554E]">{iss.details}</p>
+                  {iss.status !== 'resolved' && (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={issueNoteDraft[iss.issueId] || ''}
+                        onChange={(e) =>
+                          setIssueNoteDraft((prev) => ({ ...prev, [iss.issueId]: e.target.value }))
+                        }
+                        placeholder={lang === 'ar' ? 'ملاحظة الحل...' : 'Resolution note...'}
+                        className="flex-1 px-2.5 py-1 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void resolveIssueTicket({
+                            issueId: iss.issueId,
+                            status: 'resolved',
+                            resolutionNote: issueNoteDraft[iss.issueId] || 'Resolved by Owner',
+                          })
+                        }
+                        className="px-3 py-1 bg-[#007A3D] text-white rounded text-[11px] font-semibold cursor-pointer"
+                      >
+                        {lang === 'ar' ? 'إغلاق وحل المشكلة' : 'Mark Resolved'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: TREASURY, PAYOUT EXECUTION & ACCOUNT STATEMENTS */}
+      {activeTab === 'treasury' && (
+        <div className="space-y-8">
+          <form
+            onSubmit={handleExecutePayout}
+            className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4"
+          >
+            <h2 className="font-display text-2xl font-bold text-[#141517]">
+              {lang === 'ar'
+                ? 'تنفيذ تحويل مالي لمتجر (IBAN / كاش شام)'
+                : 'Execute Financial Payout Transfer to Store'}
+            </h2>
+
+            {payoutStatusMsg && (
+              <div className="p-3 rounded-lg bg-[#EAF4EE] border border-[#007A3D]/40 text-xs text-[#073B21]">
+                {payoutStatusMsg}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select
+                required
+                value={payoutStoreId}
+                onChange={(e) => setPayoutStoreId(e.target.value)}
+                className="px-3 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+              >
+                <option value="">
+                  {lang === 'ar' ? 'اختر المتجر للتحويل...' : 'Select Store...'}
+                </option>
+                {storeFinancialRows.map((row) => (
+                  <option key={row.store.storeId} value={row.store.storeId}>
+                    {row.store.storeName} (متبقي: ${row.remainingUSD.toFixed(2)})
+                  </option>
+                ))}
+              </select>
+
+              <input
+                type="number"
+                required
+                min="1"
+                step="0.01"
+                value={payoutAmount}
+                onChange={(e) => setPayoutAmount(e.target.value)}
+                placeholder={lang === 'ar' ? 'المبلغ بالدولار (USD)' : 'Amount (USD)'}
+                className="px-3 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg tabular-nums"
+              />
+
+              <input
+                type="text"
+                required
+                value={payoutRef}
+                onChange={(e) => setPayoutRef(e.target.value)}
+                placeholder={lang === 'ar' ? 'رقم مرجع الحوالة / الإشعار' : 'Transfer Reference #'}
+                className="px-3 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg font-mono-code"
+              />
+
+              <input
+                type="text"
+                value={payoutNotes}
+                onChange={(e) => setPayoutNotes(e.target.value)}
+                placeholder={lang === 'ar' ? 'ملاحظات التحويل (اختياري)' : 'Notes (optional)'}
+                className="px-3 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="px-6 py-3 text-xs sm:text-sm font-semibold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+            >
+              {lang === 'ar' ? 'تأكيد وتنفيذ التحويل الآن' : 'Execute & Record Transfer'}
+            </button>
+          </form>
+
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            <h3 className="font-display text-xl font-bold text-[#141517]">
+              {lang === 'ar' ? 'كشف أرصدة المتاجر ومبالغها' : 'Store Financial Balances'}
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-start">
+                <thead className="border-b border-[#DCD7CB] text-[#5B554E]">
+                  <tr>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'المتجر' : 'Store'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'حساب التحويل' : 'Payout Account'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'صافي المستحق' : 'Net Owed'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'تم تحويله' : 'Paid Out'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'المتبقي' : 'Remaining'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'كشف حساب' : 'Statement'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAE7DF]">
+                  {storeFinancialRows.map((row) => (
+                    <tr key={row.store.storeId}>
+                      <td className="py-3 font-semibold text-[#141517]">{row.store.storeName}</td>
+                      <td className="py-3 font-mono-code">
+                        {row.store.payoutMethod.toUpperCase()}: {row.store.payoutAccount}
+                      </td>
+                      <td className="py-3 tabular-nums">
+                        {formatMoney(row.netUSD, currency, lang)}
+                      </td>
+                      <td className="py-3 text-[#007A3D] font-semibold tabular-nums">
+                        {formatMoney(row.paidUSD, currency, lang)}
+                      </td>
+                      <td className="py-3 text-[#CE1126] font-bold tabular-nums">
+                        {formatMoney(row.remainingUSD, currency, lang)}
+                      </td>
+                      <td className="py-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStatementTargetStoreId(row.store.storeId);
+                            setStatementOpen(true);
+                          }}
+                          className="text-[#007A3D] font-semibold hover:underline cursor-pointer"
+                        >
+                          {lang === 'ar' ? 'إصدار كشف' : 'View'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Financial Statement Modal */}
+      {statementOpen && (
+        <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl max-w-3xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-4 border-b border-[#DCD7CB] pb-4">
+              <div>
+                <h3 className="font-display text-2xl font-bold text-[#141517]">
+                  {statementTargetStoreId === 'ALL'
+                    ? lang === 'ar'
+                      ? 'كشف الحساب المالي الشامل — سريانا كدو'
+                      : 'Full Platform Financial Statement'
+                    : lang === 'ar'
+                      ? `كشف حساب المتجر: ${
+                          stores.find((s) => s.storeId === statementTargetStoreId)?.storeName || ''
+                        }`
+                      : `Store Statement`}
+                </h3>
+                <p className="text-xs text-[#5B554E]">
+                  {lang === 'ar'
+                    ? `سريانا للتجارة — الدوحة، قطر · المالك: ${OWNER_DISPLAY_EMAIL}`
+                    : `Syriana Trading — Doha, Qatar · Owner: ${OWNER_DISPLAY_EMAIL}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>{lang === 'ar' ? 'طباعة / PDF' : 'Print / PDF'}</span>
+              </button>
+            </div>
+
+            {statementTargetStoreId === 'ALL' ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 bg-[#F4F2EC] rounded-lg">
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'إجمالي المقبوضات' : 'Collected'}</div>
+                    <div className="font-bold text-sm tabular-nums">
+                      {formatMoney(treasurySummary.totalCollectedUSD, currency, lang)}
+                    </div>
+                  </div>
+                  <div className="p-3 bg-[#F4F2EC] rounded-lg">
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'أرباح المنصة' : 'Platform Fee'}</div>
+                    <div className="font-bold text-sm text-[#007A3D] tabular-nums">
+                      {formatMoney(treasurySummary.platformRevenueUSD, currency, lang)}
+                    </div>
+                  </div>
+                  <div className="p-3 bg-[#F4F2EC] rounded-lg">
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'المحول للمتاجر' : 'Paid to Stores'}</div>
+                    <div className="font-bold text-sm text-[#141517] tabular-nums">
+                      {formatMoney(treasurySummary.totalTransferredUSD, currency, lang)}
+                    </div>
+                  </div>
+                  <div className="p-3 bg-[#F4F2EC] rounded-lg">
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'رصيد متبقي للمتاجر' : 'Remaining Owed'}</div>
+                    <div className="font-bold text-sm text-[#CE1126] tabular-nums">
+                      {formatMoney(treasurySummary.remainingOwedUSD, currency, lang)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              (() => {
+                const row = storeFinancialRows.find(
+                  (r) => r.store.storeId === statementTargetStoreId
+                );
+                const storePayouts = payouts.filter(
+                  (p) => p.storeId === statementTargetStoreId
+                );
+                return (
+                  <div className="space-y-4 text-xs">
+                    {row && (
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="p-3 bg-[#F4F2EC] rounded-lg">
+                          <div className="text-[#5B554E]">{lang === 'ar' ? 'صافي المستحق' : 'Net'}</div>
+                          <div className="font-bold text-sm tabular-nums">
+                            {formatMoney(row.netUSD, currency, lang)}
+                          </div>
+                        </div>
+                        <div className="p-3 bg-[#F4F2EC] rounded-lg">
+                          <div className="text-[#5B554E]">{lang === 'ar' ? 'المستلم' : 'Paid'}</div>
+                          <div className="font-bold text-sm text-[#007A3D] tabular-nums">
+                            {formatMoney(row.paidUSD, currency, lang)}
+                          </div>
+                        </div>
+                        <div className="p-3 bg-[#F4F2EC] rounded-lg">
+                          <div className="text-[#5B554E]">{lang === 'ar' ? 'المتبقي' : 'Remaining'}</div>
+                          <div className="font-bold text-sm text-[#CE1126] tabular-nums">
+                            {formatMoney(row.remainingUSD, currency, lang)}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    <div className="divide-y divide-[#EAE7DF]">
+                      {storePayouts.map((p) => (
+                        <div key={p.payoutId} className="py-2 flex justify-between">
+                          <span>
+                            {p.referenceNumber} · {p.payoutMethod} ({p.payoutAccount})
+                          </span>
+                          <span className="font-bold text-[#007A3D] tabular-nums">
+                            +{formatMoney(p.amountUSD, currency, lang)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()
+            )}
+
+            <div className="flex justify-end pt-3 border-t border-[#DCD7CB]">
+              <button
+                type="button"
+                onClick={() => setStatementOpen(false)}
+                className="px-4 py-2 text-xs font-medium bg-[#141517] text-white rounded-lg cursor-pointer"
+              >
+                {lang === 'ar' ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

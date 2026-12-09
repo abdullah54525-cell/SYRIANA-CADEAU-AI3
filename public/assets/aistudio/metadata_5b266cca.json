@@ -1,0 +1,8 @@
+{
+  "name": "SYRIANA CADEAU — سريانا كادو",
+  "description": "Global luxury multi-vendor gifting platform delivering curated gifts across all 14 Syrian governorates, under Syriana Trading - Qatar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

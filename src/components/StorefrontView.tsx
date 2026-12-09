@@ -1,0 +1,1364 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Gift,
+  Heart,
+  Mail,
+  MapPin,
+  Search,
+  ShoppingBag,
+  Store as StoreIcon,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AUDIENCE_LABELS,
+  CATEGORY_CARDS,
+  getFlagshipProductsForGovernorate,
+  HERO_IMAGE,
+  PROD_IMAGES,
+  STORE_CATEGORY_LABELS,
+  SYRIAN_GOVERNORATES,
+} from '../data/catalog';
+import { formatMoney, UI_COPY } from '../data/translations';
+import {
+  AudienceFilter,
+  Currency,
+  GiftCategoryFilter,
+  Governorate,
+  Language,
+  LocalizedText,
+  StoreProduct,
+} from '../types';
+
+interface StorefrontViewProps {
+  lang: Language;
+  currency: Currency;
+  selectedGovernorate: Governorate;
+  liveGovernorateProducts: StoreProduct[];
+  liveAllProducts: StoreProduct[];
+  homeResetKey: number;
+  drillShortcut: { type: 'governorates_all' | 'gifts'; nonce: number } | null;
+  searchOpen: boolean;
+  onCloseSearch: () => void;
+  onDrillLevelChange: (isAtRoot: boolean) => void;
+  onToggleLang: () => void;
+  onSelectGovernorate: (id: string) => void;
+  onAddToBag: (product: StoreProduct, selectedSize?: string) => void;
+}
+
+type DrillLevel = 'governorates' | 'cities' | 'city_stores';
+
+const HOMEPAGE_DIVISION_TILES: Array<{
+  id: string;
+  category: GiftCategoryFilter;
+  label: LocalizedText;
+  image: string;
+}> = [
+  {
+    id: 'tile-perfumes',
+    category: 'perfumes',
+    label: { ar: 'عطور', en: 'Perfumes' },
+    image: '/src/assets/images/product_damask_rose_atelier_1796695826806.jpg',
+  },
+  {
+    id: 'tile-giftboxes',
+    category: 'gifts_antiques',
+    label: { ar: 'هدايا', en: 'Gift boxes' },
+    image: HERO_IMAGE,
+  },
+  {
+    id: 'tile-sweets',
+    category: 'restaurants',
+    label: { ar: 'حلويات', en: 'Sweets' },
+    image: PROD_IMAGES.sweetsCoffret,
+  },
+  {
+    id: 'tile-flowers',
+    category: 'gifts_antiques',
+    label: { ar: 'ورد', en: 'Flowers' },
+    image: PROD_IMAGES.bouquet,
+  },
+  {
+    id: 'tile-fashion',
+    category: 'fashion',
+    label: { ar: 'فاشن وأزياء', en: 'Fashion' },
+    image: PROD_IMAGES.fashion,
+  },
+  {
+    id: 'tile-shoes',
+    category: 'shoes',
+    label: { ar: 'أحذية', en: 'Shoes' },
+    image: PROD_IMAGES.shoes,
+  },
+  {
+    id: 'tile-accessories',
+    category: 'accessories',
+    label: { ar: 'ساعات وإكسسوارات', en: 'Watches & Gifts' },
+    image: PROD_IMAGES.accessories,
+  },
+  {
+    id: 'tile-electronics',
+    category: 'electronics',
+    label: { ar: 'موبايلات ولابتوبات', en: 'Tech & Mobiles' },
+    image: PROD_IMAGES.electronics,
+  },
+  {
+    id: 'tile-supermarket',
+    category: 'supermarket',
+    label: { ar: 'سوبرماركت', en: 'Supermarket' },
+    image: PROD_IMAGES.supermarket,
+  },
+  {
+    id: 'tile-home',
+    category: 'home_appliances',
+    label: { ar: 'أدوات منزلية', en: 'Homeware' },
+    image: PROD_IMAGES.home_appliances,
+  },
+];
+
+export function StorefrontView({
+  lang,
+  currency,
+  selectedGovernorate,
+  liveGovernorateProducts,
+  liveAllProducts,
+  homeResetKey,
+  drillShortcut,
+  searchOpen,
+  onCloseSearch,
+  onDrillLevelChange,
+  onToggleLang,
+  onSelectGovernorate,
+  onAddToBag,
+}: StorefrontViewProps) {
+  const [drillLevel, setDrillLevel] = useState<DrillLevel>('governorates');
+  const [showAll14Grid, setShowAll14Grid] = useState(false);
+  const [selectedCityObj, setSelectedCityObj] = useState<LocalizedText | null>(null);
+  const [selectedStoreFilter, setSelectedStoreFilter] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<GiftCategoryFilter>('all');
+  const [selectedAudience, setAudience] = useState<AudienceFilter>('all');
+  const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchGovFilter, setSearchGovFilter] = useState<string>('all');
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const govSectionRef = useRef<HTMLElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const t = UI_COPY[lang];
+
+  useEffect(() => {
+    if (searchOpen) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 40);
+    }
+  }, [searchOpen]);
+
+  useEffect(() => {
+    onDrillLevelChange(drillLevel === 'governorates');
+  }, [drillLevel, onDrillLevelChange]);
+
+  useEffect(() => {
+    if (homeResetKey > 0) {
+      setDrillLevel('governorates');
+      setShowAll14Grid(false);
+      setSelectedCityObj(null);
+      setSelectedStoreFilter('all');
+      setSelectedCategory('all');
+      setAudience('all');
+      setSearchTerm('');
+    }
+  }, [homeResetKey]);
+
+  useEffect(() => {
+    if (!drillShortcut) return;
+    if (drillShortcut.type === 'governorates_all') {
+      setDrillLevel('governorates');
+      setShowAll14Grid(true);
+      setTimeout(() => {
+        govSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    } else if (drillShortcut.type === 'gifts') {
+      setSelectedCityObj(null);
+      setSelectedStoreFilter('all');
+      setSelectedCategory('all');
+      setAudience('all');
+      setDrillLevel('city_stores');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [drillShortcut]);
+
+  const allProductsInSelection = useMemo(() => {
+    const flagship = getFlagshipProductsForGovernorate(selectedGovernorate.id, selectedCityObj);
+    const matchingLive = liveGovernorateProducts.filter((item) => {
+      if (!selectedCityObj || !item.city) return true;
+      return (
+        item.city.trim().toLowerCase() === selectedCityObj.ar.trim().toLowerCase() ||
+        item.city.trim().toLowerCase() === selectedCityObj.en.trim().toLowerCase()
+      );
+    });
+    return [...matchingLive, ...flagship];
+  }, [liveGovernorateProducts, selectedGovernorate.id, selectedCityObj]);
+
+  const storesInCurrentCity = useMemo(() => {
+    const map = new Map<string, { storeName: string; city: string }>();
+    allProductsInSelection.forEach((p) => {
+      if (!map.has(p.storeId)) {
+        map.set(p.storeId, {
+          storeName: p.storeName,
+          city: p.city || selectedGovernorate.name[lang],
+        });
+      }
+    });
+    return Array.from(map.entries()).map(([storeId, meta]) => ({
+      storeId,
+      storeName: meta.storeName,
+      city: meta.city,
+    }));
+  }, [allProductsInSelection, selectedGovernorate.name, lang]);
+
+  const showAudienceTabs = selectedCategory === 'fashion' || selectedCategory === 'shoes';
+
+  // Universal all-Syria searchable index (live Firestore products + all 14 governorates flagship)
+  const allSyriaSearchableProducts = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: StoreProduct[] = [];
+    for (const item of liveAllProducts) {
+      if (!seen.has(item.productId)) {
+        seen.add(item.productId);
+        combined.push(item);
+      }
+    }
+    for (const gov of SYRIAN_GOVERNORATES) {
+      for (const item of getFlagshipProductsForGovernorate(gov.id, null)) {
+        if (!seen.has(item.productId)) {
+          seen.add(item.productId);
+          combined.push(item);
+        }
+      }
+    }
+    return combined;
+  }, [liveAllProducts]);
+
+  const universalSearchResults = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return { matchingGovs: [] as Governorate[], matchingProducts: [] as StoreProduct[] };
+
+    const matchingGovs = SYRIAN_GOVERNORATES.filter(
+      (g) =>
+        g.name.ar.toLowerCase().includes(q) ||
+        g.name.en.toLowerCase().includes(q) ||
+        g.hubCity.ar.toLowerCase().includes(q) ||
+        g.hubCity.en.toLowerCase().includes(q) ||
+        g.cities.some((c) => c.ar.toLowerCase().includes(q) || c.en.toLowerCase().includes(q))
+    );
+
+    const matchingProducts = allSyriaSearchableProducts
+      .filter((item) => {
+        if (searchGovFilter !== 'all' && item.governorateId !== searchGovFilter) return false;
+        const gov = SYRIAN_GOVERNORATES.find((g) => g.id === item.governorateId);
+        const catAr = STORE_CATEGORY_LABELS[item.category].ar.toLowerCase();
+        const catEn = STORE_CATEGORY_LABELS[item.category].en.toLowerCase();
+        const hay = [
+          item.titleAr,
+          item.titleEn,
+          item.descriptionAr || '',
+          item.descriptionEn || '',
+          item.storeName,
+          item.city || '',
+          item.subType || '',
+          catAr,
+          catEn,
+          gov?.name.ar || '',
+          gov?.name.en || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => {
+        // Prioritize live merchant items and items in the currently selected governorate
+        const aSelected = a.governorateId === selectedGovernorate.id ? 0 : 1;
+        const bSelected = b.governorateId === selectedGovernorate.id ? 0 : 1;
+        if (aSelected !== bSelected) return aSelected - bSelected;
+        const aLive = a.isFlagshipSeed ? 1 : 0;
+        const bLive = b.isFlagshipSeed ? 1 : 0;
+        return aLive - bLive;
+      });
+
+    return { matchingGovs, matchingProducts };
+  }, [allSyriaSearchableProducts, searchTerm, searchGovFilter, selectedGovernorate.id]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return allProductsInSelection.filter((item) => {
+      if (selectedStoreFilter !== 'all' && item.storeId !== selectedStoreFilter) return false;
+      if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
+      if (showAudienceTabs && selectedAudience !== 'all') {
+        if (item.audience && item.audience !== 'unisex' && item.audience !== selectedAudience) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return (
+        item.titleAr.toLowerCase().includes(q) ||
+        item.titleEn.toLowerCase().includes(q) ||
+        item.storeName.toLowerCase().includes(q) ||
+        (item.descriptionAr || '').toLowerCase().includes(q) ||
+        (item.descriptionEn || '').toLowerCase().includes(q) ||
+        STORE_CATEGORY_LABELS[item.category].ar.toLowerCase().includes(q) ||
+        STORE_CATEGORY_LABELS[item.category].en.toLowerCase().includes(q)
+      );
+    });
+  }, [
+    allProductsInSelection,
+    selectedStoreFilter,
+    selectedCategory,
+    showAudienceTabs,
+    selectedAudience,
+    searchTerm,
+  ]);
+
+  const handleEnterGovernorate = (id: string) => {
+    const gov = SYRIAN_GOVERNORATES.find((g) => g.id === id);
+    onSelectGovernorate(id);
+    setSelectedCityObj(null);
+    setSelectedStoreFilter('all');
+    setSelectedCategory('all');
+    setAudience('all');
+    setDrillLevel(gov && gov.cities.length === 0 ? 'city_stores' : 'cities');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleEnterCity = (cityObj: LocalizedText | null) => {
+    setSelectedCityObj(cityObj);
+    setSelectedStoreFilter('all');
+    setSelectedCategory('all');
+    setAudience('all');
+    setDrillLevel('city_stores');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleChooseCategory = (cat: GiftCategoryFilter) => {
+    setSelectedCategory(cat);
+    setAudience('all');
+  };
+
+  const handleQuickOpenDivision = (cat: GiftCategoryFilter) => {
+    setSelectedCityObj(null);
+    setSelectedStoreFilter('all');
+    setSelectedCategory(cat);
+    setAudience('all');
+    setDrillLevel('city_stores');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const scrollGovernorateStrip = (direction: 'prev' | 'next') => {
+    if (!stripRef.current) return;
+    const distance = 260;
+    const delta =
+      lang === 'ar'
+        ? direction === 'next'
+          ? -distance
+          : distance
+        : direction === 'next'
+          ? distance
+          : -distance;
+    stripRef.current.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const ForwardArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
+  const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
+  const CardChevron = lang === 'ar' ? ChevronLeft : ChevronRight;
+
+  return (
+    <div className="bg-[#F3F6F4] pb-24">
+      {/* Sub-Row: Location Dropdown + [ العربية | EN ] Segmented Toggle (exact match to design) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-2 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Where shall we send your love? + Choose governorate */}
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-[#16241E]">
+            <MapPin className="w-4 h-4 text-[#0D5D43] shrink-0" aria-hidden="true" />
+            <span className="text-[#42544C] font-medium">{t.hero.locationPrompt}</span>
+            <div className="relative inline-flex items-center">
+              <select
+                aria-label={t.hero.chooseGov}
+                value={selectedGovernorate.id}
+                onChange={(e) => handleEnterGovernorate(e.target.value)}
+                className="appearance-none bg-transparent font-bold text-[#0D5D43] pe-5 ps-1 py-0.5 cursor-pointer focus:outline-none"
+              >
+                {SYRIAN_GOVERNORATES.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name[lang]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="w-3.5 h-3.5 text-[#0D5D43] absolute end-0 pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          {/* Clean [ العربية | EN ] Pill Switcher */}
+          <div className="inline-flex items-center bg-[#E4ECE7] p-1 rounded-full border border-[#D4E0D8] shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (lang !== 'ar') onToggleLang();
+              }}
+              className={`px-3.5 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                lang === 'ar' ? 'bg-[#0D5D43] text-white shadow-xs' : 'text-[#42544C] hover:text-[#16241E]'
+              }`}
+            >
+              العربية
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (lang !== 'en') onToggleLang();
+              }}
+              className={`px-3.5 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                lang === 'en' ? 'bg-white text-[#16241E] shadow-xs' : 'text-[#42544C] hover:text-[#16241E]'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+        </div>
+
+        {/* Expandable Universal Live Search Bar (accessible to everyone across all 14 governorates) */}
+        {searchOpen && (
+          <div className="space-y-3 pt-1">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!searchTerm.trim()) {
+                  setDrillLevel('city_stores');
+                }
+              }}
+              className="flex items-center gap-2 bg-white border-2 border-[#0D5D43]/40 focus-within:border-[#0D5D43] rounded-2xl px-4 py-2.5 shadow-sm"
+            >
+              <Search className="w-4 h-4 text-[#0D5D43] shrink-0" aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={
+                  lang === 'ar'
+                    ? 'ابحث في جميع المحافظات: ورد، عطور، حلويات، ساعات، ملابس، أو اسم المحافظة أو المتجر...'
+                    : 'Search across Syria: flowers, perfumes, sweets, watches, stores, or governorate...'
+                }
+                className="flex-1 text-sm text-[#16241E] bg-transparent focus:outline-none"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSearchGovFilter('all');
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label={lang === 'ar' ? 'مسح البحث' : 'Clear search'}
+                  className="p-1 text-[#5A6B63] hover:text-[#16241E] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setSearchGovFilter('all');
+                  onCloseSearch();
+                }}
+                className="px-3 py-1.5 text-xs font-semibold bg-[#F3F6F4] text-[#42544C] hover:text-[#16241E] rounded-xl cursor-pointer whitespace-nowrap"
+              >
+                {lang === 'ar' ? 'إغلاق' : 'Close'}
+              </button>
+            </form>
+
+            {/* Quick 1-Tap Search Chips */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-[#5A6B63] me-1">
+                {lang === 'ar' ? 'بحث سريع:' : 'Quick search:'}
+              </span>
+              {(lang === 'ar'
+                ? ['ورد', 'عطور', 'بقلاوة', 'شوكولا', 'ساعات', 'ملابس', 'دمشق', 'حلب']
+                : ['Flowers', 'Perfumes', 'Baklava', 'Chocolate', 'Watches', 'Fashion', 'Damascus', 'Aleppo']
+              ).map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setSearchTerm(chip)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    searchTerm.trim().toLowerCase() === chip.toLowerCase()
+                      ? 'bg-[#0D5D43] text-white border-[#0D5D43]'
+                      : 'bg-white text-[#0D5D43] border-[#DCE5DF] hover:border-[#0D5D43]'
+                  }`}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+
+            {/* Instant Universal Search Results Panel */}
+            {searchTerm.trim().length > 0 && (
+              <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 sm:p-5 space-y-4 shadow-md">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6ECE8]">
+                  <div className="text-xs sm:text-sm font-bold text-[#16241E]">
+                    {lang === 'ar'
+                      ? `نتائج البحث عن "${searchTerm.trim()}" (${universalSearchResults.matchingProducts.length} هدية)`
+                      : `Search results for "${searchTerm.trim()}" (${universalSearchResults.matchingProducts.length} gifts)`}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSearchGovFilter('all')}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                        searchGovFilter === 'all'
+                          ? 'bg-[#0D5D43] text-white'
+                          : 'bg-[#F3F6F4] text-[#42544C]'
+                      }`}
+                    >
+                      {lang === 'ar' ? 'كل المحافظات' : 'All Syria'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSearchGovFilter(selectedGovernorate.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                        searchGovFilter === selectedGovernorate.id
+                          ? 'bg-[#0D5D43] text-white'
+                          : 'bg-[#F3F6F4] text-[#42544C]'
+                      }`}
+                    >
+                      {selectedGovernorate.name[lang]}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Matching Governorates Shortcuts */}
+                {universalSearchResults.matchingGovs.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold text-[#5A6B63]">
+                      {lang === 'ar' ? 'المحافظات المطابقة:' : 'Matching governorates:'}
+                    </span>
+                    {universalSearchResults.matchingGovs.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => {
+                          handleEnterGovernorate(g.id);
+                          onCloseSearch();
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EAF4EE] text-[#0D5D43] text-xs font-bold hover:bg-[#D5E6DD] cursor-pointer"
+                      >
+                        <MapPin className="w-3 h-3" aria-hidden="true" />
+                        <span>{g.name[lang]}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {universalSearchResults.matchingProducts.length === 0 ? (
+                  <div className="py-8 text-center text-xs sm:text-sm text-[#5A6B63]">
+                    {lang === 'ar'
+                      ? 'لم يتم العثور على نتائج مطابقة. جرّب كلمة أخرى مثل: ورد، عطور، حلويات، ساعات، ملابس.'
+                      : 'No matching gifts found. Try another keyword like flowers, perfumes, sweets, watches.'}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[520px] overflow-y-auto pe-1">
+                    {universalSearchResults.matchingProducts.slice(0, 24).map((product) => {
+                      const prodGov =
+                        SYRIAN_GOVERNORATES.find((g) => g.id === product.governorateId) ||
+                        selectedGovernorate;
+                      const hasSizes = Boolean(product.sizes && product.sizes.length > 0);
+                      const chosenSize = hasSizes
+                        ? selectedSizes[product.productId] || product.sizes![0]
+                        : undefined;
+
+                      return (
+                        <article
+                          key={`search-${product.productId}`}
+                          className="bg-[#FAFCFB] border border-[#DCE5DF] rounded-xl overflow-hidden flex flex-col justify-between"
+                        >
+                          <div className="flex gap-3 p-3">
+                            <img
+                              src={product.imageUrl || HERO_IMAGE}
+                              alt={lang === 'ar' ? product.titleAr : product.titleEn}
+                              referrerPolicy="no-referrer"
+                              className="w-20 h-20 rounded-lg object-cover shrink-0 bg-[#E3EDE7]"
+                            />
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center gap-1 text-[10px] font-bold text-[#0D5D43]">
+                                <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span className="truncate">
+                                  {prodGov.name[lang]} · {product.city || prodGov.name[lang]}
+                                </span>
+                              </div>
+                              <h3 className="text-xs sm:text-sm font-bold text-[#16241E] line-clamp-2">
+                                {lang === 'ar' ? product.titleAr : product.titleEn}
+                              </h3>
+                              <p className="text-[11px] text-[#5A6B63] truncate">
+                                {product.storeName}
+                              </p>
+                              {hasSizes && (
+                                <div className="flex flex-wrap gap-1 pt-1">
+                                  {product.sizes!.slice(0, 5).map((sz) => {
+                                    const activeSz = chosenSize === sz;
+                                    return (
+                                      <button
+                                        key={sz}
+                                        type="button"
+                                        onClick={() =>
+                                          setSelectedSizes((prev) => ({
+                                            ...prev,
+                                            [product.productId]: sz,
+                                          }))
+                                        }
+                                        className={`px-1.5 py-0.5 text-[10px] font-bold rounded border cursor-pointer tabular-nums ${
+                                          activeSz
+                                            ? 'bg-[#0D5D43] text-white border-[#0D5D43]'
+                                            : 'bg-white text-[#16241E] border-[#DCE5DF]'
+                                        }`}
+                                      >
+                                        {sz}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="px-3 pb-3 pt-2 border-t border-[#E6ECE8] flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-[#0D5D43] tabular-nums">
+                              {formatMoney(product.priceUSD, currency, lang)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (product.governorateId !== selectedGovernorate.id) {
+                                  onSelectGovernorate(product.governorateId);
+                                }
+                                onAddToBag(product, chosenSize);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-[#0D5D43] text-white rounded-lg hover:bg-[#094733] cursor-pointer"
+                            >
+                              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{t.steps.buyNow}</span>
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* LEVEL 1: EXACT DESIGN HOMEPAGE — Emerald Gift Box Hero + Horizontal 14 Governorates Strip + Clean Gift Divisions */}
+      {drillLevel === 'governorates' && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8 pt-2">
+          {/* Studio Emerald Hero Banner Card */}
+          <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#177A59] via-[#0D5D43] to-[#083E2C] text-white shadow-[0_14px_38px_rgba(13,93,67,0.20)]">
+            <div
+              className="absolute inset-0 pointer-events-none opacity-45"
+              style={{
+                background:
+                  'radial-gradient(circle at 22% 55%, rgba(167, 232, 200, 0.24), transparent 55%)',
+              }}
+            />
+            <div className="relative p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+              <div className="lg:col-span-7 space-y-3.5">
+                <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold">
+                  <Heart
+                    className="w-4 h-4 fill-[#E2B448] text-[#E2B448] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="bg-gradient-to-l from-[#F9E7A2] via-[#DCAC3F] to-[#8FD8B5] bg-clip-text text-transparent">
+                    {t.hero.kicker}
+                  </span>
+                </div>
+
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.18] bg-gradient-to-l from-[#FBF0BA] via-[#E1AD3A] to-[#8CD4B0] bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(6,44,31,0.55)] text-balance">
+                  {t.hero.title}
+                </h1>
+
+                <p className="text-sm sm:text-base text-[#E2F2EA] font-medium">
+                  {t.hero.subtitle}
+                </p>
+
+                <p className="text-xs text-[#C6E2D4] max-w-xl leading-relaxed">
+                  {t.hero.closing}
+                </p>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleQuickOpenDivision('all')}
+                    className={`inline-flex items-center gap-2.5 px-6 py-3 text-sm font-bold rounded-xl transition-all whitespace-nowrap cursor-pointer ${
+                      lang === 'en'
+                        ? 'bg-white text-[#0D5D43] hover:bg-[#EDF4F0] shadow-md'
+                        : 'border border-white/85 bg-[#0D5D43]/40 text-white hover:bg-white hover:text-[#0D5D43]'
+                    }`}
+                  >
+                    <span>{t.hero.primaryCta}</span>
+                    <ForwardArrow className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="relative rounded-2xl overflow-hidden bg-[#0A4A35] border border-white/15 shadow-2xl aspect-[4/3] lg:aspect-[16/11]">
+                  <img
+                    src={HERO_IMAGE}
+                    alt={t.brand}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#083E2C]/45 via-transparent to-transparent pointer-events-none" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Horizontal Scrollable Governorates Strip (Left-to-Right / Right-to-Left + All 14 Toggle) */}
+          <section ref={govSectionRef} id="governorates-step" className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#16241E]">
+                {t.steps.step1}
+              </h2>
+
+              <div className="flex items-center gap-2">
+                {!showAll14Grid && (
+                  <div className="hidden sm:flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => scrollGovernorateStrip('prev')}
+                      aria-label={lang === 'ar' ? 'السابق' : 'Scroll back'}
+                      className="w-8 h-8 rounded-full bg-white border border-[#DCE5DF] text-[#0D5D43] hover:border-[#0D5D43] flex items-center justify-center cursor-pointer"
+                    >
+                      <BackArrow className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollGovernorateStrip('next')}
+                      aria-label={lang === 'ar' ? 'التالي' : 'Scroll forward'}
+                      className="w-8 h-8 rounded-full bg-white border border-[#DCE5DF] text-[#0D5D43] hover:border-[#0D5D43] flex items-center justify-center cursor-pointer"
+                    >
+                      <ForwardArrow className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowAll14Grid((prev) => !prev)}
+                  className="text-xs sm:text-sm font-semibold text-[#42544C] hover:text-[#0D5D43] cursor-pointer whitespace-nowrap"
+                >
+                  {showAll14Grid ? t.steps.showStrip : t.steps.showAll14}
+                </button>
+              </div>
+            </div>
+
+            {/* Horizontal Scrolling Strip OR Expanded All-14 Grid */}
+            <div
+              ref={stripRef}
+              className={
+                showAll14Grid
+                  ? 'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3.5'
+                  : 'flex gap-3.5 overflow-x-auto no-scrollbar scroll-smooth pb-2 snap-x'
+              }
+            >
+              {SYRIAN_GOVERNORATES.map((gov) => {
+                const isSelected = gov.id === selectedGovernorate.id;
+                return (
+                  <button
+                    key={gov.id}
+                    type="button"
+                    onClick={() => handleEnterGovernorate(gov.id)}
+                    className={`group bg-white rounded-2xl overflow-hidden border text-start transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shadow-[0_4px_14px_rgba(13,93,67,0.05)] ${
+                      showAll14Grid ? 'w-full' : 'shrink-0 w-[162px] sm:w-[196px] snap-start'
+                    } ${
+                      isSelected
+                        ? 'border-[#0D5D43] ring-1 ring-[#0D5D43]/40'
+                        : 'border-[#E2EAE5] hover:border-[#0D5D43]/60'
+                    }`}
+                  >
+                    <div className="aspect-[16/10] bg-[#E3EDE7] overflow-hidden">
+                      <img
+                        src={gov.landmarkImage}
+                        alt={gov.name[lang]}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 bg-white">
+                      <span className="text-sm sm:text-base font-bold text-[#16241E] group-hover:text-[#0D5D43] truncate">
+                        {gov.name[lang]}
+                      </span>
+                      <CardChevron
+                        className="w-4 h-4 text-[#5A6B63] group-hover:text-[#0D5D43] shrink-0"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Gift Divisions Section ("لكل محبّة، هدية" / "A gift for every kind of love") */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#16241E]">
+                {t.steps.giftsHeading}
+              </h2>
+              <button
+                type="button"
+                onClick={() => handleQuickOpenDivision('all')}
+                className="text-xs sm:text-sm font-semibold text-[#0D5D43] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                {lang === 'ar'
+                  ? `عرض المتاجر في ${selectedGovernorate.name.ar}`
+                  : `Browse stores in ${selectedGovernorate.name.en}`}
+              </button>
+            </div>
+
+            {/* Clean Minimalist Square Gift & Division Tiles */}
+            <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-10 gap-3 sm:gap-4">
+              {HOMEPAGE_DIVISION_TILES.map((tile) => (
+                <button
+                  key={tile.id}
+                  type="button"
+                  onClick={() => handleQuickOpenDivision(tile.category)}
+                  className="group text-center space-y-2 cursor-pointer"
+                >
+                  <div className="aspect-square rounded-2xl overflow-hidden bg-[#E3EDE7] border border-[#DCE6DF] group-hover:border-[#0D5D43] transition-all duration-200 group-hover:-translate-y-0.5 shadow-[0_3px_12px_rgba(13,93,67,0.04)]">
+                    <img
+                      src={tile.image}
+                      alt={tile.label[lang]}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="text-xs sm:text-sm font-semibold text-[#16241E] group-hover:text-[#0D5D43] leading-snug">
+                    {tile.label[lang]}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Signature Message Line matching Screenshot */}
+          <div className="pt-2 flex items-center justify-center gap-2 text-xs sm:text-sm text-[#42544C] font-medium">
+            <Mail className="w-4 h-4 text-[#0D5D43]" aria-hidden="true" />
+            <span>{t.steps.cardNote}</span>
+          </div>
+        </div>
+      )}
+
+      {/* LEVEL 2: INSIDE CHOSEN GOVERNORATE — Major Cities & Rural Hubs (Hidden for Damascus center-only) */}
+      {drillLevel === 'cities' && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 space-y-6">
+          <div className="rounded-[24px] bg-gradient-to-br from-[#177A59] via-[#0D5D43] to-[#083E2C] text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+            <div className="flex items-center gap-4">
+              <img
+                src={selectedGovernorate.landmarkImage}
+                alt={selectedGovernorate.name[lang]}
+                referrerPolicy="no-referrer"
+                className="w-16 h-16 rounded-2xl object-cover border border-white/25 shrink-0"
+              />
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setDrillLevel('governorates')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D6EDE2] hover:text-white mb-1 cursor-pointer"
+                >
+                  <BackArrow className="w-3.5 h-3.5" />
+                  <span>{lang === 'ar' ? 'العودة للرئيسية' : 'Back to Home'}</span>
+                </button>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold">
+                  {lang === 'ar'
+                    ? `مدن ومناطق محافظة ${selectedGovernorate.name.ar}`
+                    : `Cities & Districts of ${selectedGovernorate.name.en}`}
+                </h1>
+                <p className="text-xs text-[#D6EDE2] mt-0.5">
+                  {selectedGovernorate.hubCity[lang]} ·{' '}
+                  <span className="tabular-nums">
+                    {selectedGovernorate.etaMinutes} {lang === 'ar' ? 'دقيقة' : 'min'}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleEnterCity(null)}
+              className="px-5 py-2.5 text-xs font-bold bg-white text-[#0D5D43] rounded-xl hover:bg-[#EDF4F0] cursor-pointer shrink-0"
+            >
+              {lang === 'ar'
+                ? `عرض كل متاجر ${selectedGovernorate.name.ar}`
+                : `All Stores in ${selectedGovernorate.name.en}`}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {selectedGovernorate.cities.map((cityObj) => (
+              <button
+                key={cityObj.en}
+                type="button"
+                onClick={() => handleEnterCity(cityObj)}
+                className="group bg-white border border-[#DCE5DF] hover:border-[#0D5D43] rounded-2xl p-5 text-start transition-all duration-200 hover:-translate-y-0.5 shadow-xs flex items-center justify-between gap-4 cursor-pointer"
+              >
+                <div className="space-y-1">
+                  <div className="text-[11px] font-semibold text-[#0D5D43]">
+                    {selectedGovernorate.name[lang]}
+                  </div>
+                  <h2 className="font-display text-xl font-bold text-[#16241E] group-hover:text-[#0D5D43]">
+                    {cityObj[lang]}
+                  </h2>
+                  <p className="text-xs text-[#5A6B63]">
+                    {lang === 'ar'
+                      ? 'متاجر معتمدة · جميع أقسام الهدايا'
+                      : 'Verified Stores · All Gift Divisions'}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-[#E4EFE9] group-hover:bg-[#0D5D43] group-hover:text-white text-[#0D5D43] flex items-center justify-center transition-colors shrink-0">
+                  <MapPin className="w-5 h-5" />
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* LEVEL 3: INSIDE GOVERNORATE + CITY — Stores, Proximity Badges & All 9 Divisions */}
+      {drillLevel === 'city_stores' && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 space-y-6">
+          {/* Clean Breadcrumb */}
+          <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <button
+                type="button"
+                onClick={() => setDrillLevel('governorates')}
+                className="font-semibold text-[#5A6B63] hover:text-[#0D5D43] cursor-pointer"
+              >
+                {t.nav.gifts}
+              </button>
+              <span className="text-[#A8B8B0]">/</span>
+              {selectedGovernorate.cities.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setDrillLevel('cities')}
+                    className="font-semibold text-[#0D5D43] hover:underline cursor-pointer"
+                  >
+                    {selectedGovernorate.name[lang]}
+                  </button>
+                  <span className="text-[#A8B8B0]">/</span>
+                  <strong className="text-[#16241E] font-bold">
+                    {selectedCityObj ? selectedCityObj[lang] : t.steps.allCities}
+                  </strong>
+                </>
+              ) : (
+                <strong className="text-[#0D5D43] font-bold">
+                  {selectedGovernorate.name[lang]}
+                </strong>
+              )}
+            </div>
+
+            {selectedGovernorate.cities.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setDrillLevel('cities')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#E4EFE9] text-[#0D5D43] rounded-xl hover:bg-[#D5E6DD] cursor-pointer"
+              >
+                <BackArrow className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'ar'
+                    ? `مدن ${selectedGovernorate.name.ar}`
+                    : `${selectedGovernorate.name.en} Cities`}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDrillLevel('governorates')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#E4EFE9] text-[#0D5D43] rounded-xl hover:bg-[#D5E6DD] cursor-pointer"
+              >
+                <BackArrow className="w-3.5 h-3.5" />
+                <span>{t.nav.gifts}</span>
+              </button>
+            )}
+          </div>
+
+          {/* City Switcher Strip (hidden for Damascus center-only) */}
+          {selectedGovernorate.cities.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleEnterCity(null)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                  selectedCityObj === null
+                    ? 'bg-[#0D5D43] text-white'
+                    : 'bg-white border border-[#DCE5DF] text-[#42544C]'
+                }`}
+              >
+                {t.steps.allCities}
+              </button>
+              {selectedGovernorate.cities.map((c) => {
+                const active = selectedCityObj?.en === c.en;
+                return (
+                  <button
+                    key={c.en}
+                    type="button"
+                    onClick={() => handleEnterCity(c)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                      active
+                        ? 'bg-[#0D5D43] text-white'
+                        : 'bg-white border border-[#DCE5DF] text-[#42544C] hover:border-[#0D5D43]'
+                    }`}
+                  >
+                    {c[lang]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Heading + Inline Filter Search */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#16241E]">
+                {t.steps.step3}{' '}
+                {selectedCityObj ? selectedCityObj[lang] : selectedGovernorate.name[lang]}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#5A6B63] mt-1">
+                {t.steps.onlyInGovNote} <strong>{selectedGovernorate.name[lang]}</strong>
+              </p>
+            </div>
+
+            <div className="relative w-full lg:w-80">
+              <Search
+                className="w-4 h-4 text-[#0D5D43] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={lang === 'ar' ? 'ابحث عن هدية أو متجر...' : 'Search gifts or store...'}
+                className="w-full ps-10 pe-4 py-2.5 text-sm bg-white border border-[#DCE5DF] rounded-xl text-[#16241E] focus:outline-none focus:border-[#0D5D43]"
+              />
+            </div>
+          </div>
+
+          {/* All 9 Gift Divisions */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleChooseCategory('all')}
+              className={`rounded-2xl p-3 flex flex-col justify-between text-start border transition-all cursor-pointer min-h-[100px] ${
+                selectedCategory === 'all'
+                  ? 'bg-[#0D5D43] text-white border-[#0D5D43] shadow-md'
+                  : 'bg-white text-[#16241E] border-[#DCE5DF] hover:border-[#0D5D43]'
+              }`}
+            >
+              <Gift
+                className={`w-5 h-5 ${selectedCategory === 'all' ? 'text-white' : 'text-[#0D5D43]'}`}
+              />
+              <div>
+                <div className="text-xs sm:text-sm font-bold leading-snug">
+                  {t.steps.allCategories}
+                </div>
+                <div
+                  className={`text-[10px] mt-0.5 ${
+                    selectedCategory === 'all' ? 'text-[#D6EDE2]' : 'text-[#5A6B63]'
+                  }`}
+                >
+                  {lang === 'ar' ? '٩ أقسام' : '9 Divisions'}
+                </div>
+              </div>
+            </button>
+
+            {CATEGORY_CARDS.map((cat) => {
+              const active = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleChooseCategory(cat.id)}
+                  className={`group relative rounded-2xl overflow-hidden text-start min-h-[100px] flex flex-col justify-end border transition-all cursor-pointer ${
+                    active
+                      ? 'ring-2 ring-[#0D5D43] border-[#0D5D43] shadow-md'
+                      : 'border-[#DCE5DF] hover:border-[#0D5D43]'
+                  }`}
+                >
+                  <img
+                    src={cat.image}
+                    alt={cat.label[lang]}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div
+                    className={`absolute inset-0 ${
+                      active
+                        ? 'bg-gradient-to-t from-[#083E2C]/95 via-[#0D5D43]/70 to-transparent'
+                        : 'bg-gradient-to-t from-[#083E2C]/90 via-[#0D5D43]/40 to-transparent'
+                    }`}
+                  />
+                  <div className="relative p-2.5 text-white">
+                    <div className="text-xs font-bold leading-tight">{cat.label[lang]}</div>
+                    <div className="text-[10px] text-[#D6EDE2] line-clamp-1 mt-0.5">
+                      {cat.subLabel[lang]}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Stores Strip with City Location Clarity */}
+          <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-[#0D5D43] flex items-center gap-1.5">
+                <StoreIcon className="w-4 h-4" />
+                <span>
+                  {lang === 'ar'
+                    ? `المتاجر المعتمدة في ${
+                        selectedCityObj ? selectedCityObj.ar : selectedGovernorate.name.ar
+                      } (${storesInCurrentCity.length})`
+                    : `Verified Stores in ${
+                        selectedCityObj ? selectedCityObj.en : selectedGovernorate.name.en
+                      } (${storesInCurrentCity.length})`}
+                </span>
+              </div>
+              <span className="text-[11px] text-[#5A6B63]">
+                {lang === 'ar'
+                  ? 'يظهر اسم المدينة بجانب كل متجر لمعرفة قربه من منطقتك'
+                  : 'Store city shown beside each boutique for proximity clarity'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedStoreFilter('all')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                  selectedStoreFilter === 'all'
+                    ? 'bg-[#0D5D43] text-white'
+                    : 'bg-[#F3F6F4] text-[#42544C]'
+                }`}
+              >
+                {lang === 'ar' ? 'جميع المتاجر' : 'All Stores'}
+              </button>
+              {storesInCurrentCity.map((st) => (
+                <button
+                  key={st.storeId}
+                  type="button"
+                  onClick={() => setSelectedStoreFilter(st.storeId)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 ${
+                    selectedStoreFilter === st.storeId
+                      ? 'bg-[#0D5D43] text-white'
+                      : 'bg-[#F3F6F4] text-[#42544C] hover:bg-[#E4EFE9]'
+                  }`}
+                >
+                  <span>{st.storeName}</span>
+                  <span
+                    className={`text-[10px] ${
+                      selectedStoreFilter === st.storeId ? 'text-[#D6EDE2]' : 'text-[#0D5D43]'
+                    }`}
+                  >
+                    · {st.city}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Men / Women / Kids Tabs for Fashion & Shoes */}
+          {showAudienceTabs && (
+            <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs sm:text-sm font-bold text-[#16241E]">
+                {selectedCategory === 'fashion'
+                  ? lang === 'ar'
+                    ? 'تصنيف الأزياء والقياسات:'
+                    : 'Fashion Collection & Sizes:'
+                  : lang === 'ar'
+                    ? 'تصنيف الأحذية والقياسات:'
+                    : 'Footwear Collection & Sizes:'}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {(['all', 'men', 'women', 'kids'] as AudienceFilter[]).map((aud) => (
+                  <button
+                    key={aud}
+                    type="button"
+                    onClick={() => setAudience(aud)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                      selectedAudience === aud
+                        ? 'bg-[#0D5D43] text-white'
+                        : 'bg-[#F3F6F4] text-[#42544C] hover:bg-[#E4EFE9]'
+                    }`}
+                  >
+                    {AUDIENCE_LABELS[aud][lang]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Product Grid */}
+          {filteredProducts.length === 0 ? (
+            <div className="bg-white border border-[#DCE5DF] rounded-2xl p-12 text-center space-y-3">
+              <p className="text-sm text-[#5A6B63]">
+                {lang === 'ar'
+                  ? 'لا توجد هدايا مطابقة في هذا القسم حالياً.'
+                  : 'No gifts match this selection yet.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedStoreFilter('all');
+                  setSelectedCategory('all');
+                  setAudience('all');
+                  setSearchTerm('');
+                }}
+                className="px-4 py-2 text-xs font-bold bg-[#0D5D43] text-white rounded-xl cursor-pointer"
+              >
+                {t.steps.allCategories}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredProducts.map((product) => {
+                const hasSizes = Boolean(product.sizes && product.sizes.length > 0);
+                const chosenSize = hasSizes
+                  ? selectedSizes[product.productId] || product.sizes![0]
+                  : undefined;
+
+                return (
+                  <article
+                    key={product.productId}
+                    className="bg-white border border-[#DCE5DF] rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0D5D43]/60 shadow-[0_4px_16px_rgba(13,93,67,0.05)]"
+                  >
+                    <div>
+                      <div className="aspect-[4/3] bg-[#E3EDE7] overflow-hidden relative">
+                        <img
+                          src={product.imageUrl || HERO_IMAGE}
+                          alt={lang === 'ar' ? product.titleAr : product.titleEn}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#083E2C]/90 to-transparent flex items-end justify-between gap-2 p-3.5">
+                          <span className="text-xs font-semibold text-white truncate">
+                            {product.storeName}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D6EDE2] shrink-0">
+                            <MapPin className="w-3 h-3" aria-hidden="true" />
+                            {product.city || selectedGovernorate.name[lang]}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-5">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A6B63] mb-1.5">
+                          <span className="text-[#0D5D43] font-bold">
+                            {STORE_CATEGORY_LABELS[product.category][lang]}
+                          </span>
+                          {product.audience && product.audience !== 'unisex' && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-semibold text-[#16241E]">
+                                {AUDIENCE_LABELS[product.audience][lang]}
+                              </span>
+                            </>
+                          )}
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-[#42544C]">
+                            {selectedGovernorate.name[lang]} ·{' '}
+                            {product.city || selectedGovernorate.name[lang]}
+                          </span>
+                        </div>
+
+                        <h3 className="font-display text-lg font-bold text-[#16241E] leading-snug mb-1.5">
+                          {lang === 'ar' ? product.titleAr : product.titleEn}
+                        </h3>
+
+                        <p className="text-xs sm:text-sm text-[#5A6B63] line-clamp-2 leading-relaxed">
+                          {lang === 'ar'
+                            ? product.descriptionAr || product.descriptionEn
+                            : product.descriptionEn || product.descriptionAr}
+                        </p>
+
+                        {hasSizes && (
+                          <div className="mt-4 pt-3 border-t border-[#E6ECE8] space-y-2">
+                            <div className="text-[11px] font-bold text-[#16241E]">
+                              {lang === 'ar' ? 'اختر القياس:' : 'Select Size:'}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {product.sizes!.map((sz) => {
+                                const activeSz = chosenSize === sz;
+                                return (
+                                  <button
+                                    key={sz}
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedSizes((prev) => ({
+                                        ...prev,
+                                        [product.productId]: sz,
+                                      }))
+                                    }
+                                    className={`px-2.5 py-1 text-xs font-bold rounded-lg border cursor-pointer tabular-nums transition-colors ${
+                                      activeSz
+                                        ? 'bg-[#0D5D43] text-white border-[#0D5D43]'
+                                        : 'bg-[#F3F6F4] text-[#16241E] border-[#DCE5DF] hover:border-[#0D5D43]'
+                                    }`}
+                                  >
+                                    {sz}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="px-5 pb-4 pt-3.5 border-t border-[#E6ECE8] bg-[#FAFBF9] flex items-center justify-between gap-4">
+                      <div>
+                        <div className="text-lg font-bold text-[#0D5D43] tabular-nums">
+                          {formatMoney(product.priceUSD, currency, lang)}
+                        </div>
+                        <div className="text-[11px] text-[#5A6B63] font-medium tabular-nums">
+                          {selectedGovernorate.etaMinutes} {lang === 'ar' ? 'دقيقة' : 'min'}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onAddToBag(product, chosenSize)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+                        <span>{t.steps.buyNow}</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

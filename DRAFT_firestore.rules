@@ -1,0 +1,472 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function userDocExists() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function userRole() {
+      return userDocExists() ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'customer';
+    }
+    function isSuperAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'abdullah54525@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        userRole() == 'super_admin'
+      );
+    }
+    function isStaffForGovernorate(govId) {
+      return isVerified() && userRole() == 'staff' &&
+        (govId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedGovernorates);
+    }
+    function isValidGovernorate(g) {
+      return g is string && g in [
+        'damascus', 'rif_dimashq', 'aleppo', 'homs', 'hama',
+        'latakia', 'tartus', 'idlib', 'daraa', 'sweida',
+        'quneitra', 'deir_ez_zor', 'hasakah', 'raqqa'
+      ];
+    }
+    function isValidCurrency(c) {
+      return c is string && c in ['USD', 'QAR', 'EUR', 'SYP'];
+    }
+    function isValidCategoryGroup(g) {
+      return g is string && g in ['fashion', 'gifts', 'other'];
+    }
+    function isValidCategoryId(c) {
+      return c is string && c in [
+        'mens', 'womens', 'kids', 'lingerie',
+        'flowers', 'cakes', 'varied_gifts', 'perfumes', 'accessories',
+        'shoes', 'homeware', 'restaurants', 'cafes'
+      ];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'assignedGovernorates', 'preferredCurrency', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'assignedGovernorates', 'phone', 'preferredCurrency', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['customer', 'vendor', 'staff', 'super_admin']
+        && data.assignedGovernorates is list && data.assignedGovernorates.size() <= 14
+        && (data.assignedGovernorates.size() == 0 || isValidGovernorate(data.assignedGovernorates[0]))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && isValidCurrency(data.preferredCurrency)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStore(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'nameAr', 'nameEn', 'governorateId', 'cityId',
+          'cityNameAr', 'cityNameEn', 'categoryGroup', 'categoryId', 'status',
+          'commissionRate', 'deliveryTimeMinutes', 'deliveryFeeUsd',
+          'rating', 'ratingCount', 'imageKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'nameAr', 'nameEn', 'descriptionAr', 'descriptionEn',
+          'governorateId', 'cityId', 'cityNameAr', 'cityNameEn', 'categoryGroup',
+          'categoryId', 'status', 'commissionRate', 'deliveryTimeMinutes',
+          'deliveryFeeUsd', 'rating', 'ratingCount', 'imageKey', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 120
+        && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 120
+        && (!('descriptionAr' in data) || (data.descriptionAr is string && data.descriptionAr.size() <= 500))
+        && (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 500))
+        && isValidGovernorate(data.governorateId)
+        && data.cityId is string && data.cityId.size() >= 2 && data.cityId.size() <= 60 && data.cityId.matches('^[a-z0-9_]+$')
+        && data.cityNameAr is string && data.cityNameAr.size() >= 2 && data.cityNameAr.size() <= 80
+        && data.cityNameEn is string && data.cityNameEn.size() >= 2 && data.cityNameEn.size() <= 80
+        && isValidCategoryGroup(data.categoryGroup)
+        && isValidCategoryId(data.categoryId)
+        && data.status in ['pending', 'approved', 'suspended']
+        && data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 50
+        && data.deliveryTimeMinutes is number && data.deliveryTimeMinutes >= 30 && data.deliveryTimeMinutes <= 240
+        && data.deliveryFeeUsd is number && data.deliveryFeeUsd >= 0 && data.deliveryFeeUsd <= 100
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.ratingCount is number && data.ratingCount >= 0
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStorePayoutPrivate(data) {
+      return data.keys().hasAll(['ownerId', 'payoutMethod', 'accountIdentifier', 'beneficiaryName', 'contactPhone', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'payoutMethod', 'bankName', 'accountIdentifier', 'beneficiaryName', 'contactPhone', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.payoutMethod in ['bank_transfer', 'sham_cash']
+        && (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 100))
+        && data.accountIdentifier is string && data.accountIdentifier.size() >= 3 && data.accountIdentifier.size() <= 160
+        && data.beneficiaryName is string && data.beneficiaryName.size() >= 2 && data.beneficiaryName.size() <= 120
+        && data.contactPhone is string && data.contactPhone.size() >= 6 && data.contactPhone.size() <= 32
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'ownerId', 'governorateId', 'cityId',
+          'categoryGroup', 'categoryId', 'nameAr', 'nameEn',
+          'priceUsd', 'stock', 'isActive', 'imageKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'storeId', 'ownerId', 'governorateId', 'cityId',
+          'categoryGroup', 'categoryId', 'nameAr', 'nameEn',
+          'descriptionAr', 'descriptionEn', 'priceUsd', 'stock',
+          'isActive', 'imageKey', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.storeId)
+        && isValidId(data.ownerId)
+        && isValidGovernorate(data.governorateId)
+        && data.cityId is string && data.cityId.size() >= 2 && data.cityId.size() <= 60 && data.cityId.matches('^[a-z0-9_]+$')
+        && isValidCategoryGroup(data.categoryGroup)
+        && isValidCategoryId(data.categoryId)
+        && data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 140
+        && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 140
+        && (!('descriptionAr' in data) || (data.descriptionAr is string && data.descriptionAr.size() <= 600))
+        && (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 600))
+        && data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 100000
+        && data.stock is number && data.stock >= 0 && data.stock <= 100000
+        && data.isActive is bool
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'customerId', 'customerEmail', 'storeId', 'vendorId',
+          'governorateId', 'cityId', 'items', 'wrappingOption', 'wrappingFeeUsd',
+          'giftCardMessage', 'recipientName', 'recipientPhone', 'recipientAddress',
+          'deliverySlot', 'currency', 'exchangeRate', 'subtotalUsd', 'deliveryFeeUsd',
+          'totalUsd', 'totalInCurrency', 'platformCommissionUsd', 'vendorNetUsd',
+          'paymentMethod', 'paymentLast4', 'paymentStatus', 'status',
+          'rating', 'reviewComment', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'customerId', 'customerEmail', 'storeId', 'vendorId',
+          'governorateId', 'cityId', 'items', 'wrappingOption', 'wrappingFeeUsd',
+          'giftCardMessage', 'recipientName', 'recipientPhone', 'recipientAddress',
+          'deliverySlot', 'currency', 'exchangeRate', 'subtotalUsd', 'deliveryFeeUsd',
+          'totalUsd', 'totalInCurrency', 'platformCommissionUsd', 'vendorNetUsd',
+          'paymentMethod', 'paymentLast4', 'paymentStatus', 'status',
+          'rating', 'reviewComment', 'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 40
+        && isValidId(data.customerId)
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 150
+        && isValidId(data.storeId)
+        && isValidId(data.vendorId)
+        && isValidGovernorate(data.governorateId)
+        && data.cityId is string && data.cityId.size() >= 2 && data.cityId.size() <= 60
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.wrappingOption in ['standard', 'royal_velvet', 'damascene_wood']
+        && data.wrappingFeeUsd is number && data.wrappingFeeUsd >= 0 && data.wrappingFeeUsd <= 500
+        && data.giftCardMessage is string && data.giftCardMessage.size() <= 400
+        && data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 120
+        && data.recipientPhone is string && data.recipientPhone.size() >= 6 && data.recipientPhone.size() <= 32
+        && data.recipientAddress is string && data.recipientAddress.size() >= 4 && data.recipientAddress.size() <= 300
+        && data.deliverySlot is string && data.deliverySlot.size() >= 2 && data.deliverySlot.size() <= 80
+        && isValidCurrency(data.currency)
+        && data.exchangeRate is number && data.exchangeRate > 0
+        && data.subtotalUsd is number && data.subtotalUsd > 0
+        && data.deliveryFeeUsd is number && data.deliveryFeeUsd >= 0
+        && data.totalUsd is number && data.totalUsd > 0
+        && data.totalInCurrency is number && data.totalInCurrency > 0
+        && data.platformCommissionUsd is number && data.platformCommissionUsd >= 0
+        && data.vendorNetUsd is number && data.vendorNetUsd >= 0
+        && data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 60
+        && data.paymentLast4 is string && data.paymentLast4.size() <= 4
+        && data.paymentStatus in ['paid', 'refunded']
+        && data.status in ['received', 'confirmed', 'preparing', 'with_courier', 'delivered', 'rejected']
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.reviewComment is string && data.reviewComment.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayout(data) {
+      return data.keys().hasAll(['storeId', 'vendorId', 'amountUsd', 'payoutMethod', 'referenceNumber', 'status', 'periodLabel', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['storeId', 'vendorId', 'amountUsd', 'payoutMethod', 'referenceNumber', 'status', 'periodLabel', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.storeId)
+        && isValidId(data.vendorId)
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 1000000
+        && data.payoutMethod in ['bank_transfer', 'sham_cash']
+        && data.referenceNumber is string && data.referenceNumber.size() >= 2 && data.referenceNumber.size() <= 80
+        && data.status in ['pending', 'settled']
+        && data.periodLabel is string && data.periodLabel.size() >= 2 && data.periodLabel.size() <= 60
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll(['userId', 'userEmail', 'orderId', 'governorateId', 'subject', 'message', 'type', 'status', 'resolutionNote', 'handledBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userEmail', 'orderId', 'governorateId', 'subject', 'message', 'type', 'status', 'resolutionNote', 'handledBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150
+        && data.orderId is string && data.orderId.size() <= 128
+        && isValidGovernorate(data.governorateId)
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 140
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1000
+        && data.type in ['complaint', 'inquiry', 'quality']
+        && data.status in ['open', 'in_review', 'resolved']
+        && data.resolutionNote is string && data.resolutionNote.size() <= 600
+        && data.handledBy is string && data.handledBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Admins Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isValidId(uid) && isSuperAdmin();
+    }
+
+    // Users Collection (PII isolated to owner, staff, super_admin)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(uid) && isVerified() && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isOwner(uid) && incoming().uid == request.auth.uid && incoming().role == 'customer' && incoming().assignedGovernorates.size() == 0)
+        );
+      allow update: if isValidId(uid) && isVerified() && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'preferredCurrency', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isSuperAdmin();
+    }
+
+    // Stores Collection (Public catalog without PII)
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId) && (
+        existing().status == 'approved' ||
+        isSuperAdmin() ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isStaffForGovernorate(existing().governorateId)))
+      );
+      allow list: if existing().status == 'approved' ||
+        isSuperAdmin() ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isStaffForGovernorate(existing().governorateId)));
+
+      allow create: if isValidId(storeId) && isVerified() && isValidStore(incoming())
+        && incoming().id == storeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          isStaffForGovernorate(incoming().governorateId) ||
+          (incoming().ownerId == request.auth.uid && incoming().status == 'pending' && incoming().rating == 0 && incoming().ratingCount == 0 && incoming().commissionRate == 12)
+        );
+
+      allow update: if isValidId(storeId) && isVerified() && isValidStore(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isStaffForGovernorate(existing().governorateId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliveryTimeMinutes', 'deliveryFeeUsd', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['nameAr', 'nameEn', 'descriptionAr', 'descriptionEn', 'deliveryTimeMinutes', 'deliveryFeeUsd', 'imageKey', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(storeId) && isSuperAdmin();
+
+      // Isolated Private Store Payout & Contact Info (Master Gate via parent store)
+      match /private/payout {
+        allow get: if isValidId(storeId) && isVerified() && (
+          isSuperAdmin() ||
+          get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid ||
+          isStaffForGovernorate(get(/databases/$(database)/documents/stores/$(storeId)).data.governorateId)
+        );
+        allow list: if false;
+        allow create, update: if isValidId(storeId) && isVerified() && isValidStorePayoutPrivate(incoming())
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/stores/$(storeId))
+          && (
+            isSuperAdmin() ||
+            (get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid && incoming().ownerId == request.auth.uid)
+          );
+        allow delete: if isValidId(storeId) && isSuperAdmin();
+      }
+    }
+
+    // Products Collection
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        existing().isActive == true ||
+        isSuperAdmin() ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isStaffForGovernorate(existing().governorateId)))
+      );
+      allow list: if existing().isActive == true ||
+        isSuperAdmin() ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isStaffForGovernorate(existing().governorateId)));
+
+      allow create: if isValidId(productId) && isVerified() && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/stores/$(incoming().storeId))
+        && (
+          isSuperAdmin() ||
+          (get(/databases/$(database)/documents/stores/$(incoming().storeId)).data.ownerId == request.auth.uid && incoming().ownerId == request.auth.uid)
+        );
+
+      allow update: if isValidId(productId) && isVerified() && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().storeId == existing().storeId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['nameAr', 'nameEn', 'descriptionAr', 'descriptionEn', 'priceUsd', 'stock', 'isActive', 'imageKey', 'updatedAt'])) ||
+          (isStaffForGovernorate(existing().governorateId) && incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(productId) && (
+        isSuperAdmin() ||
+        (isVerified() && existing().ownerId == request.auth.uid)
+      );
+    }
+
+    // Orders Collection (Private: Customer, Store Vendor, Assigned Staff, Super Admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerified() && (
+        isSuperAdmin() ||
+        existing().customerId == request.auth.uid ||
+        existing().vendorId == request.auth.uid ||
+        isStaffForGovernorate(existing().governorateId)
+      );
+      allow list: if isVerified() && (
+        isSuperAdmin() ||
+        existing().customerId == request.auth.uid ||
+        existing().vendorId == request.auth.uid ||
+        isStaffForGovernorate(existing().governorateId)
+      );
+
+      allow create: if isValidId(orderId) && isVerified() && isValidOrder(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'received'
+        && incoming().rating == 0
+        && incoming().reviewComment == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/stores/$(incoming().storeId))
+        && get(/databases/$(database)/documents/stores/$(incoming().storeId)).data.ownerId == incoming().vendorId;
+
+      allow update: if isValidId(orderId) && isVerified() && isValidOrder(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().storeId == existing().storeId
+        && incoming().vendorId == existing().vendorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          // Vendor or Governorate Staff updating live order status (Terminal Locking enforced)
+          (
+            (existing().vendorId == request.auth.uid || isStaffForGovernorate(existing().governorateId)) &&
+            !(existing().status in ['delivered', 'rejected']) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Customer rating a delivered order once
+          (
+            existing().customerId == request.auth.uid &&
+            existing().status == 'delivered' &&
+            existing().rating == 0 &&
+            incoming().rating >= 1 && incoming().rating <= 5 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'reviewComment', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(orderId) && isSuperAdmin();
+    }
+
+    // Payouts Collection (Accounting Settlements)
+    match /payouts/{payoutId} {
+      allow get: if isValidId(payoutId) && isVerified() && (
+        isSuperAdmin() ||
+        existing().vendorId == request.auth.uid
+      );
+      allow list: if isVerified() && (
+        isSuperAdmin() ||
+        existing().vendorId == request.auth.uid
+      );
+      allow create: if isValidId(payoutId) && isSuperAdmin() && isValidPayout(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/stores/$(incoming().storeId));
+      allow update: if isValidId(payoutId) && isSuperAdmin() && isValidPayout(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(payoutId) && isSuperAdmin();
+    }
+
+    // Complaints Collection
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId) && isVerified() && (
+        isSuperAdmin() ||
+        existing().userId == request.auth.uid ||
+        isStaffForGovernorate(existing().governorateId)
+      );
+      allow list: if isVerified() && (
+        isSuperAdmin() ||
+        existing().userId == request.auth.uid ||
+        isStaffForGovernorate(existing().governorateId)
+      );
+      allow create: if isValidId(complaintId) && isVerified() && isValidComplaint(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().resolutionNote == ''
+        && incoming().handledBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(complaintId) && isVerified() && isValidComplaint(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isStaffForGovernorate(existing().governorateId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'handledBy', 'updatedAt']))
+        );
+      allow delete: if isValidId(complaintId) && isSuperAdmin();
+    }
+  }
+}

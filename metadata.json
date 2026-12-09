@@ -1,0 +1,8 @@
+{
+  "name": "Remix SYRIANA CADEAU — سريانا كدو",
+  "description": "Global luxury gifting platform delivering curated gifts across all 14 Syrian governorates within 1-2 hours, under Syriana Trading - Qatar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

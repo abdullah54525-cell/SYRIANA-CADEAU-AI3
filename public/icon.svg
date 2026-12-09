@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="40" y1="30" x2="470" y2="482" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9E2147"/>
+      <stop offset="50%" stop-color="#6E122F"/>
+      <stop offset="100%" stop-color="#3B0718"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="70" y1="60" x2="440" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE7B2"/>
+      <stop offset="35%" stop-color="#DFB463"/>
+      <stop offset="70%" stop-color="#B88735"/>
+      <stop offset="100%" stop-color="#F4D78E"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="256" y1="150" x2="256" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#F5E7CE"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="128" fill="url(#bg)" stroke="url(#gold)" stroke-width="14"/>
+  <rect x="54" y="54" width="404" height="404" rx="102" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+  <!-- Damascene 8-Pointed Khatam Star -->
+  <rect x="122" y="122" width="268" height="268" rx="24" fill="none" stroke="url(#gold)" stroke-width="7" opacity="0.85"/>
+  <rect x="122" y="122" width="268" height="268" rx="24" transform="rotate(45 256 256)" fill="none" stroke="url(#gold)" stroke-width="7" opacity="0.85"/>
+  <!-- Cardinal Jasmine Diamonds -->
+  <path d="M256 74 L268 92 L256 106 L244 92 Z" fill="url(#gold)"/>
+  <path d="M256 406 L268 420 L256 438 L244 420 Z" fill="url(#gold)"/>
+  <path d="M74 256 L92 244 L106 256 L92 268 Z" fill="url(#gold)"/>
+  <path d="M406 256 L420 244 L438 256 L420 268 Z" fill="url(#gold)"/>
+  <!-- Silk Ribbon Crown -->
+  <path d="M256 202C225 202 187 183 187 156C187 137 204 127 220 132C238 138 250 165 256 202Z" fill="url(#gold)" fill-opacity="0.22" stroke="url(#gold)" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M256 202C287 202 325 183 325 156C325 137 308 127 292 132C274 138 262 165 256 202Z" fill="url(#gold)" fill-opacity="0.22" stroke="url(#gold)" stroke-width="11" stroke-linejoin="round"/>
+  <circle cx="256" cy="195" r="18" fill="url(#gold)"/>
+  <!-- Gift Casket -->
+  <rect x="157" y="214" width="198" height="40" rx="12" fill="url(#ivory)"/>
+  <path d="M176 257H336V336C336 348 326 358 314 358H198C186 358 176 348 176 336V257Z" fill="#4A0A1D" fill-opacity="0.65" stroke="url(#ivory)" stroke-width="12" stroke-linejoin="round"/>
+  <rect x="244" y="214" width="24" height="144" fill="url(#gold)"/>
+</svg>

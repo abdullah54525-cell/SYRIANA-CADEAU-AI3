@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Account profile for customers, merchants, staff, and sole owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["customer", "merchant", "staff", "owner"] },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "residenceLocation": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "fullName", "email", "phone", "residenceLocation", "createdAt", "updatedAt"]
+    },
+    "StaffPermission": {
+      "title": "StaffPermission",
+      "description": "Granular permissions assigned exclusively by the sole owner to staff members.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "canAddStores": { "type": "boolean" },
+        "canRemoveStores": { "type": "boolean" },
+        "canApproveStores": { "type": "boolean" },
+        "canMonitorOrders": { "type": "boolean" },
+        "canResolveIssues": { "type": "boolean" },
+        "canTrackDeliveries": { "type": "boolean" },
+        "assignedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "fullName",
+        "active",
+        "canAddStores",
+        "canRemoveStores",
+        "canApproveStores",
+        "canMonitorOrders",
+        "canResolveIssues",
+        "canTrackDeliveries",
+        "assignedBy",
+        "updatedAt"
+      ]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "Registered luxury gifting merchant store scoped to one Syrian governorate.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "commercialRegistry": { "type": "string", "maxLength": 64 },
+        "nationalId": { "type": "string", "maxLength": 64 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "payoutMethod": { "type": "string", "enum": ["iban", "sham_cash"] },
+        "payoutAccount": { "type": "string", "minLength": 4, "maxLength": 80 },
+        "governorateId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["fashion", "shoes", "accessories", "electronics", "restaurants", "supermarket", "home_appliances", "perfumes", "gifts_antiques"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "suspended"] },
+        "canPublishProducts": { "type": "boolean" },
+        "expressVerified": { "type": "boolean" },
+        "totalSalesUSD": { "type": "number" },
+        "totalPaidOutUSD": { "type": "number" },
+        "orderCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerUid",
+        "storeName",
+        "ownerName",
+        "email",
+        "phone",
+        "payoutMethod",
+        "payoutAccount",
+        "governorateId",
+        "city",
+        "category",
+        "status",
+        "canPublishProducts",
+        "expressVerified",
+        "totalSalesUSD",
+        "totalPaidOutUSD",
+        "orderCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreProduct": {
+      "title": "StoreProduct",
+      "description": "Product listed by a store within a specific Syrian governorate.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "ownerUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "governorateId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "category": { "type": "string", "enum": ["fashion", "shoes", "accessories", "electronics", "restaurants", "supermarket", "home_appliances", "perfumes", "gifts_antiques"] },
+        "audience": { "type": "string", "enum": ["men", "women", "kids", "unisex"] },
+        "subType": { "type": "string", "maxLength": 40 },
+        "sizes": { "type": "array" },
+        "titleAr": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "titleEn": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "descriptionAr": { "type": "string", "maxLength": 500 },
+        "descriptionEn": { "type": "string", "maxLength": 500 },
+        "priceUSD": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "storeId", "storeName", "ownerUid", "governorateId", "category", "titleAr", "titleEn", "priceUSD", "imageUrl", "active", "createdAt"]
+    },
+    "GiftOrder": {
+      "title": "GiftOrder",
+      "description": "Customer gift order routed to a store in the recipient's Syrian governorate.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerResidence": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "storeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "merchantUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "governorateId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "recipientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "recipientAddress": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "recipientPhone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "orderNotes": { "type": "string", "maxLength": 400 },
+        "cardMessage": { "type": "string", "maxLength": 300 },
+        "paymentMethod": { "type": "string", "enum": ["visa_mastercard", "apple_pay", "qpay"] },
+        "paymentStatus": { "type": "string", "enum": ["paid_online"] },
+        "status": { "type": "string", "enum": ["pending_merchant", "accepted", "preparing", "out_for_delivery", "delivered", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 240 },
+        "subtotalUSD": { "type": "number" },
+        "platformFeeUSD": { "type": "number" },
+        "merchantNetUSD": { "type": "number" },
+        "itemSummary": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "courierName": { "type": "string", "maxLength": 100 },
+        "etaMinutes": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "customerUid",
+        "customerName",
+        "customerResidence",
+        "customerPhone",
+        "storeId",
+        "storeName",
+        "merchantUid",
+        "governorateId",
+        "recipientName",
+        "recipientAddress",
+        "recipientPhone",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "subtotalUSD",
+        "platformFeeUSD",
+        "merchantNetUSD",
+        "itemSummary",
+        "etaMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayoutTransfer": {
+      "title": "PayoutTransfer",
+      "description": "Financial payout transfer executed by the sole owner to a merchant store.",
+      "type": "object",
+      "properties": {
+        "payoutId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "merchantUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amountUSD": { "type": "number" },
+        "payoutMethod": { "type": "string", "enum": ["iban", "sham_cash"] },
+        "payoutAccount": { "type": "string", "minLength": 4, "maxLength": 80 },
+        "referenceNumber": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "executedByEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["payoutId", "storeId", "storeName", "merchantUid", "amountUSD", "payoutMethod", "payoutAccount", "referenceNumber", "executedByEmail", "createdAt"]
+    },
+    "SupportIssue": {
+      "title": "SupportIssue",
+      "description": "Order or delivery issue tracked and resolved by authorized staff or owner.",
+      "type": "object",
+      "properties": {
+        "issueId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "governorateId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "reportedByUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "details": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["open", "investigating", "resolved"] },
+        "resolutionNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["issueId", "orderId", "storeId", "governorateId", "reportedByUid", "reporterName", "subject", "details", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User account profiles with PII strictly restricted to owner/self."
+    },
+    "/staffPermissions/{uid}": {
+      "schema": { "$ref": "#/entities/StaffPermission" },
+      "description": "Granular RBAC flags assigned exclusively by the sole owner."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Registered merchant stores scoped to one Syrian governorate."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/StoreProduct" },
+      "description": "Store products indexed by governorateId for diaspora storefront filtering."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/GiftOrder" },
+      "description": "Gift orders linking diaspora customers, governorate stores, and delivery tracking."
+    },
+    "/payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/PayoutTransfer" },
+      "description": "Owner-executed payout transfers to stores via IBAN or Sham Cash."
+    },
+    "/issues/{issueId}": {
+      "schema": { "$ref": "#/entities/SupportIssue" },
+      "description": "Order/delivery issues handled by authorized staff and owner."
+    }
+  }
+}
