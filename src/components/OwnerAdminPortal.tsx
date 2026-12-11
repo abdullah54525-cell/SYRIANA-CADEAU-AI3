@@ -133,7 +133,7 @@ export function OwnerAdminPortal({
   const [newStoreCity, setNewStoreCity] = useState(
     SYRIAN_GOVERNORATES[0].cities[0]?.ar || SYRIAN_GOVERNORATES[0].name.ar
   );
-  const [newStoreCategory, setNewStoreCategory] = useState<StoreCategory>('gift_stores');
+  const [newStoreCategory, setNewStoreCategory] = useState<StoreCategory | string>('gift_stores');
   const [storeFeedbackMsg, setStoreFeedbackMsg] = useState('');
 
   // Order courier/resolution drafts

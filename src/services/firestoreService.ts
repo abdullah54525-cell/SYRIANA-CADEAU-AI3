@@ -151,7 +151,7 @@ const INITIAL_FALLBACK_STORES: Store[] = [
     payoutAccount: '0944111222',
     governorateId: 'damascus',
     city: 'دمشق (المزة)',
-    category: 'flowers_cakes_sweets',
+    category: 'gifts_antiques',
     status: 'approved',
     canPublishProducts: true,
     expressVerified: true,
@@ -171,7 +171,7 @@ const INITIAL_FALLBACK_STORES: Store[] = [
     payoutAccount: '0933222333',
     governorateId: 'aleppo',
     city: 'حلب (الشهباء)',
-    category: 'flowers_cakes_sweets',
+    category: 'supermarket',
     status: 'approved',
     canPublishProducts: true,
     expressVerified: true,
@@ -191,7 +191,7 @@ const INITIAL_FALLBACK_STORES: Store[] = [
     payoutAccount: 'SY00SYRIANABANK12345678',
     governorateId: 'damascus',
     city: 'دمشق (الشعلان)',
-    category: 'gift_stores',
+    category: 'gifts_antiques',
     status: 'approved',
     canPublishProducts: true,
     expressVerified: true,
@@ -211,7 +211,7 @@ const INITIAL_FALLBACK_STORES: Store[] = [
     payoutAccount: '0988444555',
     governorateId: 'latakia',
     city: 'اللاذقية (الكورنيش)',
-    category: 'electronics_telecom',
+    category: 'electronics',
     status: 'approved',
     canPublishProducts: true,
     expressVerified: true,
@@ -231,7 +231,7 @@ const INITIAL_FALLBACK_STORES: Store[] = [
     payoutAccount: '0966555666',
     governorateId: 'aleppo',
     city: 'حلب (الفرقان)',
-    category: 'cleaning_companies',
+    category: 'home_appliances',
     status: 'approved',
     canPublishProducts: true,
     expressVerified: true,
@@ -669,27 +669,14 @@ export async function registerMerchantStore(params: {
     totalSalesUSD: 0,
     totalPaidOutUSD: 0,
     orderCount: 0,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
   };
 
-  // Save to local storage fallback
   try {
-    const raw = localStorage.getItem(FALLBACK_STORES_KEY);
-    const current: Store[] = raw ? JSON.parse(raw) : INITIAL_FALLBACK_STORES;
-    const updated = [storeDoc, ...current.filter((s) => s.storeId !== storeId)];
-    localStorage.setItem(FALLBACK_STORES_KEY, JSON.stringify(updated));
-  } catch {}
-
-  // Attempt Firestore write
-  try {
-    await setDoc(doc(db, 'stores', storeId), {
-      ...storeDoc,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } catch {
-    // Fallback handles local persistence
+    await setDoc(doc(db, 'stores', storeId), storeDoc);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `stores/${storeId}`);
   }
   return storeDoc;
 }
@@ -1017,17 +1004,10 @@ export async function removeStoreByStaffOrOwner(storeId: string): Promise<void> 
 // --- Owner Staff Permissions & Direct Staff Provisioning ---
 export async function fetchAllStaffPermissions(): Promise<StaffPermission[]> {
   try {
-    const raw = localStorage.getItem(FALLBACK_STAFF_KEY);
-    const localStaff: StaffPermission[] = raw ? JSON.parse(raw) : INITIAL_FALLBACK_STAFF;
-    try {
-      const snap = await getDocs(query(collection(db, 'staffPermissions'), limit(100)));
-      if (!snap.empty) {
-        return snap.docs.map((d) => d.data() as StaffPermission);
-      }
-    } catch {}
-    return localStaff;
-  } catch {
-    return INITIAL_FALLBACK_STAFF;
+    const snap = await getDocs(query(collection(db, 'staffPermissions'), limit(100)));
+    return snap.docs.map((d) => d.data() as StaffPermission);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'staffPermissions');
   }
 }
 
@@ -1082,15 +1062,14 @@ export async function createStaffAccountByOwner(params: {
 }): Promise<StaffPermission> {
   const cleanEmail = params.email.trim().toLowerCase();
   const cleanName = params.fullName.trim();
-  const staffUid = `staff-${Date.now()}`;
-
+  const secondaryAuth = getSecondaryProvisionAuth();
+  const cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, params.password);
+  const staffUid = cred.user.uid;
   try {
-    const secondaryAuth = getSecondaryProvisionAuth();
-    await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, params.password);
-    try {
-      await signOut(secondaryAuth);
-    } catch {}
-  } catch {}
+    await signOut(secondaryAuth);
+  } catch {
+    // Non-blocking secondary sign-out
+  }
 
   const assignedBy = auth.currentUser?.email || OWNER_DISPLAY_EMAIL;
   const staffPermDoc: StaffPermission = {
@@ -1105,15 +1084,8 @@ export async function createStaffAccountByOwner(params: {
     canResolveIssues: params.canResolveIssues,
     canTrackDeliveries: params.canTrackDeliveries,
     assignedBy,
-    updatedAt: Date.now(),
+    updatedAt: serverTimestamp(),
   };
-
-  try {
-    const raw = localStorage.getItem(FALLBACK_STAFF_KEY);
-    const current: StaffPermission[] = raw ? JSON.parse(raw) : INITIAL_FALLBACK_STAFF;
-    const updated = [staffPermDoc, ...current.filter((s) => s.uid !== staffUid)];
-    localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(updated));
-  } catch {}
 
   try {
     const batch = writeBatch(db);
@@ -1127,13 +1099,10 @@ export async function createStaffAccountByOwner(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    batch.set(doc(db, 'staffPermissions', staffUid), {
-      ...staffPermDoc,
-      updatedAt: serverTimestamp(),
-    });
+    batch.set(doc(db, 'staffPermissions', staffUid), staffPermDoc);
     await batch.commit();
-  } catch {
-    // Fallback handles local persistence
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `staffPermissions/${staffUid}`);
   }
   return staffPermDoc;
 }

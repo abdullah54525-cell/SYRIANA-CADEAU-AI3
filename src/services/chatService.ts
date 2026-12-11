@@ -255,7 +255,7 @@ export function convertQuoteToCartProduct(quote: CustomQuote): StoreProduct {
     storeName: quote.storeName,
     ownerUid: `merchant-${quote.storeId}`,
     governorateId: 'damascus', // default or store gov
-    category: 'flowers_cakes_sweets',
+    category: 'gifts_antiques',
     titleAr: `[إضافة مخصصة] ${quote.title}`,
     titleEn: `[Custom Request] ${quote.title}`,
     descriptionAr: quote.details || 'بند إضافي متفق عليه ضمن محادثة الواتساب الآمنة مع صاحب المتجر',

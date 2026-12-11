@@ -30,7 +30,7 @@ export type StoreCategory =
   | 'document_clearance'
   | 'cleaning_companies';
 
-export type GiftCategoryFilter = 'all' | StoreCategory;
+export type GiftCategoryFilter = 'all' | string;
 export type AudienceType = 'men' | 'women' | 'kids' | 'unisex';
 export type AudienceFilter = 'all' | 'men' | 'women' | 'kids';
 
@@ -99,7 +99,7 @@ export interface Store {
   payoutAccount: string;
   governorateId: string;
   city: string;
-  category: StoreCategory;
+  category: StoreCategory | string;
   status: 'pending' | 'approved' | 'suspended';
   canPublishProducts: boolean;
   expressVerified: boolean;
@@ -117,7 +117,7 @@ export interface StoreProduct {
   ownerUid: string;
   governorateId: string;
   city?: string;
-  category: StoreCategory;
+  category: StoreCategory | string;
   audience?: AudienceType;
   subType?: string;
   sizes?: string[];
