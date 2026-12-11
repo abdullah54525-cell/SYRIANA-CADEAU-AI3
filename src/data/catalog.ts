@@ -26,8 +26,8 @@ export const PROD_IMAGES = {
   restaurants: '/src/assets/images/div_dining_gourmet_1796692279409.jpg',
   supermarket: '/src/assets/images/artisan_sweet_hamper.jpg',
   home_appliances: '/src/assets/images/div_homeware_craft_1796692279126.jpg',
-  perfumes: '/src/assets/images/gift_perfume_oud.jpg',
-  oud: '/src/assets/images/gift_perfume_oud.jpg',
+  perfumes: '/src/assets/images/cat_oud_perfume_1796689510065.jpg',
+  oud: '/src/assets/images/cat_oud_perfume_1796689510065.jpg',
   roses: '/src/assets/images/gift_floral_hamper.jpg',
   bouquet: '/src/assets/images/gift_floral_hamper.jpg',
   sweetsCoffret: '/src/assets/images/gift_baklava_sweets.jpg',
@@ -526,7 +526,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Fashion: Men, Women, Kids with sizes
   {
     slug: 'fashion-men-cashmere',
-    category: 'fashion',
+    category: 'fashion_shoes_accessories',
     audience: 'men',
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     titleAr: 'طقم كشمير وقميص كتان رجالي فاخر',
@@ -539,7 +539,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   },
   {
     slug: 'fashion-women-silk',
-    category: 'fashion',
+    category: 'fashion_shoes_accessories',
     audience: 'women',
     sizes: ['S', 'M', 'L', 'XL'],
     titleAr: 'إطلالة حرير وشال كشمير نسائي',
@@ -552,7 +552,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   },
   {
     slug: 'fashion-kids-eid',
-    category: 'fashion',
+    category: 'fashion_shoes_accessories',
     audience: 'kids',
     sizes: ['4Y', '6Y', '8Y', '10Y', '12Y'],
     titleAr: 'طقم ملابس أطفال أنيق للمناسبات',
@@ -567,7 +567,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Shoes: Men, Women, Kids with numeric shoe sizes
   {
     slug: 'shoes-men-loafer',
-    category: 'shoes',
+    category: 'fashion_shoes_accessories',
     audience: 'men',
     sizes: ['40', '41', '42', '43', '44', '45'],
     titleAr: 'حذاء جلد وشمواه إيطالي رجالي',
@@ -580,7 +580,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   },
   {
     slug: 'shoes-women-classic',
-    category: 'shoes',
+    category: 'fashion_shoes_accessories',
     audience: 'women',
     sizes: ['36', '37', '38', '39', '40', '41'],
     titleAr: 'حذاء سهرة جلد طبيعي نسائي',
@@ -593,7 +593,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   },
   {
     slug: 'shoes-kids-comfort',
-    category: 'shoes',
+    category: 'fashion_shoes_accessories',
     audience: 'kids',
     sizes: ['26', '28', '30', '32', '34', '35'],
     titleAr: 'حذاء أطفال جلد مريح للعيد',
@@ -608,7 +608,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Accessories & Watches (Watches inside Accessories)
   {
     slug: 'acc-royal-watch',
-    category: 'accessories',
+    category: 'electronics_telecom',
     subType: 'watches',
     titleAr: 'ساعة ميكانيكية ذهبية مع أزرار أكمام ونظارة',
     titleEn: 'Rose-Gold Watch & Valet Accessories Set',
@@ -622,7 +622,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Mobiles, Phone Accessories & Laptops
   {
     slug: 'elec-smartphone-bundle',
-    category: 'electronics',
+    category: 'electronics_telecom',
     subType: 'mobiles',
     titleAr: 'هاتف ذكي حديث مع سماعات لاسلكية مغلف كهدية',
     titleEn: 'Flagship Smartphone & Wireless Earbuds Gift',
@@ -634,7 +634,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   },
   {
     slug: 'elec-ultrabook-laptop',
-    category: 'electronics',
+    category: 'electronics_telecom',
     subType: 'laptops',
     titleAr: 'لابتوب نحيف ألترا بوك للعمل والدراسة',
     titleEn: 'Slim Aluminum Ultrabook Laptop',
@@ -648,7 +648,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Restaurants & Cafes
   {
     slug: 'rest-family-feast',
-    category: 'restaurants',
+    category: 'restaurants_cafes',
     subType: 'restaurants',
     titleAr: 'وليمة مشاوي شامية فاخرة للعائلة + قهوة ضيافة',
     titleEn: 'Grand Levant Family Feast & Café Tray',
@@ -662,7 +662,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Supermarket
   {
     slug: 'super-gourmet-hamper',
-    category: 'supermarket',
+    category: 'flowers_cakes_sweets',
     titleAr: 'سلة المؤونة والضيافة الفاخرة للعائلة',
     titleEn: 'Grand Family Gourmet Pantry Basket',
     descriptionAr: 'تشكيلة مختارة من زيت الزيتون البكر، الأجبان، المكسرات الحلبية، التمور والقهوة المختصة.',
@@ -675,7 +675,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Home Appliances
   {
     slug: 'home-espresso-dinnerware',
-    category: 'home_appliances',
+    category: 'home_supplies',
     titleAr: 'ماكينة إسبريسو نحاسية مع طقم ضيافة سيراميك',
     titleEn: 'Brass Espresso Maker & Ceramic Dinnerware Set',
     descriptionAr: 'محضّرة قهوة إسبريسو بتصميم نحاسي فاخر مع أطباق وفناجين سيراميك وكؤوس كريستال.',
@@ -688,7 +688,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Perfumes & Incense (Unified)
   {
     slug: 'perfume-rose-amber',
-    category: 'perfumes',
+    category: 'gift_stores',
     subType: 'perfume',
     titleAr: 'عطر ورد قاسيون والعنبر الملكي ١٠٠ مل',
     titleEn: 'Qasioun Rose & Amber Extrait 100ml',
@@ -700,7 +700,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   },
   {
     slug: 'perfume-royal-oud',
-    category: 'perfumes',
+    category: 'gift_stores',
     subType: 'incense',
     titleAr: 'مبخرة النحاس المطروق والعود المعتّق',
     titleEn: 'Engraved Brass Mabkhara & Aged Oud',
@@ -714,7 +714,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   // Gifts & Antiques (Unified: Florals + Mother-of-Pearl Antiques)
   {
     slug: 'gifts-sadaf-chest',
-    category: 'gifts_antiques',
+    category: 'gift_stores',
     subType: 'antiques',
     titleAr: 'صندوق الصدف الدمشقي المطعّم يدوياً',
     titleEn: 'Mother-of-Pearl Inlaid Keepsake Chest',
@@ -726,7 +726,7 @@ const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
   },
   {
     slug: 'gifts-ward-hatbox',
-    category: 'gifts_antiques',
+    category: 'flowers_cakes_sweets',
     subType: 'flowers',
     titleAr: 'صندوق ورد الشام والياسمين الحريري',
     titleEn: 'Ward Al-Sham Silk Rose Hatbox',

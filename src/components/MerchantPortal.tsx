@@ -1218,9 +1218,7 @@ export function MerchantPortal({
                       type="text"
                       value={sizesText}
                       onChange={(e) => setSizesText(e.target.value)}
-                      placeholder={
-                        activeStore.category === 'shoes' ? '39, 40, 41, 42, 43' : 'S, M, L, XL'
-                      }
+                      placeholder={'S, M, L, XL or 39-44'}
                       className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
                     />
                   </div>
