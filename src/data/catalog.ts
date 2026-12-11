@@ -3,20 +3,20 @@ import { AudienceType, Governorate, LocalizedText, StoreCategory, StoreProduct }
 export const HERO_IMAGE = '/src/assets/images/syriana_hero_giftboxes.jpg';
 export const ATELIER_WRAPPING_IMAGE = '/src/assets/images/artisan_gift_wrapping.jpg';
 
-const IMG_DAMASCUS = '/src/assets/images/gov_damascus.jpg';
-const IMG_RIF_DIMASHQ = '/src/assets/images/gov_rif_dimashq.jpg';
-const IMG_ALEPPO = '/src/assets/images/gov_aleppo.jpg';
-const IMG_HOMS = '/src/assets/images/gov_homs.jpg';
-const IMG_HAMA = '/src/assets/images/gov_hama.jpg';
-const IMG_LATAKIA = '/src/assets/images/gov_latakia.jpg';
-const IMG_TARTUS = '/src/assets/images/gov_tartus.jpg';
-const IMG_IDLIB = '/src/assets/images/gov_idlib.jpg';
-const IMG_DARAA = '/src/assets/images/gov_daraa.jpg';
-const IMG_SUWAYDA = '/src/assets/images/gov_suwayda.jpg';
-const IMG_QUNEITRA = '/src/assets/images/gov_quneitra.jpg';
-const IMG_DEIR_EZZOR = '/src/assets/images/gov_deir_ezzor.jpg';
-const IMG_RAQQA = '/src/assets/images/gov_raqqa.jpg';
-const IMG_HASAKAH = '/src/assets/images/gov_hasakah.jpg';
+const IMG_DAMASCUS = '/src/assets/images/gov_damascus_1796942572523.jpg';
+const IMG_RIF_DIMASHQ = '/src/assets/images/gov_rif_dimashq_1796949434678.jpg';
+const IMG_ALEPPO = '/src/assets/images/gov_aleppo_1796942594105.jpg';
+const IMG_HOMS = '/src/assets/images/gov_homs_1796942612929.jpg';
+const IMG_HAMA = '/src/assets/images/gov_hama_1796942632770.jpg';
+const IMG_LATAKIA = '/src/assets/images/gov_latakia_1796942652783.jpg';
+const IMG_TARTUS = '/src/assets/images/gov_tartus_1796949454764.jpg';
+const IMG_IDLIB = '/src/assets/images/gov_idlib_1796949476728.jpg';
+const IMG_DARAA = '/src/assets/images/gov_daraa_1796942677751.jpg';
+const IMG_SUWAYDA = '/src/assets/images/gov_suwayda_1796949496510.jpg';
+const IMG_QUNEITRA = '/src/assets/images/gov_quneitra_1796949515951.jpg';
+const IMG_DEIR_EZZOR = '/src/assets/images/gov_deir_ezzor_1796949538921.jpg';
+const IMG_RAQQA = '/src/assets/images/gov_raqqa_1796949559935.jpg';
+const IMG_HASAKAH = '/src/assets/images/gov_hasakah_1796949580105.jpg';
 
 export const PROD_IMAGES = {
   fashion: '/src/assets/images/div_fashion_atelier_1796692278230.jpg',
@@ -45,7 +45,7 @@ export const CURATED_GIFT_GALLERY: Array<{
 }> = [
   {
     id: 'gallery-floral-hamper',
-    category: 'gifts_antiques',
+    category: 'flowers_cakes_sweets',
     image: PROD_IMAGES.roses,
     collectionTag: { ar: 'باقات الورود والهدايا', en: 'Floral & Chocolate Box' },
     title: {
@@ -60,7 +60,7 @@ export const CURATED_GIFT_GALLERY: Array<{
   },
   {
     id: 'gallery-oud-coffret',
-    category: 'perfumes',
+    category: 'gift_stores',
     image: PROD_IMAGES.perfumes,
     collectionTag: { ar: 'العطور والعود الملكي', en: 'Haute Parfumerie & Oud' },
     title: {
@@ -75,7 +75,7 @@ export const CURATED_GIFT_GALLERY: Array<{
   },
   {
     id: 'gallery-sweets-coffret',
-    category: 'restaurants',
+    category: 'flowers_cakes_sweets',
     image: PROD_IMAGES.sweetsCoffret,
     collectionTag: { ar: 'ضيافة وحلويات فاخرة', en: 'Artisan Sweets Coffret' },
     title: {
@@ -90,7 +90,7 @@ export const CURATED_GIFT_GALLERY: Array<{
   },
   {
     id: 'gallery-fresh-bouquet',
-    category: 'gifts_antiques',
+    category: 'flowers_cakes_sweets',
     image: PROD_IMAGES.bouquet,
     collectionTag: { ar: 'زهور طبيعية يومية', en: 'Fresh Daily Floristry' },
     title: {
@@ -105,7 +105,7 @@ export const CURATED_GIFT_GALLERY: Array<{
   },
   {
     id: 'gallery-watches-luxury',
-    category: 'accessories',
+    category: 'electronics_telecom',
     image: PROD_IMAGES.accessories,
     collectionTag: { ar: 'ساعات وإكسسوارات', en: 'Timepieces & Accessories' },
     title: {
@@ -120,7 +120,7 @@ export const CURATED_GIFT_GALLERY: Array<{
   },
   {
     id: 'gallery-damascene-pearl',
-    category: 'gifts_antiques',
+    category: 'gift_stores',
     image: PROD_IMAGES.pearl,
     collectionTag: { ar: 'تحف وصدف دمشقي', en: 'Damascene Heritage Art' },
     title: {
@@ -136,15 +136,77 @@ export const CURATED_GIFT_GALLERY: Array<{
 ];
 
 export const STORE_CATEGORY_LABELS: Record<StoreCategory, LocalizedText> = {
-  fashion: { ar: 'فاشن وأزياء', en: 'Fashion' },
-  shoes: { ar: 'أحذية', en: 'Shoes' },
-  accessories: { ar: 'إكسسوارات وساعات', en: 'Accessories & Watches' },
-  electronics: { ar: 'موبايلات ولابتوبات', en: 'Mobiles & Laptops' },
-  restaurants: { ar: 'مطاعم وكافيهات', en: 'Restaurants & Cafés' },
-  supermarket: { ar: 'سوبرماركت', en: 'Supermarket' },
-  home_appliances: { ar: 'أدوات منزلية', en: 'Home Appliances' },
-  perfumes: { ar: 'عطور وبخور', en: 'Perfumes & Incense' },
-  gifts_antiques: { ar: 'هدايا وتحف', en: 'Gifts & Antiques' },
+  flowers_cakes_sweets: { ar: 'الزهور والكيك والحلويات', en: 'Flowers, Cakes & Sweets' },
+  gift_stores: { ar: 'متاجر الهدايا', en: 'Gift Stores' },
+  electronics_telecom: { ar: 'متاجر الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
+  kids_toys: { ar: 'متاجر ألعاب الأطفال', en: 'Kids\' Toys' },
+  fashion_shoes_accessories: { ar: 'متاجر الفاشن والأحذية والحقائب والإكسسوارات', en: 'Fashion, Shoes, Bags & Accessories' },
+  home_supplies: { ar: 'متاجر مستلزمات المنزل', en: 'Home Supplies' },
+  restaurants_cafes: { ar: 'المطاعم والكافيهات', en: 'Restaurants & Cafes' },
+  document_clearance: { ar: 'شركات تخليص المعاملات', en: 'Document Clearance' },
+  cleaning_companies: { ar: 'شركات النظافة', en: 'Cleaning Companies' },
+};
+
+export const CATEGORY_SUBCATEGORIES: Record<StoreCategory, LocalizedText[]> = {
+  flowers_cakes_sweets: [
+    { ar: 'متاجر الزهور وباقات الورود', en: 'Flower Stores & Rose Bouquets' },
+    { ar: 'متاجر الكيك وقوالب المناسبات', en: 'Cakes & Occasion Gâteaux Stores' },
+    { ar: 'متاجر الحلويات الشرقية والغربية والشوكولاتة', en: 'Eastern & Western Sweets & Chocolate Stores' },
+  ],
+  gift_stores: [
+    { ar: 'متاجر التحف والقطع الفنية', en: 'Antiques & Art Pieces Stores' },
+    { ar: 'متاجر الهدايا الراقية والفاخرة', en: 'Luxury & Fine Gift Stores' },
+  ],
+  electronics_telecom: [
+    { ar: 'متاجر الساعات', en: 'Watches Stores' },
+    { ar: 'متاجر الإكسسوارات', en: 'Accessories Stores' },
+    { ar: 'هدايا المناسبات والهدايا الشخصية', en: 'Occasion & Personal Gifts' },
+    { ar: 'متاجر الموبايلات', en: 'Mobile Stores' },
+    { ar: 'خدمات تعبئة رصيد الاتصالات', en: 'Telecom Recharge Services' },
+    { ar: 'متاجر الكمبيوترات', en: 'Computer Stores' },
+    { ar: 'متاجر الأجهزة اللوحية', en: 'Tablet Devices Stores' },
+    { ar: 'ملحقات الأجهزة والإلكترونيات', en: 'Device Accessories & Electronics' },
+  ],
+  kids_toys: [
+    { ar: 'الألعاب التعليمية', en: 'Educational Toys' },
+    { ar: 'الألعاب الترفيهية', en: 'Recreational Toys' },
+    { ar: 'الدمى', en: 'Dolls' },
+    { ar: 'ألعاب التركيب والبناء', en: 'Building & Construction Toys' },
+    { ar: 'الألعاب الخارجية', en: 'Outdoor Toys' },
+  ],
+  fashion_shoes_accessories: [
+    { ar: 'ملابس الأطفال', en: 'Kids\' Clothing' },
+    { ar: 'ملابس الرجال', en: 'Men\'s Clothing' },
+    { ar: 'ملابس النساء', en: 'Women\'s Clothing' },
+    { ar: 'الأحذية', en: 'Shoes' },
+    { ar: 'الحقائب النسائية', en: 'Women\'s Handbags' },
+    { ar: 'الإكسسوارات', en: 'Accessories' },
+  ],
+  home_supplies: [
+    { ar: 'الأجهزة الكهربائية', en: 'Electrical Appliances' },
+    { ar: 'الحرامات والبطانيات ومستلزماتها', en: 'Blankets & Bedding' },
+    { ar: 'المفروشات', en: 'Furnishings' },
+    { ar: 'مستلزمات المنزل', en: 'Home Essentials' },
+  ],
+  restaurants_cafes: [
+    { ar: 'المطاعم', en: 'Restaurants' },
+    { ar: 'الوجبات السريعة', en: 'Fast Food' },
+    { ar: 'المأكولات الشرقية والغربية', en: 'Eastern & Western Meals' },
+    { ar: 'الكافيهات', en: 'Cafés' },
+    { ar: 'المشروبات والحلويات', en: 'Beverages & Sweets' },
+  ],
+  document_clearance: [
+    { ar: 'تخليص المعاملات', en: 'Document Clearance' },
+    { ar: 'متابعة الوثائق', en: 'Document Tracking' },
+    { ar: 'الخدمات الإدارية', en: 'Administrative Services' },
+    { ar: 'خدمات الأفراد والشركات', en: 'Individual & Corporate Services' },
+  ],
+  cleaning_companies: [
+    { ar: 'تنظيف المنازل', en: 'House Cleaning' },
+    { ar: 'تنظيف المكاتب', en: 'Office Cleaning' },
+    { ar: 'تنظيف المنشآت', en: 'Facility Cleaning' },
+    { ar: 'خدمات التنظيف المتخصصة', en: 'Specialized Cleaning Services' },
+  ],
 };
 
 export const CATEGORY_CARDS: Array<{
@@ -154,58 +216,58 @@ export const CATEGORY_CARDS: Array<{
   image: string;
 }> = [
   {
-    id: 'fashion',
-    label: { ar: 'فاشن وأزياء', en: 'Fashion' },
-    subLabel: { ar: 'رجالي · نسائي · أطفال', en: 'Men · Women · Kids' },
-    image: PROD_IMAGES.fashion,
+    id: 'flowers_cakes_sweets',
+    label: { ar: 'الزهور والكيك والحلويات', en: 'Flowers, Cakes & Sweets' },
+    subLabel: { ar: 'متاجر الزهور · الكيك · الحلويات الشرقية', en: 'Flowers · Cakes · Sweets' },
+    image: PROD_IMAGES.roses,
   },
   {
-    id: 'shoes',
-    label: { ar: 'أحذية', en: 'Shoes' },
-    subLabel: { ar: 'رجالي · نسائي · أطفال بقياسات', en: 'Men · Women · Kids Sizes' },
-    image: PROD_IMAGES.shoes,
+    id: 'gift_stores',
+    label: { ar: 'متاجر الهدايا', en: 'Gift Stores' },
+    subLabel: { ar: 'متاجر التحف · الهدايا الراقية والفاخرة', en: 'Antiques · Luxury Gifts' },
+    image: PROD_IMAGES.pearl,
   },
   {
-    id: 'accessories',
-    label: { ar: 'إكسسوارات وساعات', en: 'Accessories & Watches' },
-    subLabel: { ar: 'ساعات · مجوهرات · نظارات', en: 'Watches · Jewelry · Bags' },
-    image: PROD_IMAGES.accessories,
-  },
-  {
-    id: 'electronics',
-    label: { ar: 'موبايلات ولابتوبات', en: 'Mobiles & Laptops' },
-    subLabel: { ar: 'هواتف · إكسسوارات · لابتوب', en: 'Phones · Cases · Laptops' },
+    id: 'electronics_telecom',
+    label: { ar: 'متاجر الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
+    subLabel: { ar: 'موبايلات · لابتوبات · رصيد · إكسسوارات', en: 'Mobiles · Laptops · Telecom' },
     image: PROD_IMAGES.electronics,
   },
   {
-    id: 'restaurants',
-    label: { ar: 'مطاعم وكافيهات', en: 'Restaurants & Cafés' },
-    subLabel: { ar: 'ضيافة · وجبات عائلية · كافيه', en: 'Feasts · Cafés · Sweets' },
-    image: PROD_IMAGES.restaurants,
+    id: 'kids_toys',
+    label: { ar: 'متاجر ألعاب الأطفال', en: 'Kids\' Toys' },
+    subLabel: { ar: 'ألعاب تعليمية وترفيهية · دمى وبناء', en: 'Educational & Fun Toys' },
+    image: '/src/assets/images/div_beauty_baby_1796692279915.jpg',
   },
   {
-    id: 'supermarket',
-    label: { ar: 'سوبرماركت', en: 'Supermarket' },
-    subLabel: { ar: 'سلال غذائية ومؤونة فاخرة', en: 'Gourmet Pantry & Hampers' },
-    image: PROD_IMAGES.supermarket,
+    id: 'fashion_shoes_accessories',
+    label: { ar: 'متاجر الفاشن والأحذية والإكسسوارات', en: 'Fashion, Shoes & Accessories' },
+    subLabel: { ar: 'ملابس وأحذية وحقائب وإكسسوارات', en: 'Fashion · Shoes · Bags' },
+    image: PROD_IMAGES.fashion,
   },
   {
-    id: 'home_appliances',
-    label: { ar: 'أدوات منزلية', en: 'Home Appliances' },
-    subLabel: { ar: 'أجهزة مطبخ · ضيافة · منزل', en: 'Kitchen & Homeware' },
+    id: 'home_supplies',
+    label: { ar: 'متاجر مستلزمات المنزل', en: 'Home Supplies' },
+    subLabel: { ar: 'أجهزة كهربائية · مفروشات · بطانيات', en: 'Appliances · Furnishings' },
     image: PROD_IMAGES.home_appliances,
   },
   {
-    id: 'perfumes',
-    label: { ar: 'عطور وبخور', en: 'Perfumes & Incense' },
-    subLabel: { ar: 'عطور · دهن ورد · عود ومباخر', en: 'Perfumes · Oud · Incense' },
-    image: PROD_IMAGES.perfumes,
+    id: 'restaurants_cafes',
+    label: { ar: 'المطاعم والكافيهات', en: 'Restaurants & Cafes' },
+    subLabel: { ar: 'مطاعم · وجبات سريعة · كافيهات وحلويات', en: 'Dining · Cafes · Meals' },
+    image: PROD_IMAGES.restaurants,
   },
   {
-    id: 'gifts_antiques',
-    label: { ar: 'هدايا وتحف', en: 'Gifts & Antiques' },
-    subLabel: { ar: 'زهور · صدف دمشقي · تحف', en: 'Florals · Mosaic · Antiques' },
-    image: PROD_IMAGES.pearl,
+    id: 'document_clearance',
+    label: { ar: 'شركات تخليص المعاملات', en: 'Document Clearance' },
+    subLabel: { ar: 'تخليص معاملات · متابعة وثائق · خدمات', en: 'Clearance & Documentation' },
+    image: PROD_IMAGES.accessories,
+  },
+  {
+    id: 'cleaning_companies',
+    label: { ar: 'شركات النظافة', en: 'Cleaning Companies' },
+    subLabel: { ar: 'تنظيف منازل ومكاتب ومنشآت متخصصة', en: 'House & Facility Cleaning' },
+    image: PROD_IMAGES.supermarket,
   },
 ];
 

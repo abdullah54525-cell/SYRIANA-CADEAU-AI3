@@ -20,15 +20,15 @@ export type Currency =
 export type UserRole = 'customer' | 'merchant' | 'staff' | 'owner';
 
 export type StoreCategory =
-  | 'fashion'
-  | 'shoes'
-  | 'accessories'
-  | 'electronics'
-  | 'restaurants'
-  | 'supermarket'
-  | 'home_appliances'
-  | 'perfumes'
-  | 'gifts_antiques';
+  | 'flowers_cakes_sweets'
+  | 'gift_stores'
+  | 'electronics_telecom'
+  | 'kids_toys'
+  | 'fashion_shoes_accessories'
+  | 'home_supplies'
+  | 'restaurants_cafes'
+  | 'document_clearance'
+  | 'cleaning_companies';
 
 export type GiftCategoryFilter = 'all' | StoreCategory;
 export type AudienceType = 'men' | 'women' | 'kids' | 'unisex';
@@ -211,4 +211,43 @@ export interface SupportIssue {
   resolutionNote?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface CustomQuote {
+  quoteId: string;
+  storeId: string;
+  storeName: string;
+  customerId: string;
+  title: string;
+  details?: string;
+  amountUSD: number;
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: number;
+}
+
+export type ChatSenderRole = 'customer' | 'merchant' | 'admin' | 'owner' | 'staff';
+
+export interface ChatMessage {
+  id: string;
+  channelId: string;
+  senderId: string;
+  senderName: string;
+  senderRole: ChatSenderRole;
+  text: string;
+  timestamp: number;
+  customQuote?: CustomQuote;
+  isAnnouncement?: boolean;
+  priority?: 'normal' | 'urgent' | 'alert';
+}
+
+export type ChatRestrictionMode = 'open' | 'admin_only' | 'assigned_staff_only';
+
+export interface ChatPermissionSettings {
+  highManagementAccessUids: string[];
+  storeManagementAccessUids: string[];
+  assignedAdmins: string[];
+  chatRestrictionMode: ChatRestrictionMode;
+  assignedStaffPerStore: Record<string, string>;
+  lastUpdatedBy?: string;
+  lastUpdatedAt?: number;
 }

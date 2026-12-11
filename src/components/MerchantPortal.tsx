@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  MessageSquare,
   PackagePlus,
   Plus,
   Printer,
@@ -20,6 +21,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PROD_IMAGES, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
+import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
+import { CustomerMerchantChatModal } from './CustomerMerchantChatModal';
 import {
   addStoreProduct,
   deleteStoreProduct,
@@ -101,13 +104,19 @@ export function MerchantPortal({
   const [city, setCity] = useState(
     SYRIAN_GOVERNORATES[0].cities[0]?.ar || SYRIAN_GOVERNORATES[0].name.ar
   );
-  const [category, setCategory] = useState<StoreCategory>('fashion');
+  const [category, setCategory] = useState<StoreCategory>('flowers_cakes_sweets');
 
   const [stores, setStores] = useState<Store[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string>('');
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
+  const [adminChatOpen, setAdminChatOpen] = useState(false);
+  const [activeCustomerChat, setActiveCustomerChat] = useState<{
+    isOpen: boolean;
+    customerId: string;
+    customerName: string;
+  } | null>(null);
 
   // Store Edit Profile Panel
   const [showStoreSettings, setShowStoreSettings] = useState(false);
@@ -314,7 +323,7 @@ export function MerchantPortal({
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeStore) return;
-    const isWearable = activeStore.category === 'fashion' || activeStore.category === 'shoes';
+    const isWearable = activeStore.category === 'fashion_shoes_accessories';
     const parsedSizes = isWearable
       ? sizesText
           .split(',')
@@ -1193,7 +1202,7 @@ export function MerchantPortal({
                   placeholder={lang === 'ar' ? 'أو ضع رابط صورة المنتج المباشر' : 'Or custom image URL'}
                   className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
                 />
-                {(activeStore.category === 'fashion' || activeStore.category === 'shoes') && (
+                {activeStore.category === 'fashion_shoes_accessories' && (
                   <div className="grid grid-cols-2 gap-3">
                     <select
                       value={audience}

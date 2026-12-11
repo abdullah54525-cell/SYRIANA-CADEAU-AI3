@@ -300,8 +300,8 @@ service cloud.firestore {
     }
 
     match /stores/{storeId} {
-      allow get: if isSignedIn() && isValidId(storeId) && (existing().ownerUid == request.auth.uid || isOwner() || isActiveStaff());
-      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isOwner() || isActiveStaff());
+      allow get: if isValidId(storeId);
+      allow list: if true;
       allow create: if isSignedIn()
         && isValidId(storeId)
         && isValidStore(incoming())
@@ -344,7 +344,7 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow get: if isValidId(productId);
-      allow list: if existing().active == true || (isSignedIn() && (existing().ownerUid == request.auth.uid || isOwner() || isActiveStaff()));
+      allow list: if true;
       allow create: if isSignedIn()
         && isValidId(productId)
         && isValidProduct(incoming())

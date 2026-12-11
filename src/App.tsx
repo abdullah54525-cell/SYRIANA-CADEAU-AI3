@@ -1,9 +1,11 @@
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { Gift, Home, MapPin, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { Gift, Home, MapPin, ShieldCheck, Store, User as UserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CartDrawer } from './components/CartDrawer';
 import { CustomerPortal } from './components/CustomerPortal';
 import { BrandEmblem } from './components/BrandLogo';
+import { CustomerMerchantChatModal } from './components/CustomerMerchantChatModal';
+import { LeftFloatingChatPanel } from './components/LeftFloatingChatPanel';
 import { CustomerTab, Header, PartnerTab } from './components/Header';
 import { MerchantPortal } from './components/MerchantPortal';
 import { OwnerAdminPortal } from './components/OwnerAdminPortal';
@@ -82,6 +84,17 @@ export default function App() {
   const [liveAllProducts, setLiveAllProducts] = useState<StoreProduct[]>([]);
   const [cart, setCart] = useState<CartItem[]>(() => readStored<CartItem[]>('sc_cart', []));
   const [bagOpen, setBagOpen] = useState(false);
+  const [storeConflictModal, setStoreConflictModal] = useState<{
+    pendingProduct: StoreProduct;
+    selectedSize?: string;
+    currentStoreName: string;
+    newStoreName: string;
+  } | null>(null);
+  const [activeChatModal, setActiveChatModal] = useState<{
+    isOpen: boolean;
+    storeId: string;
+    storeName: string;
+  } | null>(null);
 
   useEffect(() => {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -190,19 +203,32 @@ export default function App() {
 
   const handleAddToBag = (product: StoreProduct, selectedSize?: string) => {
     const sizeKey = selectedSize || '';
+
+    // Enforce Single-Store Cart policy: Cart can strictly only hold items from 1 store at a time
+    if (cart.length > 0) {
+      const currentStoreId = cart[0].product.storeId;
+      if (currentStoreId !== product.storeId) {
+        setStoreConflictModal({
+          pendingProduct: product,
+          selectedSize,
+          currentStoreName: cart[0].product.storeName,
+          newStoreName: product.storeName,
+        });
+        return;
+      }
+    }
+
     setCart((prev) => {
-      const sameGov = prev.every((i) => i.product.governorateId === product.governorateId);
-      const base = sameGov ? prev : [];
-      const existingIdx = base.findIndex(
+      const existingIdx = prev.findIndex(
         (i) => i.product.productId === product.productId && (i.selectedSize || '') === sizeKey
       );
       if (existingIdx > -1) {
-        const next = [...base];
+        const next = [...prev];
         next[existingIdx] = { ...next[existingIdx], quantity: next[existingIdx].quantity + 1 };
         return next;
       }
       return [
-        ...base,
+        ...prev,
         {
           cartItemId: `${product.productId}-${sizeKey || 'std'}-${Date.now()}`,
           product,
@@ -212,6 +238,26 @@ export default function App() {
       ];
     });
     setBagOpen(true);
+  };
+
+  const handleConfirmStoreSwitch = () => {
+    if (!storeConflictModal) return;
+    const { pendingProduct, selectedSize } = storeConflictModal;
+    const sizeKey = selectedSize || '';
+    setCart([
+      {
+        cartItemId: `${pendingProduct.productId}-${sizeKey || 'std'}-${Date.now()}`,
+        product: pendingProduct,
+        ...(selectedSize ? { selectedSize } : {}),
+        quantity: 1,
+      },
+    ]);
+    setStoreConflictModal(null);
+    setBagOpen(true);
+  };
+
+  const handleAddCustomQuoteToCart = (product: StoreProduct) => {
+    handleAddToBag(product);
   };
 
   const handleUpdateQty = (cartItemId: string, delta: number) => {
@@ -327,6 +373,9 @@ export default function App() {
               onToggleLang={() => setLang((p) => (p === 'ar' ? 'en' : 'ar'))}
               onSelectGovernorate={handleSelectGovernorate}
               onAddToBag={handleAddToBag}
+              onOpenStoreChat={(storeId, storeName) =>
+                setActiveChatModal({ isOpen: true, storeId, storeName })
+              }
             />
           )
         ) : (
@@ -475,6 +524,94 @@ export default function App() {
           setActiveCustomerTab('account');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onOpenStoreChat={(storeId, storeName) =>
+          setActiveChatModal({ isOpen: true, storeId, storeName })
+        }
+      />
+
+      {/* Single-Store Cart Constraint Warning Modal */}
+      {storeConflictModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#DCE5DF] space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                <Store className="w-6 h-6 text-[#A6771E]" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base sm:text-lg text-[#16241E]">
+                  {lang === 'ar'
+                    ? 'السلة مقتصرة على متجر واحد فقط'
+                    : 'Cart Restricted to Single Store'}
+                </h3>
+                <p className="text-xs text-[#5A6B63]">
+                  {lang === 'ar'
+                    ? 'التوصيل والتجهيز مستقل لكل متجر بدون أسطول مركزي'
+                    : 'Independent merchant delivery policy'}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2EAE5] text-xs text-[#33463E] leading-relaxed space-y-2">
+              <p>
+                {lang === 'ar'
+                  ? `سلتك الحالية تحتوي على منتجات من متجر "${storeConflictModal.currentStoreName}".`
+                  : `Your current cart contains items from "${storeConflictModal.currentStoreName}".`}
+              </p>
+              <p className="font-semibold text-[#0D5D43]">
+                {lang === 'ar'
+                  ? `نظراً لأن منصة سريانا كادو تعتمد على قيام كل متجر بتجهيز وتوصيل طلباته بنفسه ومسؤولياته المستقلة، لا يمكن دمج منتجات من متاجر متعددة في سلة واحدة.`
+                  : `Because merchants independently handle preparation and dispatch without a central delivery fleet, mixing multiple stores in one cart is disallowed.`}
+              </p>
+              <p>
+                {lang === 'ar'
+                  ? `يمكنك إما إفراغ السلة الحالية وبدء الطلب من متجر "${storeConflictModal.newStoreName}"، أو الإبقاء على سلّتك الحالية وإتمام طلبها أولاً.`
+                  : `You can either clear your cart and start with "${storeConflictModal.newStoreName}", or keep your current store cart.`}
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setStoreConflictModal(null)}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DCE5DF] bg-white text-[#5A6B63] hover:bg-[#F3F6F4] font-bold text-xs cursor-pointer transition-colors"
+              >
+                {lang === 'ar' ? 'الإبقاء على سلتي الحالية' : 'Keep Current Cart'}
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmStoreSwitch}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0D5D43] text-white hover:bg-[#0A4733] font-bold text-xs cursor-pointer transition-colors shadow-sm"
+              >
+                {lang === 'ar'
+                  ? `إفراغ السلة والبدء من ${storeConflictModal.newStoreName}`
+                  : `Clear & Start from ${storeConflictModal.newStoreName}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Masked Customer-Merchant WhatsApp Chat Dialog */}
+      {activeChatModal && (
+        <CustomerMerchantChatModal
+          isOpen={activeChatModal.isOpen}
+          storeId={activeChatModal.storeId}
+          storeName={activeChatModal.storeName}
+          currentUser={firebaseUser}
+          profile={profile}
+          currentRole={portalMode === 'partners' && activePartnerTab === 'merchant' ? 'merchant' : 'customer'}
+          onClose={() => setActiveChatModal(null)}
+          onAddQuoteToCart={handleAddCustomQuoteToCart}
+        />
+      )}
+
+      {/* Left Floating Chat Center */}
+      <LeftFloatingChatPanel
+        currentUser={firebaseUser}
+        profile={profile}
+        currentRole={portalMode === 'partners' ? activePartnerTab : 'customer'}
+        lang={lang}
+        onAddQuoteToCart={handleAddCustomQuoteToCart}
       />
     </div>
   );

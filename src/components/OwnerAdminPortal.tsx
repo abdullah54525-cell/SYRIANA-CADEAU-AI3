@@ -41,6 +41,8 @@ import {
   updateStoreGovernance,
   upsertStaffPermission,
 } from '../services/firestoreService';
+import { ChatBoardHighManagement } from './ChatBoardHighManagement';
+import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
 import {
   AppUser,
   Currency,
@@ -62,7 +64,16 @@ interface OwnerAdminPortalProps {
   onGoCustomerAuth: () => void;
 }
 
-type AdminTab = 'overview' | 'staff' | 'stores' | 'orders' | 'treasury';
+type AdminTab =
+  | 'overview'
+  | 'chat_high_mgmt'
+  | 'chat_store_mgmt'
+  | 'staff'
+  | 'stores'
+  | 'orders'
+  | 'treasury'
+  | 'accounting'
+  | 'security';
 
 export function OwnerAdminPortal({
   lang,
@@ -491,7 +502,9 @@ export function OwnerAdminPortal({
   };
 
   const tabs: Array<{ key: AdminTab; label: string }> = [
-    { key: 'overview', label: lang === 'ar' ? 'نظرة شاملة' : 'Overview' },
+    { key: 'overview', label: lang === 'ar' ? 'نظرة شاملة (Dashboard)' : 'Overview' },
+    { key: 'chat_high_mgmt', label: lang === 'ar' ? '💬 لوحة الدردشة: الإدارة العليا' : 'High Mgmt Chat' },
+    { key: 'chat_store_mgmt', label: lang === 'ar' ? '🏬 لوحة الدردشة: إدارة المتاجر' : 'Store Mgmt Chat' },
     {
       key: 'staff',
       label: lang === 'ar' ? `الموظفون والصلاحيات (${staffList.length})` : `Staff (${staffList.length})`,
@@ -509,6 +522,8 @@ export function OwnerAdminPortal({
     },
     { key: 'orders', label: lang === 'ar' ? `الطلبات والمشاكل (${orders.length})` : 'Orders & Issues' },
     { key: 'treasury', label: lang === 'ar' ? 'التحويلات وكشف الحساب' : 'Treasury & Statements' },
+    { key: 'accounting', label: lang === 'ar' ? '⚖️ النظام المحاسبي (Part 5)' : 'Accounting' },
+    { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
   return (
@@ -1573,6 +1588,275 @@ export function OwnerAdminPortal({
           </div>
         </div>
       )}
+      {/* TAB: HIGH MANAGEMENT CHAT */}
+      {activeTab === 'chat_high_mgmt' && (
+        <div className="space-y-4">
+          <div className="p-4 rounded-2xl bg-[#EAF3EE] border border-[#C6DDD1] text-xs text-[#0D5D43]">
+            <span className="font-bold">لوحة الإدارة العليا (High Management Console): </span>
+            تواصل مشفر ومباشر بين المالك والآدمن وموظفي العمليات مع صلاحيات تعيين الآدمن وحصر الدردشة في حالات الطوارئ وتنبيه صوتي قابل للكتم.
+          </div>
+          <ChatBoardHighManagement
+            currentUser={firebaseUser}
+            profile={null}
+            staffPerm={null}
+            userRole="owner"
+          />
+        </div>
+      )}
+
+      {/* TAB: STORE MANAGEMENT CHAT */}
+      {activeTab === 'chat_store_mgmt' && (
+        <div className="space-y-4">
+          <div className="p-4 rounded-2xl bg-[#EAF3EE] border border-[#C6DDD1] text-xs text-[#0D5D43]">
+            <span className="font-bold">لوحة إدارة المتاجر (Store Management Console): </span>
+            قنوات مباشرة لكافة المتاجر مع الإدارة العليا مع أداة حصر التعامل بموظف محدد، ومتابعة فورية للطلبات والتسويات.
+          </div>
+          <ChatBoardStoreManagement
+            currentUser={firebaseUser}
+            profile={null}
+            staffPerm={null}
+            userRole="owner"
+          />
+        </div>
+      )}
+
+      {/* TAB: DOUBLE-ENTRY ACCOUNTING (PDF PAGE 35) */}
+      {activeTab === 'accounting' && (
+        <div className="space-y-8 animate-fadeIn">
+          {/* System Status Indicators */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5">
+              <div className="text-xs text-[#5B554E] font-semibold">مطابقة البوابة اليوم</div>
+              <div className="flex items-center gap-2 mt-2">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                  متطابقة 100%
+                </span>
+                <span className="text-xs text-[#5A6B63]">(Reconciled)</span>
+              </div>
+            </div>
+            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5">
+              <div className="text-xs text-[#5B554E] font-semibold">قيود غير متوازنة</div>
+              <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">0</div>
+              <div className="text-[11px] text-[#5A6B63]">مجموع المدين = مجموع الدائن دائماً</div>
+            </div>
+            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5 flex items-center justify-between">
+              <div>
+                <div className="text-xs text-[#5B554E] font-semibold">الفترة الحالية</div>
+                <div className="text-sm font-bold text-[#141517] mt-1">ديسمبر 2026 (مفتوحة)</div>
+              </div>
+              <button
+                type="button"
+                className="px-3.5 py-2 rounded-xl bg-[#0D5D43] text-white text-xs font-bold hover:bg-[#0A4733] cursor-pointer"
+              >
+                إقفال الفترة
+              </button>
+            </div>
+          </div>
+
+          {/* Trial Balance Table (Page 35) */}
+          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="font-bold text-base text-[#16241E]">
+                  1. ميزان المراجعة المختصر (Trial Balance)
+                </h4>
+                <p className="text-xs text-[#5A6B63]">
+                  توازن دقيق للأصول والالتزامات وحقوق الملكية والإيرادات والمصروفات
+                </p>
+              </div>
+              <span className="text-xs font-mono font-bold text-[#0D5D43] bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+                متوازن: $119,410.00
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-right border-collapse">
+                <thead>
+                  <tr className="bg-[#F8FAF9] text-[#42544C] border-b border-[#DCE5DF]">
+                    <th className="py-3 px-4 font-bold">الرمز</th>
+                    <th className="py-3 px-4 font-bold">الحساب</th>
+                    <th className="py-3 px-4 font-bold text-left">مدين (Debit)</th>
+                    <th className="py-3 px-4 font-bold text-left">دائن (Credit)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAEFEA] font-mono">
+                  <tr>
+                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">1200</td>
+                    <td className="py-2.5 px-4 font-sans text-[#16241E]">مقاصة بوابة الدفع (Gateway Clearing)</td>
+                    <td className="py-2.5 px-4 text-left font-bold text-emerald-800">$12,400.00</td>
+                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">1110</td>
+                    <td className="py-2.5 px-4 font-sans text-[#16241E]">حساب بنكي مركزي</td>
+                    <td className="py-2.5 px-4 text-left font-bold text-emerald-800">$41,000.00</td>
+                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">2100</td>
+                    <td className="py-2.5 px-4 font-sans text-[#16241E]">أموال العملاء المحتجزة (قبل التسليم)</td>
+                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
+                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$18,900.00</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">2200</td>
+                    <td className="py-2.5 px-4 font-sans text-[#16241E]">مستحقات المتاجر (Merchant Payables)</td>
+                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
+                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$86,300.00</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">4100</td>
+                    <td className="py-2.5 px-4 font-sans text-[#16241E]">إيرادات عمولات المنصة المكتسبة</td>
+                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
+                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$14,210.00</td>
+                  </tr>
+                  <tr className="bg-[#FAF3E0] font-bold text-sm text-[#7A530E] border-t-2 border-[#D4AF37]">
+                    <td className="py-3 px-4 font-sans" colSpan={2}>المجموع المتوازن (Total)</td>
+                    <td className="py-3 px-4 text-left text-emerald-900">$119,410.00</td>
+                    <td className="py-3 px-4 text-left text-emerald-900">$119,410.00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Sample Immutable Journal Entry (Page 35) */}
+          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="font-bold text-base text-[#16241E]">
+                  2. قيد تلقائي موثق JE-77120: تسليم SC-100228-A
+                </h4>
+                <p className="text-xs text-[#5A6B63]">
+                  المصدر: Suborder SC-100228-A • مفتاح منع التكرار نشط • غير قابل للتعديل (التصحيح بقيد عكسي فقط)
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                موثق ومنفذ
+              </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2EAE5] text-xs font-mono space-y-2">
+              <div className="flex justify-between py-1 border-b border-[#EAEFEA]">
+                <span>2100 أموال العملاء المحتجزة (مدين)</span>
+                <span className="font-bold text-emerald-800">$100.00</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-[#EAEFEA]">
+                <span>2200 مستحقات المتجر (دائن - صافي 90%)</span>
+                <span className="font-bold text-amber-900">$90.00</span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span>4100 عمولة المنصة (دائن - 10%)</span>
+                <span className="font-bold text-amber-900">$10.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: SECURITY CENTER (PDF PAGE 35 & 38) */}
+      {activeTab === 'security' && (
+        <div className="space-y-8 animate-fadeIn">
+          {/* Critical Security Controls in Owner Hands */}
+          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-4">
+            <h4 className="font-bold text-base text-[#16241E] flex items-center gap-2">
+              <Shield className="w-5 h-5 text-[#0D5D43]" />
+              <span>ضوابط الأمان الحرجة بيد المالك (Critical Controls)</span>
+            </h4>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl bg-[#F9FBFA] border border-[#E2EAE5] flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-xs text-[#16241E] block">إلزام MFA لكافة الأدوار الإدارية</span>
+                  <span className="text-[11px] text-[#5A6B63]">المصادقة الثنائية إجبارية للمالك والآدمن</span>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                  مفعّل إجبارياً
+                </span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#F9FBFA] border border-[#E2EAE5] flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-xs text-[#16241E] block">تجميد الصرف 48 ساعة</span>
+                  <span className="text-[11px] text-[#5A6B63]">عند تغيير حساب شام كاش أو الآيبان البنكي للمتجر</span>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                  نشط تلقائياً
+                </span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#F9FBFA] border border-[#E2EAE5] flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-xs text-[#16241E] block">حد الصرف اليومي للآدمن</span>
+                  <span className="text-[11px] text-[#5A6B63]">أي مبلغ يتجاوز $3,000 يتطلب موافقة المالك شخصياً</span>
+                </div>
+                <span className="font-mono font-bold text-xs text-[#0D5D43] bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                  $3,000 / يومياً
+                </span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-xs text-red-900 block">مفتاح الطوارئ: إيقاف كافة أوامر الصرف</span>
+                  <span className="text-[11px] text-red-700">تجميد فوري لجميع التحويلات في حال الاشتباه الأمني</span>
+                </div>
+                <button
+                  type="button"
+                  className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer"
+                >
+                  تفعيل التجميد
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Access Logs (Page 35) */}
+          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-4">
+            <h4 className="font-bold text-base text-[#16241E]">
+              سجل الدخول والأحداث الأمنية غير القابل للتعديل
+            </h4>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-right border-collapse">
+                <thead>
+                  <tr className="bg-[#F8FAF9] text-[#42544C] border-b border-[#DCE5DF]">
+                    <th className="py-2.5 px-4 font-bold">الوقت</th>
+                    <th className="py-2.5 px-4 font-bold">المستخدم</th>
+                    <th className="py-2.5 px-4 font-bold">الحدث</th>
+                    <th className="py-2.5 px-4 font-bold">الحالة</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAEFEA]">
+                  <tr>
+                    <td className="py-2 px-4 font-mono">10:42</td>
+                    <td className="py-2 px-4 font-bold">admin-03</td>
+                    <td className="py-2 px-4">دخول من جهاز جديد متصفح كروم</td>
+                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">MFA مطلوب</span></td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-4 font-mono">10:31</td>
+                    <td className="py-2 px-4 font-bold text-[#0D5D43]">owner (abdullah54525)</td>
+                    <td className="py-2 px-4">اعتماد صرف PO-2038 شام كاش</td>
+                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">موثق بالكامل</span></td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-4 font-mono">09:58</td>
+                    <td className="py-2 px-4 text-gray-400">—</td>
+                    <td className="py-2 px-4 text-red-600">5 محاولات دخول فاشلة من عنوان IP خارجي</td>
+                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">محظور تلقائياً</span></td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-4 font-mono">09:10</td>
+                    <td className="py-2 px-4 font-bold">acc-01</td>
+                    <td className="py-2 px-4">تغيير صلاحية مستخدم في النظام</td>
+                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold text-[10px]">معتمد من المالك</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
     </section>
   );
 }

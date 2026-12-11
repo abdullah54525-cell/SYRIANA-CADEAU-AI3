@@ -8,6 +8,7 @@ import {
   Heart,
   Mail,
   MapPin,
+  MessageSquare,
   Search,
   ShoppingBag,
   Store as StoreIcon,
@@ -17,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AUDIENCE_LABELS,
   CATEGORY_CARDS,
+  CATEGORY_SUBCATEGORIES,
   getFlagshipProductsForGovernorate,
   HERO_IMAGE,
   PROD_IMAGES,
@@ -48,6 +50,7 @@ interface StorefrontViewProps {
   onToggleLang: () => void;
   onSelectGovernorate: (id: string) => void;
   onAddToBag: (product: StoreProduct, selectedSize?: string) => void;
+  onOpenStoreChat?: (storeId: string, storeName: string) => void;
 }
 
 type DrillLevel = 'governorates' | 'cities' | 'city_stores';
@@ -134,6 +137,7 @@ export function StorefrontView({
   onToggleLang,
   onSelectGovernorate,
   onAddToBag,
+  onOpenStoreChat,
 }: StorefrontViewProps) {
   const [drillLevel, setDrillLevel] = useState<DrillLevel>('governorates');
   const [showAll14Grid, setShowAll14Grid] = useState(false);
@@ -220,7 +224,7 @@ export function StorefrontView({
     }));
   }, [allProductsInSelection, selectedGovernorate.name, lang]);
 
-  const showAudienceTabs = selectedCategory === 'fashion' || selectedCategory === 'shoes';
+  const showAudienceTabs = selectedCategory === 'fashion_shoes_accessories';
 
   // Universal all-Syria searchable index (live Firestore products + all 14 governorates flagship)
   const allSyriaSearchableProducts = useMemo(() => {
@@ -639,19 +643,34 @@ export function StorefrontView({
                             <span className="text-sm font-bold text-[#0D5D43] tabular-nums">
                               {formatMoney(product.priceUSD, currency, lang)}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (product.governorateId !== selectedGovernorate.id) {
-                                  onSelectGovernorate(product.governorateId);
-                                }
-                                onAddToBag(product, chosenSize);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-[#0D5D43] text-white rounded-lg hover:bg-[#094733] cursor-pointer"
-                            >
-                              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>{t.steps.buyNow}</span>
-                            </button>
+                            <div className="flex items-center gap-1.5">
+                              {onOpenStoreChat && (
+                                <button
+                                  type="button"
+                                  title={lang === 'ar' ? 'تحدث مع صاحب المتجر (واتساب مشفر ومحجوب الأرقام)' : 'Masked Store Chat'}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenStoreChat(product.storeId, product.storeName);
+                                  }}
+                                  className="p-1.5 rounded-lg border border-[#DCE5DF] bg-white hover:bg-[#EAF3EE] text-[#0D5D43] cursor-pointer transition-colors"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (product.governorateId !== selectedGovernorate.id) {
+                                    onSelectGovernorate(product.governorateId);
+                                  }
+                                  onAddToBag(product, chosenSize);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-[#0D5D43] text-white rounded-lg hover:bg-[#094733] cursor-pointer"
+                              >
+                                <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{t.steps.buyNow}</span>
+                              </button>
+                            </div>
                           </div>
                         </article>
                       );
@@ -1127,6 +1146,25 @@ export function StorefrontView({
             })}
           </div>
 
+          {/* Subcategories Bar if a category is selected */}
+          {selectedCategory !== 'all' && CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES] && (
+            <div className="bg-[#F3F6F4] border border-[#DCE5DF] rounded-2xl p-4 space-y-2 animate-fadeIn">
+              <div className="text-xs font-bold text-[#0D5D43]">
+                {lang === 'ar' ? 'الأقسام الفرعية التابعة للقسم الرئيسي:' : 'Subcategories in this Division:'}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES].map((sub, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1.5 bg-white border border-[#DCE5DF] rounded-xl text-xs font-semibold text-[#33463E] shadow-xs"
+                  >
+                    {sub[lang]}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Stores Strip with City Location Clarity */}
           <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1189,13 +1227,9 @@ export function StorefrontView({
           {showAudienceTabs && (
             <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs sm:text-sm font-bold text-[#16241E]">
-                {selectedCategory === 'fashion'
-                  ? lang === 'ar'
-                    ? 'تصنيف الأزياء والقياسات:'
-                    : 'Fashion Collection & Sizes:'
-                  : lang === 'ar'
-                    ? 'تصنيف الأحذية والقياسات:'
-                    : 'Footwear Collection & Sizes:'}
+                {lang === 'ar'
+                  ? 'تصنيف الفاشن والأحذية والإكسسوارات والقياسات:'
+                  : 'Fashion, Shoes & Accessories Collection & Sizes:'}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {(['all', 'men', 'women', 'kids'] as AudienceFilter[]).map((aud) => (
@@ -1343,14 +1377,29 @@ export function StorefrontView({
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => onAddToBag(product, chosenSize)}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <ShoppingBag className="w-4 h-4" aria-hidden="true" />
-                        <span>{t.steps.buyNow}</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {onOpenStoreChat && (
+                          <button
+                            type="button"
+                            title={lang === 'ar' ? 'تحدث مع صاحب المتجر (واتساب مشفر ومحجوب الأرقام)' : 'Masked Store Chat'}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenStoreChat(product.storeId, product.storeName);
+                            }}
+                            className="p-2.5 rounded-xl border border-[#DCE5DF] bg-white hover:bg-[#EAF3EE] text-[#0D5D43] cursor-pointer transition-colors"
+                          >
+                            <MessageSquare className="w-4 h-4 text-emerald-600" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onAddToBag(product, chosenSize)}
+                          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+                          <span>{t.steps.buyNow}</span>
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );

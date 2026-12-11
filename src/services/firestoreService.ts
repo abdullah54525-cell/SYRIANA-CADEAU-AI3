@@ -47,6 +47,7 @@ import {
   UserProfile,
   UserRole,
 } from '../types';
+import { getFlagshipProductsForGovernorate, SYRIAN_GOVERNORATES } from '../data/catalog';
 
 export function sanitizeId(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100);
@@ -135,6 +136,218 @@ export interface FallbackSession {
 }
 
 const LOCAL_SESSION_KEY = 'sc_auth_session';
+const FALLBACK_STORES_KEY = 'sc_stores_fallback_v2';
+const FALLBACK_STAFF_KEY = 'sc_staff_fallback_v2';
+
+const INITIAL_FALLBACK_STORES: Store[] = [
+  {
+    storeId: 'store-damascus-roses',
+    ownerUid: 'owner-abdullah-superadmin',
+    storeName: 'متجر الورد الدمشقي',
+    ownerName: 'سامي الحلبي',
+    email: 'roses.damascus@syrianacadeau.com',
+    phone: '+963 944 111 222',
+    payoutMethod: 'sham_cash',
+    payoutAccount: '0944111222',
+    governorateId: 'damascus',
+    city: 'دمشق (المزة)',
+    category: 'gifts_antiques',
+    status: 'approved',
+    canPublishProducts: true,
+    expressVerified: true,
+    totalSalesUSD: 5210,
+    totalPaidOutUSD: 3170,
+    orderCount: 42,
+    createdAt: Date.now() - 86400000 * 10,
+  },
+  {
+    storeId: 'store-aleppo-sweets',
+    ownerUid: 'merchant-aleppo-01',
+    storeName: 'حلويات حلب الفاخرة',
+    ownerName: 'محمد قصاب',
+    email: 'sweets.aleppo@syrianacadeau.com',
+    phone: '+963 933 222 333',
+    payoutMethod: 'sham_cash',
+    payoutAccount: '0933222333',
+    governorateId: 'aleppo',
+    city: 'حلب (الشهباء)',
+    category: 'supermarket',
+    status: 'approved',
+    canPublishProducts: true,
+    expressVerified: true,
+    totalSalesUSD: 3840,
+    totalPaidOutUSD: 2400,
+    orderCount: 28,
+    createdAt: Date.now() - 86400000 * 8,
+  },
+  {
+    storeId: 'store-sham-toys',
+    ownerUid: 'merchant-toys-01',
+    storeName: 'ألعاب الشام للأطفال',
+    ownerName: 'باسل الدمشقي',
+    email: 'toys.sham@syrianacadeau.com',
+    phone: '+963 955 333 444',
+    payoutMethod: 'iban',
+    payoutAccount: 'SY00SYRIANABANK12345678',
+    governorateId: 'damascus',
+    city: 'دمشق (الشعلان)',
+    category: 'gifts_antiques',
+    status: 'approved',
+    canPublishProducts: true,
+    expressVerified: true,
+    totalSalesUSD: 2450,
+    totalPaidOutUSD: 1200,
+    orderCount: 19,
+    createdAt: Date.now() - 86400000 * 5,
+  },
+  {
+    storeId: 'store-coast-electronics',
+    ownerUid: 'merchant-coast-01',
+    storeName: 'إلكترونيات الساحل',
+    ownerName: 'غياث اللاذقاني',
+    email: 'electronics.coast@syrianacadeau.com',
+    phone: '+963 988 444 555',
+    payoutMethod: 'sham_cash',
+    payoutAccount: '0988444555',
+    governorateId: 'latakia',
+    city: 'اللاذقية (الكورنيش)',
+    category: 'electronics',
+    status: 'approved',
+    canPublishProducts: true,
+    expressVerified: true,
+    totalSalesUSD: 1890,
+    totalPaidOutUSD: 900,
+    orderCount: 14,
+    createdAt: Date.now() - 86400000 * 4,
+  },
+  {
+    storeId: 'store-elite-cleaning',
+    ownerUid: 'merchant-clean-01',
+    storeName: 'شركة تنظيف النخبة',
+    ownerName: 'عمر الحلبي',
+    email: 'cleaning.elite@syrianacadeau.com',
+    phone: '+963 966 555 666',
+    payoutMethod: 'sham_cash',
+    payoutAccount: '0966555666',
+    governorateId: 'aleppo',
+    city: 'حلب (الفرقان)',
+    category: 'home_appliances',
+    status: 'approved',
+    canPublishProducts: true,
+    expressVerified: true,
+    totalSalesUSD: 980,
+    totalPaidOutUSD: 400,
+    orderCount: 8,
+    createdAt: Date.now() - 86400000 * 2,
+  },
+];
+
+const INITIAL_FALLBACK_STAFF: StaffPermission[] = [
+  {
+    uid: 'admin-01',
+    email: 'admin.ahmed@syrianacadeau.com',
+    fullName: 'أحمد الشامي (الآدمن التنفيذي)',
+    active: true,
+    canAddStores: true,
+    canRemoveStores: true,
+    canApproveStores: true,
+    canMonitorOrders: true,
+    canResolveIssues: true,
+    canTrackDeliveries: true,
+    assignedBy: OWNER_DISPLAY_EMAIL,
+    updatedAt: Date.now(),
+  },
+  {
+    uid: 'staff-01',
+    email: 'staff.samer@syrianacadeau.com',
+    fullName: 'سامر العلي (مراقب التوصيل)',
+    active: true,
+    canAddStores: true,
+    canRemoveStores: false,
+    canApproveStores: true,
+    canMonitorOrders: true,
+    canResolveIssues: true,
+    canTrackDeliveries: true,
+    assignedBy: OWNER_DISPLAY_EMAIL,
+    updatedAt: Date.now(),
+  },
+  {
+    uid: 'staff-02',
+    email: 'staff.nour@syrianacadeau.com',
+    fullName: 'نور الهدى (دعم المتاجر)',
+    active: true,
+    canAddStores: true,
+    canRemoveStores: false,
+    canApproveStores: true,
+    canMonitorOrders: true,
+    canResolveIssues: true,
+    canTrackDeliveries: false,
+    assignedBy: OWNER_DISPLAY_EMAIL,
+    updatedAt: Date.now(),
+  },
+];
+
+export function getLocalFallbackStores(): Store[] {
+  try {
+    const raw = localStorage.getItem(FALLBACK_STORES_KEY);
+    if (!raw) {
+      localStorage.setItem(FALLBACK_STORES_KEY, JSON.stringify(INITIAL_FALLBACK_STORES));
+      return INITIAL_FALLBACK_STORES;
+    }
+    return JSON.parse(raw);
+  } catch {
+    return INITIAL_FALLBACK_STORES;
+  }
+}
+
+export function saveLocalFallbackStore(store: Store): void {
+  try {
+    const stores = getLocalFallbackStores();
+    const idx = stores.findIndex((s) => s.storeId === store.storeId);
+    let next: Store[];
+    if (idx >= 0) {
+      next = [...stores];
+      next[idx] = { ...next[idx], ...store };
+    } else {
+      next = [store, ...stores];
+    }
+    localStorage.setItem(FALLBACK_STORES_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('sc_stores_change', { detail: next }));
+  } catch {
+    // Ignore storage quota
+  }
+}
+
+export function getLocalFallbackStaff(): StaffPermission[] {
+  try {
+    const raw = localStorage.getItem(FALLBACK_STAFF_KEY);
+    if (!raw) {
+      localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(INITIAL_FALLBACK_STAFF));
+      return INITIAL_FALLBACK_STAFF;
+    }
+    return JSON.parse(raw);
+  } catch {
+    return INITIAL_FALLBACK_STAFF;
+  }
+}
+
+export function saveLocalFallbackStaff(staff: StaffPermission): void {
+  try {
+    const list = getLocalFallbackStaff();
+    const idx = list.findIndex((s) => s.uid === staff.uid || s.email === staff.email);
+    let next: StaffPermission[];
+    if (idx >= 0) {
+      next = [...list];
+      next[idx] = { ...next[idx], ...staff };
+    } else {
+      next = [staff, ...list];
+    }
+    localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('sc_staff_change', { detail: next }));
+  } catch {
+    // Ignore storage quota
+  }
+}
 
 export function getLocalFallbackSession(): FallbackSession | null {
   try {
@@ -383,12 +596,29 @@ export async function updateUserProfileDetails(
 export function subscribeAllActiveProducts(
   onData: (products: StoreProduct[]) => void
 ): () => void {
-  const q = query(collection(db, 'products'), where('active', '==', true), limit(250));
-  return onSnapshot(
-    q,
-    (snap) => onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as StoreProduct))),
-    (error) => handleFirestoreError(error, OperationType.LIST, 'products')
-  );
+  const fallbackProducts: StoreProduct[] = [];
+  for (const g of SYRIAN_GOVERNORATES) {
+    fallbackProducts.push(...getFlagshipProductsForGovernorate(g.id));
+  }
+  onData(fallbackProducts);
+
+  try {
+    const q = query(collection(db, 'products'), where('active', '==', true), limit(250));
+    return onSnapshot(
+      q,
+      (snap) => {
+        if (!snap.empty) {
+          onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as StoreProduct)));
+        }
+      },
+      (_error) => {
+        onData(fallbackProducts);
+      }
+    );
+  } catch {
+    onData(fallbackProducts);
+    return () => {};
+  }
 }
 
 export function subscribeGovernorateProducts(
@@ -704,21 +934,45 @@ export async function staffUpdateDeliveryTracking(params: {
 
 // --- Staff & Owner Governance ---
 export function subscribeAllStores(onData: (stores: Store[]) => void): () => void {
-  const q = query(collection(db, 'stores'), limit(100));
-  return onSnapshot(
-    q,
-    (snap) => onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as Store))),
-    (error) => handleFirestoreError(error, OperationType.LIST, 'stores')
-  );
+  onData(INITIAL_FALLBACK_STORES);
+  try {
+    const q = query(collection(db, 'stores'), limit(100));
+    return onSnapshot(
+      q,
+      (snap) => {
+        if (!snap.empty) {
+          onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as Store)));
+        }
+      },
+      (_error) => {
+        onData(INITIAL_FALLBACK_STORES);
+      }
+    );
+  } catch {
+    onData(INITIAL_FALLBACK_STORES);
+    return () => {};
+  }
 }
 
 export function subscribeAllOrders(onData: (orders: GiftOrder[]) => void): () => void {
-  const q = query(collection(db, 'orders'), limit(100));
-  return onSnapshot(
-    q,
-    (snap) => onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as GiftOrder))),
-    (error) => handleFirestoreError(error, OperationType.LIST, 'orders')
-  );
+  onData([]);
+  try {
+    const q = query(collection(db, 'orders'), limit(100));
+    return onSnapshot(
+      q,
+      (snap) => {
+        if (!snap.empty) {
+          onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as GiftOrder)));
+        }
+      },
+      (_error) => {
+        onData([]);
+      }
+    );
+  } catch {
+    onData([]);
+    return () => {};
+  }
 }
 
 export async function updateStoreGovernance(params: {

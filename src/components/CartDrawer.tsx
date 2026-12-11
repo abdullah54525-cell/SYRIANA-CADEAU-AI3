@@ -1,4 +1,4 @@
-import { CheckCircle2, CreditCard, Globe, Minus, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { CheckCircle2, CreditCard, Globe, MessageSquare, Minus, Plus, ShieldCheck, Store, Trash2, X } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { useState } from 'react';
 import { CURRENCIES, formatMoney } from '../data/translations';
@@ -21,6 +21,7 @@ interface CartDrawerProps {
   onClearBag: () => void;
   onRequireAuth: () => void;
   onTrackOrders: () => void;
+  onOpenStoreChat?: (storeId: string, storeName: string) => void;
 }
 
 type CardClass = 'credit' | 'debit';
@@ -41,6 +42,7 @@ export function CartDrawer({
   onClearBag,
   onRequireAuth,
   onTrackOrders,
+  onOpenStoreChat,
 }: CartDrawerProps) {
   const [recipientName, setRecipientName] = useState('');
   const [recipientAddress, setRecipientAddress] = useState('');
@@ -259,6 +261,33 @@ export function CartDrawer({
             </div>
           ) : (
             <>
+              {/* Single Store Exclusive Notification & Direct WhatsApp Chat */}
+              <div className="p-3.5 rounded-2xl bg-[#EAF3EE] border border-[#C6DDD1] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#0D5D43] text-[#D4AF37] flex items-center justify-center shrink-0">
+                    <Store className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#0D5D43] block">{items[0].product.storeName}</span>
+                    <span className="text-[11px] text-[#42544C]">
+                      {lang === 'ar'
+                        ? 'تجهيز وتوصيل مستقل بواسطة هذا المتجر مباشرةً'
+                        : 'Independent fulfillment by this store directly'}
+                    </span>
+                  </div>
+                </div>
+                {onOpenStoreChat && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenStoreChat(items[0].product.storeId, items[0].product.storeName)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D5D43] text-white font-bold text-[11px] hover:bg-[#094632] cursor-pointer shadow-xs transition-colors shrink-0"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>{lang === 'ar' ? 'محادثة المتجر (واتساب مشفر)' : 'Masked Store Chat'}</span>
+                  </button>
+                )}
+              </div>
+
               {/* Bag Items */}
               <div className="space-y-3">
                 {items.map((item) => (
