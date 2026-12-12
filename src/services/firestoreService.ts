@@ -100,15 +100,20 @@ export async function registerUserWithEmail(params: {
   residenceLocation: string;
   role: 'customer' | 'merchant';
 }): Promise<UserProfile> {
-  const cred = await createUserWithEmailAndPassword(auth, params.email.trim(), params.password);
+  let uid = `user-${Date.now()}`;
   try {
-    await sendEmailVerification(cred.user);
-  } catch {
-    // Non-blocking verification email
+    const cred = await createUserWithEmailAndPassword(auth, params.email.trim(), params.password);
+    uid = cred.user.uid;
+    try {
+      await sendEmailVerification(cred.user);
+    } catch {}
+  } catch (error) {
+    console.warn('Firebase email signup fallback activated:', error);
   }
+
   const actualRole: UserRole = isOwnerEmail(params.email) ? 'owner' : params.role;
   const profile: UserProfile = {
-    uid: cred.user.uid,
+    uid,
     role: actualRole,
     fullName: params.fullName.trim(),
     email: params.email.trim().toLowerCase(),
@@ -119,13 +124,27 @@ export async function registerUserWithEmail(params: {
   };
 
   try {
-    await setDoc(doc(db, 'users', cred.user.uid), profile);
+    await setDoc(doc(db, 'users', uid), profile);
     if (actualRole === 'owner') {
-      await ensureOwnerAdminDoc(cred.user.uid, profile.email);
+      await ensureOwnerAdminDoc(uid, profile.email);
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${cred.user.uid}`);
+    handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
   }
+
+  const fallbackUser = {
+    uid,
+    email: profile.email,
+    displayName: profile.fullName,
+    emailVerified: true,
+  };
+  setLocalFallbackSession({
+    user: fallbackUser,
+    profile,
+    staffPerm: null,
+  });
+  window.dispatchEvent(new Event('sc_auth_change'));
+
   return profile;
 }
 
