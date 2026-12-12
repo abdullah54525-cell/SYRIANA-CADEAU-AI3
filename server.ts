@@ -224,7 +224,15 @@ async function startServer() {
     });
   }
 
-  const port = Number(process.env.PORT) || 3000;
+  const args = process.argv.slice(2);
+  let port = Number(process.env.PORT) || 3000;
+  for (let i = 0; i < args.length; i++) {
+    if ((args[i] === '--port' || args[i] === '-p') && args[i + 1]) {
+      const p = Number(args[i + 1]);
+      if (!isNaN(p)) port = p;
+    }
+  }
+
   app.listen(port, '0.0.0.0', () => {
     console.log(`SYRIANA CADEAU server running on http://0.0.0.0:${port}`);
   });

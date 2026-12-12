@@ -22,6 +22,7 @@ interface HeaderProps {
   onOpenBag: () => void;
   onSelectPartnerTab: (tab: PartnerTab) => void;
   onExitPartnerConsole: () => void;
+  onOpenCustomerAccount: () => void;
 }
 
 export function Header({
@@ -39,6 +40,7 @@ export function Header({
   onOpenBag,
   onSelectPartnerTab,
   onExitPartnerConsole,
+  onOpenCustomerAccount,
 }: HeaderProps) {
   const t = UI_COPY[lang];
   const ReturnIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
@@ -189,6 +191,14 @@ export function Header({
                 {bagCount}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenCustomerAccount}
+            className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#0D5D43] text-white rounded-full hover:bg-[#0A4733] transition-colors shadow-xs cursor-pointer"
+          >
+            <span>{lang === 'ar' ? 'تسجيل دخول / إنشاء حساب' : 'Sign In / Register'}</span>
           </button>
 
           <button

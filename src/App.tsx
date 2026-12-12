@@ -344,6 +344,11 @@ export default function App() {
         onOpenBag={() => setBagOpen(true)}
         onSelectPartnerTab={setActivePartnerTab}
         onExitPartnerConsole={handleGoHome}
+        onOpenCustomerAccount={() => {
+          setPortalMode('customer');
+          setActiveCustomerTab('account');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       <main className="flex-1">

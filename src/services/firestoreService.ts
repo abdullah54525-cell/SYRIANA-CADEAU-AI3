@@ -563,6 +563,7 @@ export async function fetchUserProfile(uid: string): Promise<UserProfile | null>
     return snap.data() as UserProfile;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `users/${uid}`);
+    return null;
   }
 }
 
@@ -573,6 +574,7 @@ export async function fetchStaffPermission(uid: string): Promise<StaffPermission
     return snap.data() as StaffPermission;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `staffPermissions/${uid}`);
+    return null;
   }
 }
 
@@ -1008,6 +1010,7 @@ export async function fetchAllStaffPermissions(): Promise<StaffPermission[]> {
     return snap.docs.map((d) => d.data() as StaffPermission);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'staffPermissions');
+    return [];
   }
 }
 
@@ -1017,6 +1020,7 @@ export async function fetchAllUsersForOwner(): Promise<UserProfile[]> {
     return sortByCreatedDesc(snap.docs.map((d) => d.data() as UserProfile));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'users');
+    return [];
   }
 }
 

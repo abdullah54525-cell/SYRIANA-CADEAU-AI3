@@ -50,9 +50,14 @@ export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
-): never {
+): void {
+  const errStr = error instanceof Error ? error.message : String(error);
+  if (errStr.includes('permission-denied') || errStr.includes('Missing or insufficient permissions')) {
+    console.warn(`Firestore permission denied on ${operationType} at ${path} (Handled gracefully).`);
+    return;
+  }
   const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: errStr,
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
@@ -69,7 +74,6 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
 }
 
 export async function testConnection(): Promise<boolean> {
