@@ -91,7 +91,7 @@ export function CustomerPortal({
           residenceLocation,
           role: 'customer',
         });
-        onProfileUpdated(created);
+        setAuthError(`تم إنشاء الحساب وإرسال رابط تفعيل إلى ${created.email}. افتح الرابط من بريدك الإلكتروني ثم سجّل الدخول.`);
       } else {
         await loginUserWithEmail(email, password);
       }

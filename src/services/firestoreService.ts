@@ -131,17 +131,10 @@ export async function registerUserWithEmail(params: {
     handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
   }
 
-  const fallbackUser = {
-    uid,
-    email: profile.email,
-    displayName: profile.fullName,
-    emailVerified: true,
-  };
-  setLocalFallbackSession({
-    user: fallbackUser,
-    profile,
-    staffPerm: null,
-  });
+  // Firebase signs the new account in automatically. End that temporary session;
+  // the customer must activate the email link and sign in again afterwards.
+  await signOut(auth);
+  setLocalFallbackSession(null);
   window.dispatchEvent(new Event('sc_auth_change'));
 
   return profile;
@@ -349,7 +342,9 @@ export function quickLoginFallback(
 export async function loginUserWithEmail(email: string, password: string): Promise<void> {
   try {
     const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-    if (!isOwnerEmail(cred.user.email) && !cred.user.emailVerified) {
+    const existing = await fetchUserProfile(cred.user.uid);
+    const isStaffAccount = existing && ['owner', 'admin', 'manager', 'employee', 'accountant'].includes(existing.role);
+    if (!isStaffAccount && !cred.user.emailVerified) {
       await signOut(auth);
       throw new Error('يرجى فتح رسالة التحقق في بريدك الإلكتروني وتفعيل الحساب قبل تسجيل الدخول.');
     }

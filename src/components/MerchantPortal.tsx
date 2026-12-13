@@ -255,7 +255,7 @@ export function MerchantPortal({
           residenceLocation: 'Syria',
           role: 'merchant',
         });
-        onProfileUpdated(p);
+        setAuthError(`تم إنشاء الحساب وإرسال رابط تفعيل إلى ${p.email}. افتح الرابط من بريدك الإلكتروني ثم سجّل الدخول.`);
       } else {
         await loginUserWithEmail(authEmail, authPassword);
       }
