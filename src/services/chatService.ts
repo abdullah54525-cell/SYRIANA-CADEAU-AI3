@@ -5,20 +5,19 @@ const CHAT_SETTINGS_KEY = 'sc_chat_settings_v2';
 const CHAT_MUTE_KEY = 'sc_chat_audio_muted';
 
 const DEFAULT_SETTINGS: ChatPermissionSettings = {
-  highManagementAccessUids: ['owner-abdullah-superadmin', 'admin-01', 'staff-01', 'staff-02'],
-  storeManagementAccessUids: ['owner-abdullah-superadmin', 'admin-01', 'staff-01', 'staff-02'],
-  assignedAdmins: ['admin-01'],
+  highManagementAccessUids: [],
+  storeManagementAccessUids: [],
+  assignedAdmins: [],
   chatRestrictionMode: 'open',
-  assignedStaffPerStore: {
-    'store-damascus-roses': 'staff-01',
-    'store-aleppo-sweets': 'staff-02',
-  },
+  assignedStaffPerStore: {},
   lastUpdatedBy: 'abdullah54525@gmail.com',
   lastUpdatedAt: Date.now(),
 };
 
 // Initial realistic messages
-const INITIAL_MESSAGES: ChatMessage[] = [
+const INITIAL_MESSAGES: ChatMessage[] = [];
+/* Previous demo messages intentionally removed. Real conversations come from Firebase. */
+/* const INITIAL_MESSAGES: ChatMessage[] = [
   // High Management Channel: Operations & Announcements
   {
     id: 'hm-1',
@@ -97,7 +96,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     text: 'أهلاً بكم، تم إدراج أمر الصرف PO-2042 في طابور الاعتماد وسيتم الصرف بعد التدقيق المالي اليوم إن شاء الله.',
     timestamp: Date.now() - 3600000 * 0.8,
   },
-];
+]; */
 
 // Audio Chime synthesis using Web Audio API
 export function playChatChimeSound(): void {
@@ -261,7 +260,7 @@ export function convertQuoteToCartProduct(quote: CustomQuote): StoreProduct {
     descriptionAr: quote.details || 'بند إضافي متفق عليه ضمن محادثة الواتساب الآمنة مع صاحب المتجر',
     descriptionEn: quote.details || 'Agreed customized request via secure in-app store communication',
     priceUSD: quote.amountUSD,
-    imageUrl: '/src/assets/images/artisan_gift_wrapping.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}src/assets/images/artisan_gift_wrapping.jpg`,
     active: true,
   };
 }

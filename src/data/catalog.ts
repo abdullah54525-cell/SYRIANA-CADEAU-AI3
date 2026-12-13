@@ -1,9 +1,11 @@
 import { AudienceType, Governorate, LocalizedText, StoreCategory, StoreProduct } from '../types';
 
-export const HERO_IMAGE = '/src/assets/images/syriana_hero_giftboxes.jpg';
-export const ATELIER_WRAPPING_IMAGE = '/src/assets/images/artisan_gift_wrapping.jpg';
+const LOCAL_ASSET = `${import.meta.env.BASE_URL}src/assets/images/`;
 
-const IMG_DAMASCUS = '/src/assets/images/damascus_sword_umayyad_square.jpg';
+export const HERO_IMAGE = `${LOCAL_ASSET}syriana_hero_giftboxes.jpg`;
+export const ATELIER_WRAPPING_IMAGE = `${LOCAL_ASSET}artisan_gift_wrapping.jpg`;
+
+const IMG_DAMASCUS = `${LOCAL_ASSET}damascus_sword_umayyad_square.jpg`;
 const IMG_RIF_DIMASHQ = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80';
 const IMG_ALEPPO = 'https://images.unsplash.com/photo-1565084888279-aca607ecce0c?auto=format&fit=crop&w=800&q=80';
 const IMG_HOMS = 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80';
@@ -27,7 +29,7 @@ export const PROD_IMAGES = {
   supermarket: 'https://images.unsplash.com/photo-1579113800032-c38bd7635818?auto=format&fit=crop&w=800&q=80',
   home_appliances: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
   toys: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=800&q=80',
-  cleaning: '/src/assets/images/cleaning_bucket_mop.jpg',
+  cleaning: `${LOCAL_ASSET}cleaning_bucket_mop.jpg`,
   perfumes: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80',
   oud: 'https://images.unsplash.com/photo-1615397349754-cfa2066a298e?auto=format&fit=crop&w=800&q=80',
   roses: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=800&q=80',
