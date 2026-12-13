@@ -3,35 +3,35 @@ import { AudienceType, Governorate, LocalizedText, StoreCategory, StoreProduct }
 export const HERO_IMAGE = '/src/assets/images/syriana_hero_giftboxes.jpg';
 export const ATELIER_WRAPPING_IMAGE = '/src/assets/images/artisan_gift_wrapping.jpg';
 
-const IMG_DAMASCUS = '/src/assets/images/gov_damascus_1796942572523.jpg';
-const IMG_RIF_DIMASHQ = '/src/assets/images/gov_rif_dimashq_1796949434678.jpg';
-const IMG_ALEPPO = '/src/assets/images/gov_aleppo_1796942594105.jpg';
-const IMG_HOMS = '/src/assets/images/gov_homs_1796942612929.jpg';
-const IMG_HAMA = '/src/assets/images/gov_hama_1796942632770.jpg';
-const IMG_LATAKIA = '/src/assets/images/gov_latakia_1796942652783.jpg';
-const IMG_TARTUS = '/src/assets/images/gov_tartus_1796949454764.jpg';
-const IMG_IDLIB = '/src/assets/images/gov_idlib_1796949476728.jpg';
-const IMG_DARAA = '/src/assets/images/gov_daraa_1796942677751.jpg';
-const IMG_SUWAYDA = '/src/assets/images/gov_suwayda_1796949496510.jpg';
-const IMG_QUNEITRA = '/src/assets/images/gov_quneitra_1796949515951.jpg';
-const IMG_DEIR_EZZOR = '/src/assets/images/gov_deir_ezzor_1796949538921.jpg';
-const IMG_RAQQA = '/src/assets/images/gov_raqqa_1796949559935.jpg';
-const IMG_HASAKAH = '/src/assets/images/gov_hasakah_1796949580105.jpg';
+const IMG_DAMASCUS = 'https://images.unsplash.com/photo-1541432901042-2d8bd64b4a9b?auto=format&fit=crop&w=800&q=80';
+const IMG_RIF_DIMASHQ = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80';
+const IMG_ALEPPO = 'https://images.unsplash.com/photo-1565084888279-aca607ecce0c?auto=format&fit=crop&w=800&q=80';
+const IMG_HOMS = 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80';
+const IMG_HAMA = 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=800&q=80';
+const IMG_LATAKIA = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80';
+const IMG_TARTUS = 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80';
+const IMG_IDLIB = 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80';
+const IMG_DARAA = 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=800&q=80';
+const IMG_SUWAYDA = 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=800&q=80';
+const IMG_QUNEITRA = 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=800&q=80';
+const IMG_DEIR_EZZOR = 'https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=800&q=80';
+const IMG_RAQQA = 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80';
+const IMG_HASAKAH = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80';
 
 export const PROD_IMAGES = {
-  fashion: '/src/assets/images/div_fashion_atelier_1796692278230.jpg',
-  shoes: '/src/assets/images/cat_luxury_fashion_1796689510852.jpg',
-  accessories: '/src/assets/images/gift_fashion_watches.jpg',
-  electronics: '/src/assets/images/div_electronics_hub_1796692279458.jpg',
-  restaurants: '/src/assets/images/div_dining_gourmet_1796692279409.jpg',
-  supermarket: '/src/assets/images/artisan_sweet_hamper.jpg',
-  home_appliances: '/src/assets/images/div_homeware_craft_1796692279126.jpg',
-  perfumes: '/src/assets/images/gift_perfume_oud.jpg',
-  oud: '/src/assets/images/gift_perfume_oud.jpg',
-  roses: '/src/assets/images/gift_floral_hamper.jpg',
-  bouquet: '/src/assets/images/gift_floral_hamper.jpg',
-  sweetsCoffret: '/src/assets/images/gift_baklava_sweets.jpg',
-  pearl: '/src/assets/images/artisan_sweet_hamper.jpg',
+  fashion: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
+  shoes: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80',
+  accessories: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80',
+  electronics: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=800&q=80',
+  restaurants: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
+  supermarket: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80',
+  home_appliances: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
+  perfumes: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80',
+  oud: 'https://images.unsplash.com/photo-1615397349754-cfa2066a298e?auto=format&fit=crop&w=800&q=80',
+  roses: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=800&q=80',
+  bouquet: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=800&q=80',
+  sweetsCoffret: 'https://images.unsplash.com/photo-1587314168485-3236d6710814?auto=format&fit=crop&w=800&q=80',
+  pearl: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=800&q=80',
 };
 
 export const CURATED_GIFT_GALLERY: Array<{
@@ -219,7 +219,7 @@ export const CATEGORY_SUBCATEGORIES: Record<string, LocalizedText[]> = {
 };
 
 export const CATEGORY_CARDS: Array<{
-  id: StoreCategory;
+  id: StoreCategory | string;
   label: LocalizedText;
   subLabel: LocalizedText;
   image: string;
@@ -227,56 +227,68 @@ export const CATEGORY_CARDS: Array<{
   {
     id: 'flowers_cakes_sweets',
     label: { ar: 'الزهور والكيك والحلويات', en: 'Flowers, Cakes & Sweets' },
-    subLabel: { ar: 'متاجر الزهور · الكيك · الحلويات الشرقية', en: 'Flowers · Cakes · Sweets' },
+    subLabel: { ar: 'باقة زهور منسقة مع قالب كيك وحلويات', en: 'Bouquet & Occasion Gâteaux' },
     image: PROD_IMAGES.roses,
   },
   {
+    id: 'perfumes',
+    label: { ar: 'عطور ومستحضرات تجميل', en: 'Perfumes & Cosmetics' },
+    subLabel: { ar: 'عطور فاخرة وعود ومستحضرات تجميل', en: 'Haute Parfumerie & Cosmetics' },
+    image: PROD_IMAGES.perfumes,
+  },
+  {
     id: 'gift_stores',
-    label: { ar: 'متاجر الهدايا', en: 'Gift Stores' },
-    subLabel: { ar: 'متاجر التحف · الهدايا الراقية والفاخرة', en: 'Antiques · Luxury Gifts' },
+    label: { ar: 'متاجر الهدايا والتحف', en: 'Gift Stores & Antiques' },
+    subLabel: { ar: 'بوكس هدايا بشريطة وصندوق صدف شامي', en: 'Gift Box & Mother-of-Pearl Chest' },
     image: PROD_IMAGES.pearl,
-  },
-  {
-    id: 'electronics_telecom',
-    label: { ar: 'متاجر الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
-    subLabel: { ar: 'موبايلات · لابتوبات · رصيد · إكسسوارات', en: 'Mobiles · Laptops · Telecom' },
-    image: PROD_IMAGES.electronics,
-  },
-  {
-    id: 'kids_toys',
-    label: { ar: 'متاجر ألعاب الأطفال', en: 'Kids\' Toys' },
-    subLabel: { ar: 'ألعاب تعليمية وترفيهية · دمى وبناء', en: 'Educational & Fun Toys' },
-    image: '/src/assets/images/div_beauty_baby_1796692279915.jpg',
-  },
-  {
-    id: 'fashion_shoes_accessories',
-    label: { ar: 'متاجر الفاشن والأحذية والإكسسوارات', en: 'Fashion, Shoes & Accessories' },
-    subLabel: { ar: 'ملابس وأحذية وحقائب وإكسسوارات', en: 'Fashion · Shoes · Bags' },
-    image: PROD_IMAGES.fashion,
-  },
-  {
-    id: 'home_supplies',
-    label: { ar: 'متاجر مستلزمات المنزل', en: 'Home Supplies' },
-    subLabel: { ar: 'أجهزة كهربائية · مفروشات · بطانيات', en: 'Appliances · Furnishings' },
-    image: PROD_IMAGES.home_appliances,
   },
   {
     id: 'restaurants_cafes',
     label: { ar: 'المطاعم والكافيهات', en: 'Restaurants & Cafes' },
-    subLabel: { ar: 'مطاعم · وجبات سريعة · كافيهات وحلويات', en: 'Dining · Cafes · Meals' },
+    subLabel: { ar: 'أشهى المأكولات والمطاعم والضيافة', en: 'Fine Dining & Cafes' },
     image: PROD_IMAGES.restaurants,
   },
   {
+    id: 'fashion_shoes_accessories',
+    label: { ar: 'الفاشن والأحذية والإكسسوارات', en: 'Fashion & Shoes' },
+    subLabel: { ar: 'ملابس وأحذية وحقائب وإكسسوارات', en: 'Fashion · Shoes · Bags' },
+    image: PROD_IMAGES.fashion,
+  },
+  {
+    id: 'electronics_telecom',
+    label: { ar: 'الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
+    subLabel: { ar: 'موبايل ولابتوب وأجهزة ذكية', en: 'Mobile & Laptop Bundles' },
+    image: PROD_IMAGES.electronics,
+  },
+  {
+    id: 'kids_toys',
+    label: { ar: 'ألعاب الأطفال', en: 'Kids Toys' },
+    subLabel: { ar: 'ألعاب تعليمية وترفيهية وبناء', en: 'Educational & Fun Toys' },
+    image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: 'home_supplies',
+    label: { ar: 'مستلزمات المنزل', en: 'Home Supplies' },
+    subLabel: { ar: 'أدوات كهربائية ومستلزمات منزلية', en: 'Electrical Appliances' },
+    image: PROD_IMAGES.home_appliances,
+  },
+  {
+    id: 'supermarket',
+    label: { ar: 'السوبرماركت والمؤونة', en: 'Supermarket & Pantry' },
+    subLabel: { ar: 'أرفف بضائع سوبرماركت ومؤونة عائلية', en: 'Supermarket Goods & Pantry' },
+    image: PROD_IMAGES.supermarket,
+  },
+  {
     id: 'document_clearance',
-    label: { ar: 'شركات تخليص المعاملات', en: 'Document Clearance' },
-    subLabel: { ar: 'تخليص معاملات · متابعة وثائق · خدمات', en: 'Clearance & Documentation' },
-    image: PROD_IMAGES.accessories,
+    label: { ar: 'تخليص المعاملات', en: 'Document Clearance' },
+    subLabel: { ar: 'أوراق ومعاملات رسمية ومتابعة', en: 'Paperwork & Clearance' },
+    image: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=800&q=80',
   },
   {
     id: 'cleaning_companies',
     label: { ar: 'شركات النظافة', en: 'Cleaning Companies' },
-    subLabel: { ar: 'تنظيف منازل ومكاتب ومنشآت متخصصة', en: 'House & Facility Cleaning' },
-    image: PROD_IMAGES.supermarket,
+    subLabel: { ar: 'عدة تنظيف ومعدات منزلية ومهنية', en: 'Cleaning Equipment & Supplies' },
+    image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&q=80',
   },
 ];
 

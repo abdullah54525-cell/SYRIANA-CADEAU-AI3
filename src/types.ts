@@ -71,10 +71,13 @@ export interface UserProfile {
   updatedAt?: unknown;
 }
 
+export type TeamMemberRole = 'employee' | 'admin' | 'manager' | 'accountant';
+
 export interface StaffPermission {
   uid: string;
   email: string;
   fullName: string;
+  roleType?: TeamMemberRole;
   active: boolean;
   canAddStores: boolean;
   canRemoveStores: boolean;
