@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -104,6 +105,7 @@ export async function registerUserWithEmail(params: {
   try {
     const cred = await createUserWithEmailAndPassword(auth, params.email.trim(), params.password);
     uid = cred.user.uid;
+    await sendEmailVerification(cred.user);
   } catch (error) {
     throw error;
   }
@@ -347,6 +349,10 @@ export function quickLoginFallback(
 export async function loginUserWithEmail(email: string, password: string): Promise<void> {
   try {
     const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+    if (!isOwnerEmail(cred.user.email) && !cred.user.emailVerified) {
+      await signOut(auth);
+      throw new Error('يرجى فتح رسالة التحقق في بريدك الإلكتروني وتفعيل الحساب قبل تسجيل الدخول.');
+    }
     if (isOwnerEmail(cred.user.email)) {
       await ensureOwnerAdminDoc(cred.user.uid, cred.user.email);
       const existing = await fetchUserProfile(cred.user.uid);
