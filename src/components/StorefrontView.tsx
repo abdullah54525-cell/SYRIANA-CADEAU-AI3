@@ -101,7 +101,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-kids',
     category: 'kids_toys',
     label: { ar: 'ألعاب الأطفال', en: 'Kids Toys' },
-    image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.toys,
   },
   {
     id: 'tile-home',
@@ -125,7 +125,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-cleaning',
     category: 'cleaning_companies',
     label: { ar: 'شركات النظافة', en: 'Cleaning Companies' },
-    image: PROD_IMAGES.supermarket,
+    image: PROD_IMAGES.cleaning,
   },
 ];
 

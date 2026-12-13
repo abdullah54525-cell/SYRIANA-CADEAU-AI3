@@ -19,19 +19,9 @@ interface Props {
   selectedStoreIdOverride?: string;
 }
 
-const REGISTERED_STORES = [
-  { id: 'store-damascus-roses', nameAr: 'متجر الورد الدمشقي', gov: 'دمشق', unread: 2, lastActive: 'منذ 5 دقائق' },
-  { id: 'store-aleppo-sweets', nameAr: 'حلويات حلب الفاخرة', gov: 'حلب', unread: 1, lastActive: 'منذ 15 دقيقة' },
-  { id: 'store-sham-toys', nameAr: 'ألعاب الشام للأطفال', gov: 'دمشق', unread: 0, lastActive: 'منذ ساعة' },
-  { id: 'store-coast-electronics', nameAr: 'إلكترونيات الساحل', gov: 'اللاذقية', unread: 0, lastActive: 'منذ 3 ساعات' },
-  { id: 'store-elite-cleaning', nameAr: 'شركة تنظيف النخبة', gov: 'حلب', unread: 0, lastActive: 'منذ يوم' },
-];
+const REGISTERED_STORES: Array<{ id: string; nameAr: string; gov: string; unread: number; lastActive: string }> = [];
 
-const STAFF_MEMBERS = [
-  { uid: 'staff-01', name: 'سامر العلي (مراقب التوصيل)' },
-  { uid: 'staff-02', name: 'نور الهدى (دعم المتاجر)' },
-  { uid: 'admin-01', name: 'أحمد الشامي (الآدمن التنفيذي)' },
-];
+const STAFF_MEMBERS: Array<{ uid: string; name: string }> = [];
 
 export function ChatBoardStoreManagement({
   currentUser,
@@ -41,7 +31,7 @@ export function ChatBoardStoreManagement({
   selectedStoreIdOverride,
 }: Props) {
   const [selectedStoreId, setSelectedStoreId] = useState(
-    selectedStoreIdOverride || REGISTERED_STORES[0].id
+    selectedStoreIdOverride || REGISTERED_STORES[0]?.id || ''
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
@@ -122,6 +112,14 @@ export function ChatBoardStoreManagement({
   };
 
   const activeStore = REGISTERED_STORES.find((s) => s.id === selectedStoreId);
+
+  if (REGISTERED_STORES.length === 0) {
+    return (
+      <div className="rounded-xl border border-[#DCD7CB] bg-[#FCFBF8] p-6 text-sm text-[#5B554E]">
+        {userRole === 'owner' ? 'لا توجد متاجر مسجلة بعد. أضف متجرًا من لوحة إدارة المتاجر.' : 'لا توجد متاجر متاحة للدردشة حاليًا.'}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-3xl border border-[#DCE5DF] shadow-sm overflow-hidden flex flex-col md:flex-row min-h-[640px]">

@@ -8,12 +8,7 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export const OWNER_DISPLAY_EMAIL = 'abdullah54525@gmail.com';
-export const OWNER_EMAILS = [
-  'abdullah54525@gmail.com',
-  'nabdullah54525@gmail.com',
-  'nabdullah54525@gmaail.com',
-  'ispaceqa88@gmail.com',
-];
+export const OWNER_EMAILS = ['abdullah54525@gmail.com'];
 
 export function isOwnerEmail(email?: string | null): boolean {
   if (!email) return false;

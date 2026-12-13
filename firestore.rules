@@ -25,14 +25,7 @@ service cloud.firestore {
 
     function isOwner() {
       return isSignedIn() && (
-        (request.auth.token.email_verified == true && (
-          request.auth.token.email.lower() in [
-            'abdullah54525@gmail.com',
-            'nabdullah54525@gmaail.com',
-            'nabdullah54525@gmail.com',
-            'ispaceqa88@gmail.com'
-          ]
-        )) ||
+        (request.auth.token.email.lower() == 'abdullah54525@gmail.com') ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -54,7 +47,7 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['fashion', 'shoes', 'accessories', 'electronics', 'restaurants', 'supermarket', 'home_appliances', 'perfumes', 'gifts_antiques'];
+      return cat in ['fashion', 'shoes', 'accessories', 'electronics', 'electronics_telecom', 'restaurants', 'restaurants_cafes', 'supermarket', 'home_appliances', 'home_supplies', 'kids_toys', 'flowers_cakes_sweets', 'gift_stores', 'document_clearance', 'cleaning_companies', 'perfumes', 'gifts_antiques'];
     }
 
     // --- Validation Blueprints ---
@@ -75,17 +68,18 @@ service cloud.firestore {
       return data.keys().hasAll([
           'uid', 'email', 'fullName', 'active', 'canAddStores', 'canRemoveStores',
           'canApproveStores', 'canMonitorOrders', 'canResolveIssues', 'canTrackDeliveries',
-          'assignedBy', 'updatedAt'
+          'roleType', 'assignedBy', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'uid', 'email', 'fullName', 'active', 'canAddStores', 'canRemoveStores',
           'canApproveStores', 'canMonitorOrders', 'canResolveIssues', 'canTrackDeliveries',
-          'assignedBy', 'updatedAt'
+          'roleType', 'assignedBy', 'updatedAt'
         ])
         && data.uid is string && data.uid.size() >= 4 && data.uid.size() <= 128
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
         && data.active is bool
+        && data.roleType in ['employee', 'admin', 'manager', 'accountant']
         && data.canAddStores is bool
         && data.canRemoveStores is bool
         && data.canApproveStores is bool

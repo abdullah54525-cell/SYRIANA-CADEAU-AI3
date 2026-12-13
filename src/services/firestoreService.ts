@@ -3,7 +3,6 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
-  sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -105,11 +104,8 @@ export async function registerUserWithEmail(params: {
   try {
     const cred = await createUserWithEmailAndPassword(auth, params.email.trim(), params.password);
     uid = cred.user.uid;
-    try {
-      await sendEmailVerification(cred.user);
-    } catch {}
   } catch (error) {
-    console.warn('Firebase email signup fallback activated:', error);
+    throw error;
   }
 
   const actualRole: UserRole = isOwnerEmail(params.email) ? 'owner' : params.role;
@@ -159,153 +155,9 @@ const LOCAL_SESSION_KEY = 'sc_auth_session';
 const FALLBACK_STORES_KEY = 'sc_stores_fallback_v2';
 const FALLBACK_STAFF_KEY = 'sc_staff_fallback_v2';
 
-const INITIAL_FALLBACK_STORES: Store[] = [
-  {
-    storeId: 'store-damascus-roses',
-    ownerUid: 'owner-abdullah-superadmin',
-    storeName: 'متجر الورد الدمشقي',
-    ownerName: 'سامي الحلبي',
-    email: 'roses.damascus@syrianacadeau.com',
-    phone: '+963 944 111 222',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0944111222',
-    governorateId: 'damascus',
-    city: 'دمشق (المزة)',
-    category: 'gifts_antiques',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 5210,
-    totalPaidOutUSD: 3170,
-    orderCount: 42,
-    createdAt: Date.now() - 86400000 * 10,
-  },
-  {
-    storeId: 'store-aleppo-sweets',
-    ownerUid: 'merchant-aleppo-01',
-    storeName: 'حلويات حلب الفاخرة',
-    ownerName: 'محمد قصاب',
-    email: 'sweets.aleppo@syrianacadeau.com',
-    phone: '+963 933 222 333',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0933222333',
-    governorateId: 'aleppo',
-    city: 'حلب (الشهباء)',
-    category: 'supermarket',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 3840,
-    totalPaidOutUSD: 2400,
-    orderCount: 28,
-    createdAt: Date.now() - 86400000 * 8,
-  },
-  {
-    storeId: 'store-sham-toys',
-    ownerUid: 'merchant-toys-01',
-    storeName: 'ألعاب الشام للأطفال',
-    ownerName: 'باسل الدمشقي',
-    email: 'toys.sham@syrianacadeau.com',
-    phone: '+963 955 333 444',
-    payoutMethod: 'iban',
-    payoutAccount: 'SY00SYRIANABANK12345678',
-    governorateId: 'damascus',
-    city: 'دمشق (الشعلان)',
-    category: 'gifts_antiques',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 2450,
-    totalPaidOutUSD: 1200,
-    orderCount: 19,
-    createdAt: Date.now() - 86400000 * 5,
-  },
-  {
-    storeId: 'store-coast-electronics',
-    ownerUid: 'merchant-coast-01',
-    storeName: 'إلكترونيات الساحل',
-    ownerName: 'غياث اللاذقاني',
-    email: 'electronics.coast@syrianacadeau.com',
-    phone: '+963 988 444 555',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0988444555',
-    governorateId: 'latakia',
-    city: 'اللاذقية (الكورنيش)',
-    category: 'electronics',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 1890,
-    totalPaidOutUSD: 900,
-    orderCount: 14,
-    createdAt: Date.now() - 86400000 * 4,
-  },
-  {
-    storeId: 'store-elite-cleaning',
-    ownerUid: 'merchant-clean-01',
-    storeName: 'شركة تنظيف النخبة',
-    ownerName: 'عمر الحلبي',
-    email: 'cleaning.elite@syrianacadeau.com',
-    phone: '+963 966 555 666',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0966555666',
-    governorateId: 'aleppo',
-    city: 'حلب (الفرقان)',
-    category: 'home_appliances',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 980,
-    totalPaidOutUSD: 400,
-    orderCount: 8,
-    createdAt: Date.now() - 86400000 * 2,
-  },
-];
+const INITIAL_FALLBACK_STORES: Store[] = [];
 
-const INITIAL_FALLBACK_STAFF: StaffPermission[] = [
-  {
-    uid: 'admin-01',
-    email: 'admin.ahmed@syrianacadeau.com',
-    fullName: 'أحمد الشامي (الآدمن التنفيذي)',
-    active: true,
-    canAddStores: true,
-    canRemoveStores: true,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: true,
-    assignedBy: OWNER_DISPLAY_EMAIL,
-    updatedAt: Date.now(),
-  },
-  {
-    uid: 'staff-01',
-    email: 'staff.samer@syrianacadeau.com',
-    fullName: 'سامر العلي (مراقب التوصيل)',
-    active: true,
-    canAddStores: true,
-    canRemoveStores: false,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: true,
-    assignedBy: OWNER_DISPLAY_EMAIL,
-    updatedAt: Date.now(),
-  },
-  {
-    uid: 'staff-02',
-    email: 'staff.nour@syrianacadeau.com',
-    fullName: 'نور الهدى (دعم المتاجر)',
-    active: true,
-    canAddStores: true,
-    canRemoveStores: false,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: false,
-    assignedBy: OWNER_DISPLAY_EMAIL,
-    updatedAt: Date.now(),
-  },
-];
+const INITIAL_FALLBACK_STAFF: StaffPermission[] = [];
 
 export function getLocalFallbackStores(): Store[] {
   try {
@@ -314,7 +166,7 @@ export function getLocalFallbackStores(): Store[] {
       localStorage.setItem(FALLBACK_STORES_KEY, JSON.stringify(INITIAL_FALLBACK_STORES));
       return INITIAL_FALLBACK_STORES;
     }
-    return JSON.parse(raw);
+    return [];
   } catch {
     return INITIAL_FALLBACK_STORES;
   }
@@ -345,7 +197,7 @@ export function getLocalFallbackStaff(): StaffPermission[] {
       localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(INITIAL_FALLBACK_STAFF));
       return INITIAL_FALLBACK_STAFF;
     }
-    return JSON.parse(raw);
+    return [];
   } catch {
     return INITIAL_FALLBACK_STAFF;
   }
@@ -512,18 +364,12 @@ export async function loginUserWithEmail(email: string, password: string): Promi
       }
     }
   } catch (error) {
-    console.warn('Firebase email login encountered issue, using verified local fallback:', error);
-    // Graceful fallback for preview & offline testing
-    const trimmed = email.trim().toLowerCase();
-    if (isOwnerEmail(trimmed)) {
-      quickLoginFallback('owner', trimmed);
-    } else if (trimmed.includes('staff')) {
-      quickLoginFallback('staff', trimmed);
-    } else if (trimmed.includes('merchant') || trimmed.includes('store')) {
-      quickLoginFallback('merchant', trimmed);
-    } else {
-      quickLoginFallback('customer', trimmed);
+    if (import.meta.env.DEV && import.meta.env.VITE_ALLOW_DEMO_AUTH === 'true') {
+      const trimmed = email.trim().toLowerCase();
+      quickLoginFallback(isOwnerEmail(trimmed) ? 'owner' : 'customer', trimmed);
+      return;
     }
+    throw error;
   }
 }
 
@@ -560,9 +406,11 @@ export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'cu
     }
     return profile;
   } catch (error) {
-    console.warn('Firebase Google sign in encountered issue, activating local session fallback:', error);
-    const session = quickLoginFallback(defaultRole === 'merchant' ? 'merchant' : 'customer');
-    return session.profile;
+    if (import.meta.env.DEV && import.meta.env.VITE_ALLOW_DEMO_AUTH === 'true') {
+      const session = quickLoginFallback(defaultRole === 'merchant' ? 'merchant' : 'customer');
+      return session.profile;
+    }
+    throw error;
   }
 }
 
@@ -618,11 +466,9 @@ export async function updateUserProfileDetails(
 export function subscribeAllActiveProducts(
   onData: (products: StoreProduct[]) => void
 ): () => void {
+  // Never inject system/demo products when Firebase is empty or offline.
   const fallbackProducts: StoreProduct[] = [];
-  for (const g of SYRIAN_GOVERNORATES) {
-    fallbackProducts.push(...getFlagshipProductsForGovernorate(g.id));
-  }
-  onData(fallbackProducts);
+  onData([]);
 
   try {
     const q = query(collection(db, 'products'), where('active', '==', true), limit(250));
@@ -956,7 +802,7 @@ export async function staffUpdateDeliveryTracking(params: {
 
 // --- Staff & Owner Governance ---
 export function subscribeAllStores(onData: (stores: Store[]) => void): () => void {
-  onData(INITIAL_FALLBACK_STORES);
+  onData([]);
   try {
     const q = query(collection(db, 'stores'), limit(100));
     return onSnapshot(
@@ -967,11 +813,11 @@ export function subscribeAllStores(onData: (stores: Store[]) => void): () => voi
         }
       },
       (_error) => {
-        onData(INITIAL_FALLBACK_STORES);
+        onData([]);
       }
     );
   } catch {
-    onData(INITIAL_FALLBACK_STORES);
+    onData([]);
     return () => {};
   }
 }
@@ -1136,7 +982,13 @@ export async function createStaffAccountByOwner(params: {
 export async function removeStaffPermission(uid: string): Promise<void> {
   const cleanUid = sanitizeId(uid);
   try {
-    await deleteDoc(doc(db, 'staffPermissions', cleanUid));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'staffPermissions', cleanUid));
+    const userSnap = await getDoc(doc(db, 'users', cleanUid));
+    if (userSnap.exists() && (userSnap.data() as UserProfile).role === 'staff') {
+      batch.update(doc(db, 'users', cleanUid), { role: 'customer', updatedAt: serverTimestamp() });
+    }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `staffPermissions/${cleanUid}`);
   }

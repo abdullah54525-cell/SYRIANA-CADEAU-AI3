@@ -108,6 +108,7 @@ export function OwnerAdminPortal({
   const [staffName, setStaffName] = useState('');
   const [staffPhone, setStaffPhone] = useState('+963 9');
   const [staffPassword, setStaffPassword] = useState('');
+  const [staffRoleType, setStaffRoleType] = useState<'employee' | 'admin' | 'manager' | 'accountant'>('employee');
   const [staffBusy, setStaffBusy] = useState(false);
   const [staffStatusMsg, setStaffStatusMsg] = useState('');
   const [staffErrorMsg, setStaffErrorMsg] = useState('');
@@ -386,6 +387,7 @@ export function OwnerAdminPortal({
           email: staffEmail,
           password: staffPassword,
           phone: staffPhone,
+          roleType: staffRoleType,
           ...permFlags,
         });
         setStaffStatusMsg(
@@ -394,6 +396,7 @@ export function OwnerAdminPortal({
             : `Staff account (${staffName}) created and permissions activated!`
         );
         setStaffPassword('');
+        setStaffRoleType('employee');
       } else {
         if (!selectedUserUid) {
           throw new Error(lang === 'ar' ? 'يرجى اختيار الحساب من القائمة.' : 'Select a user first.');
@@ -403,6 +406,7 @@ export function OwnerAdminPortal({
           email: staffEmail.trim().toLowerCase(),
           fullName: staffName.trim(),
           active: true,
+          roleType: staffRoleType,
           ...permFlags,
         });
         setStaffStatusMsg(
@@ -864,6 +868,17 @@ export function OwnerAdminPortal({
               </div>
             )}
 
+            <select
+              value={staffRoleType}
+              onChange={(e) => setStaffRoleType(e.target.value as 'employee' | 'admin' | 'manager' | 'accountant')}
+              className="w-full sm:w-72 px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+            >
+              <option value="employee">{lang === 'ar' ? 'موظف' : 'Employee'}</option>
+              <option value="admin">{lang === 'ar' ? 'أدمن' : 'Admin'}</option>
+              <option value="manager">{lang === 'ar' ? 'مدير' : 'Manager'}</option>
+              <option value="accountant">{lang === 'ar' ? 'محاسب' : 'Accountant'}</option>
+            </select>
+
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
               {(
                 [
@@ -933,7 +948,7 @@ export function OwnerAdminPortal({
                           {st.fullName}
                         </span>{' '}
                         <span className="text-xs text-[#5B554E]" dir="ltr">
-                          ({st.email})
+                          ({st.email}) · {st.roleType || (lang === 'ar' ? 'موظف' : 'Employee')}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
