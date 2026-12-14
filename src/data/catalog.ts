@@ -6,36 +6,36 @@ export const HERO_IMAGE = `${LOCAL_ASSET}syriana_hero_giftboxes.jpg`;
 export const ATELIER_WRAPPING_IMAGE = `${LOCAL_ASSET}artisan_gift_wrapping.jpg`;
 
 const IMG_DAMASCUS = `${LOCAL_ASSET}damascus_sword_umayyad_square.jpg`;
-const IMG_RIF_DIMASHQ = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80';
-const IMG_ALEPPO = 'https://images.unsplash.com/photo-1565084888279-aca607ecce0c?auto=format&fit=crop&w=800&q=80';
-const IMG_HOMS = 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80';
-const IMG_HAMA = 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=800&q=80';
-const IMG_LATAKIA = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80';
-const IMG_TARTUS = 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80';
-const IMG_IDLIB = 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80';
-const IMG_DARAA = 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=800&q=80';
-const IMG_SUWAYDA = 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=800&q=80';
-const IMG_QUNEITRA = 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=800&q=80';
-const IMG_DEIR_EZZOR = 'https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=800&q=80';
-const IMG_RAQQA = 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80';
-const IMG_HASAKAH = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80';
+const IMG_RIF_DIMASHQ = `${LOCAL_ASSET}gov_rif_dimashq_1796949434678.jpg`;
+const IMG_ALEPPO = `${LOCAL_ASSET}aleppo_citadel_landmark_1797200581447.jpg`;
+const IMG_HOMS = `${LOCAL_ASSET}homs_clock_square_1797200578874.jpg`;
+const IMG_HAMA = `${LOCAL_ASSET}hama_norias_river_1797200580403.jpg`;
+const IMG_LATAKIA = `${LOCAL_ASSET}latakia_sea_coast_1797200580348.jpg`;
+const IMG_TARTUS = `${LOCAL_ASSET}gov_tartus_1796949454764.jpg`;
+const IMG_IDLIB = `${LOCAL_ASSET}gov_idlib_1796949476728.jpg`;
+const IMG_DARAA = `${LOCAL_ASSET}daraa_bosra_theater_1797200580481.jpg`;
+const IMG_SUWAYDA = `${LOCAL_ASSET}gov_suwayda_1796949496510.jpg`;
+const IMG_QUNEITRA = `${LOCAL_ASSET}gov_quneitra_1796949515951.jpg`;
+const IMG_DEIR_EZZOR = `${LOCAL_ASSET}gov_deir_ezzor_1796949538921.jpg`;
+const IMG_RAQQA = `${LOCAL_ASSET}gov_raqqa_1796949559935.jpg`;
+const IMG_HASAKAH = `${LOCAL_ASSET}gov_hasakah_1796949580105.jpg`;
 
 export const PROD_IMAGES = {
-  fashion: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
-  shoes: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80',
-  accessories: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80',
-  electronics: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80',
-  restaurants: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
-  supermarket: 'https://images.unsplash.com/photo-1579113800032-c38bd7635818?auto=format&fit=crop&w=800&q=80',
+  fashion: `${LOCAL_ASSET}div_fashion_atelier_1796692278230.jpg`,
+  shoes: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
+  accessories: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
+  electronics: `${LOCAL_ASSET}div_electronics_hub_1796692279458.jpg`,
+  restaurants: `${LOCAL_ASSET}div_dining_gourmet_1796692279409.jpg`,
+  supermarket: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80',
   home_appliances: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
   toys: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=800&q=80',
   cleaning: `${LOCAL_ASSET}cleaning_bucket_mop.jpg`,
-  perfumes: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80',
-  oud: 'https://images.unsplash.com/photo-1615397349754-cfa2066a298e?auto=format&fit=crop&w=800&q=80',
-  roses: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=800&q=80',
-  bouquet: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=800&q=80',
-  sweetsCoffret: 'https://images.unsplash.com/photo-1587314168485-3236d6710814?auto=format&fit=crop&w=800&q=80',
-  pearl: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=800&q=80',
+  perfumes: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80',
+  oud: `${LOCAL_ASSET}gift_perfume_oud.jpg`,
+  roses: `${LOCAL_ASSET}cat_floral_damascene_1796689509799.jpg`,
+  bouquet: `${LOCAL_ASSET}gift_floral_hamper.jpg`,
+  sweetsCoffret: `${LOCAL_ASSET}artisan_sweet_hamper.jpg`,
+  pearl: `${LOCAL_ASSET}div_gifts_luxury_1796692278005.jpg`,
 };
 
 export const CURATED_GIFT_GALLERY: Array<{
@@ -285,8 +285,8 @@ export const CATEGORY_CARDS: Array<{
   {
     id: 'document_clearance',
     label: { ar: 'تخليص المعاملات', en: 'Document Clearance' },
-    subLabel: { ar: 'أوراق ومعاملات رسمية ومتابعة', en: 'Paperwork & Clearance' },
-    image: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=800&q=80',
+    subLabel: { ar: 'أوراق ومعاملات رسمية ومعاملات حكومية', en: 'Official Paperwork & Clearances' },
+    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=800&q=80',
   },
   {
     id: 'cleaning_companies',
@@ -767,7 +767,8 @@ export function getFlagshipProductsForGovernorate(
   govId: string,
   cityFilter?: LocalizedText | null
 ): StoreProduct[] {
-  const gov = SYRIAN_GOVERNORATES.find((g) => g.id === govId) || SYRIAN_GOVERNORATES[0];
+  const govs = getSyrianGovernorates();
+  const gov = govs.find((g) => g.id === govId) || govs[0];
   return BASE_CURATED_TEMPLATES.map((tpl, idx) => {
     const assignedCity =
       cityFilter ||
@@ -794,4 +795,26 @@ export function getFlagshipProductsForGovernorate(
       isFlagshipSeed: true,
     };
   });
+}
+
+export function getSyrianGovernorates(): Governorate[] {
+  try {
+    const raw = localStorage.getItem('sc_custom_governorates');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return SYRIAN_GOVERNORATES;
+}
+
+export function getCategoryCards() {
+  try {
+    const raw = localStorage.getItem('sc_custom_categories');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return CATEGORY_CARDS;
 }
