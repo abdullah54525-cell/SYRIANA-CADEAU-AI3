@@ -28,7 +28,9 @@ export type StoreCategory =
   | 'home_supplies'
   | 'restaurants_cafes'
   | 'document_clearance'
-  | 'cleaning_companies';
+  | 'cleaning_companies'
+  | 'perfumes'
+  | 'supermarket';
 
 export type GiftCategoryFilter = 'all' | string;
 export type AudienceType = 'men' | 'women' | 'kids' | 'unisex';
@@ -85,6 +87,10 @@ export interface StaffPermission {
   canMonitorOrders: boolean;
   canResolveIssues: boolean;
   canTrackDeliveries: boolean;
+  canManageAccounting?: boolean;
+  canExecutePayouts?: boolean;
+  canManageTeam?: boolean;
+  canAccessHighMgmtChat?: boolean;
   assignedBy: string;
   updatedAt?: unknown;
 }

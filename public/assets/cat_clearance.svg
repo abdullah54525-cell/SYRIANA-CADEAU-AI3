@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D5D43"/>
+      <stop offset="100%" stop-color="#062F22"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7E396"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#A67C00"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="660" cy="110" r="170" fill="#177A59" opacity="0.28"/>
+  <circle cx="140" cy="490" r="190" fill="#177A59" opacity="0.22"/>
+  <!-- Back Folder -->
+  <rect x="190" y="130" width="370" height="390" rx="22" fill="#0B4B36" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- Document Sheet 2 -->
+  <rect x="235" y="105" width="330" height="400" rx="18" fill="#E9EFEA"/>
+  <!-- Main Document Sheet -->
+  <rect x="255" y="85" width="335" height="410" rx="18" fill="#FCFBF8" stroke="#D4AF37" stroke-width="2.5"/>
+  <!-- Document Header Seal -->
+  <rect x="290" y="122" width="120" height="16" rx="8" fill="#0D5D43"/>
+  <rect x="290" y="152" width="245" height="10" rx="5" fill="#C4D3CB"/>
+  <rect x="290" y="178" width="215" height="10" rx="5" fill="#C4D3CB"/>
+  <rect x="290" y="218" width="265" height="8" rx="4" fill="#DDE6E1"/>
+  <rect x="290" y="242" width="245" height="8" rx="4" fill="#DDE6E1"/>
+  <rect x="290" y="266" width="260" height="8" rx="4" fill="#DDE6E1"/>
+  <rect x="290" y="290" width="195" height="8" rx="4" fill="#DDE6E1"/>
+  <rect x="290" y="328" width="235" height="8" rx="4" fill="#DDE6E1"/>
+  <rect x="290" y="352" width="180" height="8" rx="4" fill="#DDE6E1"/>
+  <!-- Gold Stamp / Approval Seal -->
+  <circle cx="495" cy="412" r="50" fill="url(#gold)"/>
+  <circle cx="495" cy="412" r="39" fill="none" stroke="#083E2C" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <path d="M477 412L490 425L516 398" stroke="#083E2C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Signature Pen -->
+  <g transform="translate(155 375) rotate(-32)">
+    <rect x="0" y="0" width="24" height="165" rx="8" fill="#141517" stroke="url(#gold)" stroke-width="2.5"/>
+    <polygon points="0,165 24,165 12,195" fill="url(#gold)"/>
+    <rect x="4" y="22" width="16" height="10" rx="2" fill="url(#gold)"/>
+  </g>
+</svg>
