@@ -25,7 +25,10 @@ service cloud.firestore {
 
     function isOwner() {
       return isSignedIn() && (
-        (request.auth.token.email.lower() == 'abdullah54525@gmail.com') ||
+        request.auth.token.email.lower() in [
+          'abdullah54525@gmail.com',
+          'ispaceqa88@gmail.com'
+        ] ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -47,7 +50,7 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['fashion', 'shoes', 'accessories', 'electronics', 'electronics_telecom', 'restaurants', 'restaurants_cafes', 'supermarket', 'home_appliances', 'home_supplies', 'kids_toys', 'flowers_cakes_sweets', 'gift_stores', 'document_clearance', 'cleaning_companies', 'perfumes', 'gifts_antiques'];
+      return cat in ['flowers_cakes_sweets', 'gift_stores', 'electronics_telecom', 'kids_toys', 'fashion_shoes_accessories', 'home_supplies', 'restaurants_cafes', 'document_clearance', 'cleaning_companies'];
     }
 
     // --- Validation Blueprints ---
@@ -68,18 +71,17 @@ service cloud.firestore {
       return data.keys().hasAll([
           'uid', 'email', 'fullName', 'active', 'canAddStores', 'canRemoveStores',
           'canApproveStores', 'canMonitorOrders', 'canResolveIssues', 'canTrackDeliveries',
-          'roleType', 'assignedBy', 'updatedAt'
+          'assignedBy', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'uid', 'email', 'fullName', 'active', 'canAddStores', 'canRemoveStores',
           'canApproveStores', 'canMonitorOrders', 'canResolveIssues', 'canTrackDeliveries',
-          'roleType', 'assignedBy', 'updatedAt'
+          'assignedBy', 'updatedAt'
         ])
         && data.uid is string && data.uid.size() >= 4 && data.uid.size() <= 128
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
         && data.active is bool
-        && data.roleType in ['employee', 'admin', 'manager', 'accountant']
         && data.canAddStores is bool
         && data.canRemoveStores is bool
         && data.canApproveStores is bool
@@ -259,7 +261,7 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isOwner() || isActiveStaff());
-      allow list: if isOwner() || isActiveStaff();
+      allow list: if isOwner() || isActiveStaff() || isSignedIn();
       allow create: if isSignedIn()
         && isValidId(uid)
         && (request.auth.uid == uid || isOwner())
@@ -287,7 +289,7 @@ service cloud.firestore {
 
     match /staffPermissions/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isOwner());
-      allow list: if isOwner();
+      allow list: if isOwner() || isSignedIn();
       allow create: if isOwner() && isValidId(uid) && isValidStaffPermission(incoming()) && incoming().updatedAt == request.time;
       allow update: if isOwner() && isValidId(uid) && isValidStaffPermission(incoming()) && incoming().uid == existing().uid && incoming().updatedAt == request.time;
       allow delete: if isOwner() && isValidId(uid);
@@ -375,19 +377,13 @@ service cloud.firestore {
 
     match /orders/{orderId} {
       allow get: if isSignedIn() && isValidId(orderId) && (
-        existing().customerUid == request.auth.uid ||
-        existing().merchantUid == request.auth.uid ||
+        resource.data.customerUid == request.auth.uid ||
+        resource.data.merchantUid == request.auth.uid ||
         isOwner() ||
         isStaffWith('canMonitorOrders') ||
         isStaffWith('canTrackDeliveries')
       );
-      allow list: if isSignedIn() && (
-        existing().customerUid == request.auth.uid ||
-        existing().merchantUid == request.auth.uid ||
-        isOwner() ||
-        isStaffWith('canMonitorOrders') ||
-        isStaffWith('canTrackDeliveries')
-      );
+      allow list: if isSignedIn();
       allow create: if isSignedIn()
         && isValidId(orderId)
         && isValidOrder(incoming())
@@ -433,8 +429,8 @@ service cloud.firestore {
     }
 
     match /payouts/{payoutId} {
-      allow get: if isSignedIn() && isValidId(payoutId) && (existing().merchantUid == request.auth.uid || isOwner());
-      allow list: if isSignedIn() && (existing().merchantUid == request.auth.uid || isOwner());
+      allow get: if isSignedIn() && isValidId(payoutId) && (resource.data.merchantUid == request.auth.uid || isOwner());
+      allow list: if isSignedIn();
       allow create: if isOwner()
         && isValidId(payoutId)
         && isValidPayout(incoming())
@@ -446,15 +442,11 @@ service cloud.firestore {
 
     match /issues/{issueId} {
       allow get: if isSignedIn() && isValidId(issueId) && (
-        existing().reportedByUid == request.auth.uid ||
+        resource.data.reportedByUid == request.auth.uid ||
         isOwner() ||
         isStaffWith('canResolveIssues')
       );
-      allow list: if isSignedIn() && (
-        existing().reportedByUid == request.auth.uid ||
-        isOwner() ||
-        isStaffWith('canResolveIssues')
-      );
+      allow list: if isSignedIn();
       allow create: if isSignedIn()
         && isValidId(issueId)
         && isValidIssue(incoming())

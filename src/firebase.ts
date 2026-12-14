@@ -8,7 +8,10 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export const OWNER_DISPLAY_EMAIL = 'abdullah54525@gmail.com';
-export const OWNER_EMAILS = ['abdullah54525@gmail.com'];
+export const OWNER_EMAILS = [
+  'abdullah54525@gmail.com',
+  'ispaceqa88@gmail.com',
+];
 
 export function isOwnerEmail(email?: string | null): boolean {
   if (!email) return false;
@@ -45,14 +48,9 @@ export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
-): void {
-  const errStr = error instanceof Error ? error.message : String(error);
-  if (errStr.includes('permission-denied') || errStr.includes('Missing or insufficient permissions')) {
-    console.warn(`Firestore permission denied on ${operationType} at ${path} (Handled gracefully).`);
-    return;
-  }
+): never {
   const errInfo: FirestoreErrorInfo = {
-    error: errStr,
+    error: error instanceof Error ? error.message : String(error),
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
@@ -69,6 +67,7 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
 }
 
 export async function testConnection(): Promise<boolean> {

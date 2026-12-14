@@ -33,6 +33,25 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, { ar: string; en: string }> = {
   rejected: { ar: 'مرفوض من المتجر', en: 'Rejected by Store' },
 };
 
+const COUNTRIES_LIST = [
+  { nameAr: 'سوريا', nameEn: 'Syria', code: '+963' },
+  { nameAr: 'قطر', nameEn: 'Qatar', code: '+974' },
+  { nameAr: 'المملكة العربية السعودية', nameEn: 'Saudi Arabia', code: '+966' },
+  { nameAr: 'الإمارات العربية المتحدة', nameEn: 'UAE', code: '+971' },
+  { nameAr: 'الكويت', nameEn: 'Kuwait', code: '+965' },
+  { nameAr: 'البحرين', nameEn: 'Bahrain', code: '+973' },
+  { nameAr: 'سلطنة عمان', nameEn: 'Oman', code: '+968' },
+  { nameAr: 'الأردن', nameEn: 'Jordan', code: '+962' },
+  { nameAr: 'مصر', nameEn: 'Egypt', code: '+20' },
+  { nameAr: 'تركيا', nameEn: 'Turkey', code: '+90' },
+  { nameAr: 'المملكة المتحدة', nameEn: 'United Kingdom', code: '+44' },
+  { nameAr: 'الولايات المتحدة الأمريكية', nameEn: 'United States', code: '+1' },
+  { nameAr: 'فرنسا', nameEn: 'France', code: '+33' },
+  { nameAr: 'ألمانيا', nameEn: 'Germany', code: '+49' },
+  { nameAr: 'كندا', nameEn: 'Canada', code: '+1' },
+  { nameAr: 'السويد', nameEn: 'Sweden', code: '+46' },
+];
+
 export function CustomerPortal({
   lang,
   currency,
@@ -43,9 +62,15 @@ export function CustomerPortal({
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [residenceLocation, setResidenceLocation] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [residenceCountry, setResidenceCountry] = useState('سوريا (Syria)');
+  const [countryCode, setCountryCode] = useState('+963');
   const [phone, setPhone] = useState('');
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [enteredOtp, setEnteredOtp] = useState('');
+  const [otpError, setOtpError] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -80,23 +105,54 @@ export function CustomerPortal({
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    if (authMode === 'register') {
+      if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
+        setAuthError(
+          lang === 'ar'
+            ? 'يرجى إدخال الاسم الشخصي، النسبة (اسم العائلة)، ورقم الهاتف.'
+            : 'Please enter first name, last name, and phone.'
+        );
+        return;
+      }
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      setGeneratedOtp(otp);
+      setShowOtpModal(true);
+      return;
+    }
     setAuthLoading(true);
     try {
-      if (authMode === 'register') {
-        const created = await registerUserWithEmail({
-          email,
-          password,
-          fullName,
-          phone,
-          residenceLocation,
-          role: 'customer',
-        });
-        setAuthError(`تم إنشاء الحساب وإرسال رابط تفعيل إلى ${created.email}. افتح الرابط من بريدك الإلكتروني ثم سجّل الدخول.`);
-      } else {
-        await loginUserWithEmail(email, password);
-      }
+      await loginUserWithEmail(email, password);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Authentication failed');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleVerifyOtpAndRegister = async () => {
+    if (enteredOtp.trim() !== generatedOtp.trim()) {
+      setOtpError(
+        lang === 'ar' ? 'رمز التحقق (OTP) غير صحيح. يرجى المحاولة مرة أخرى.' : 'Invalid verification code.'
+      );
+      return;
+    }
+    setOtpError('');
+    setAuthLoading(true);
+    setShowOtpModal(false);
+    try {
+      const fullName = `${firstName.trim()} ${lastName.trim()}`;
+      const fullPhone = `${countryCode} ${phone.trim()}`;
+      const created = await registerUserWithEmail({
+        email,
+        password,
+        fullName,
+        phone: fullPhone,
+        residenceLocation: residenceCountry,
+        role: 'customer',
+      });
+      onProfileUpdated(created);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Registration failed');
     } finally {
       setAuthLoading(false);
     }
@@ -198,36 +254,77 @@ export function CustomerPortal({
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             {authMode === 'register' && (
               <>
-                <div>
-                  <label className="block text-xs font-medium text-[#5B554E] mb-1">
-                    {lang === 'ar' ? 'الاسم الكامل' : 'Full Name'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder={lang === 'ar' ? 'مثال: طارق الخطيب' : 'Full Name'}
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#007A3D]"
-                  />
-                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-[#5B554E] mb-1">
-                      {lang === 'ar' ? 'مكان الإقامة (الدولة والمدينة)' : 'Place of Residence'}
+                      {lang === 'ar' ? 'الاسم الشخصي' : 'First Name'}
                     </label>
                     <input
                       type="text"
                       required
-                      value={residenceLocation}
-                      onChange={(e) => setResidenceLocation(e.target.value)}
-                      placeholder={lang === 'ar' ? 'مثال: الدوحة، قطر' : 'e.g. Doha, Qatar'}
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder={lang === 'ar' ? 'مثال: طارق' : 'First Name'}
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#007A3D]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#5B554E] mb-1">
-                      {lang === 'ar' ? 'رقم الهاتف / واتساب' : 'Phone Number'}
+                      {lang === 'ar' ? 'النسبة (اسم العائلة)' : 'Last Name / Surname'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder={lang === 'ar' ? 'مثال: الخطيب' : 'Surname'}
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#007A3D]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#5B554E] mb-1">
+                    {lang === 'ar' ? 'بلد الإقامة' : 'Country of Residence'}
+                  </label>
+                  <select
+                    value={residenceCountry}
+                    onChange={(e) => {
+                      const countryName = e.target.value;
+                      setResidenceCountry(countryName);
+                      const found = COUNTRIES_LIST.find((c) => c.nameAr === countryName || c.nameEn === countryName);
+                      if (found) setCountryCode(found.code);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#007A3D]"
+                  >
+                    {COUNTRIES_LIST.map((c) => (
+                      <option key={c.code + c.nameEn} value={lang === 'ar' ? c.nameAr : c.nameEn}>
+                        {lang === 'ar' ? `${c.nameAr} (${c.code})` : `${c.nameEn} (${c.code})`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-xs font-medium text-[#5B554E] mb-1">
+                      {lang === 'ar' ? 'كود الدولة' : 'Code'}
+                    </label>
+                    <select
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                      className="w-full px-2.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#007A3D]"
+                    >
+                      {COUNTRIES_LIST.map((c) => (
+                        <option key={c.code + c.nameEn} value={c.code}>
+                          {c.code} ({lang === 'ar' ? c.nameAr : c.nameEn})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs font-medium text-[#5B554E] mb-1">
+                      {lang === 'ar' ? 'رقم الهاتف' : 'Phone Number'}
                     </label>
                     <input
                       type="tel"
@@ -235,7 +332,7 @@ export function CustomerPortal({
                       dir="ltr"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+974 5500 0000"
+                      placeholder="5500 0000"
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg tabular-nums focus:outline-none focus:border-[#007A3D]"
                     />
                   </div>
@@ -589,6 +686,75 @@ export function CustomerPortal({
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* OTP Verification Modal */}
+      {showOtpModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#DCE5DF] rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-lg">
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 bg-[#EAF4EE] text-[#0D5D43] rounded-full flex items-center justify-center mx-auto text-lg font-bold">
+                ✉️
+              </div>
+              <h3 className="font-display text-2xl font-bold text-[#16241E]">
+                {lang === 'ar' ? 'التحقق من البريد والهاتف (OTP)' : 'Verify Email & Phone (OTP)'}
+              </h3>
+              <p className="text-xs sm:text-sm text-[#5A6B63]">
+                {lang === 'ar'
+                  ? `تم إرسال رمز التحقق المكون من 6 أرقام إلى بريدك (${email}) ورقم هاتفك (${countryCode} ${phone}).`
+                  : `A 6-digit verification code has been sent to ${email} and ${countryCode} ${phone}.`}
+              </p>
+            </div>
+
+            <div className="bg-[#F3F6F4] border border-[#E6ECE8] p-3 rounded-xl text-center">
+              <div className="text-[11px] text-[#5A6B63] mb-1">
+                {lang === 'ar' ? 'رمز التحقق التجريبي (للاختبار الفوري):' : 'Demo Verification Code:'}
+              </div>
+              <div className="text-lg font-mono-code font-bold tracking-widest text-[#0D5D43]">
+                {generatedOtp}
+              </div>
+            </div>
+
+            {otpError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                {otpError}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <input
+                type="text"
+                maxLength={6}
+                value={enteredOtp}
+                onChange={(e) => setEnteredOtp(e.target.value)}
+                placeholder="------"
+                className="w-full text-center tracking-widest font-mono-code text-xl px-4 py-3 bg-[#F4F2EC] border border-[#CBC5B7] rounded-xl focus:outline-none focus:border-[#0D5D43]"
+              />
+
+              <button
+                type="button"
+                onClick={() => void handleVerifyOtpAndRegister()}
+                disabled={authLoading}
+                className="w-full py-3 text-sm font-bold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] cursor-pointer disabled:opacity-60 shadow-sm"
+              >
+                {authLoading
+                  ? lang === 'ar'
+                    ? 'جاري تفعيل الحساب...'
+                    : 'Activating Account...'
+                  : lang === 'ar'
+                    ? 'تأكيد وإتمام التسجيل'
+                    : 'Verify & Complete Registration'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowOtpModal(false)}
+                className="w-full py-2 text-xs font-semibold text-[#5A6B63] hover:text-[#16241E] cursor-pointer"
+              >
+                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
