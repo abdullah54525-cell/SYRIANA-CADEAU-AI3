@@ -41,6 +41,7 @@ import {
   OrderStatus,
   PayoutTransfer,
   StaffPermission,
+  TeamMemberRole,
   Store,
   StoreProduct,
   SupportIssue,
@@ -1053,6 +1054,7 @@ export async function createStaffAccountByOwner(params: {
   email: string;
   password: string;
   phone?: string;
+  roleType?: TeamMemberRole;
   canAddStores: boolean;
   canRemoveStores: boolean;
   canApproveStores: boolean;
@@ -1081,6 +1083,7 @@ export async function createStaffAccountByOwner(params: {
     uid: staffUid,
     email: cleanEmail,
     fullName: cleanName,
+    roleType: params.roleType || 'employee',
     active: true,
     canAddStores: params.canAddStores,
     canRemoveStores: params.canRemoveStores,
