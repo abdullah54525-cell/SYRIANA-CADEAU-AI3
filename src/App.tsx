@@ -21,6 +21,12 @@ import {
   subscribeAllActiveProducts,
 } from './services/firestoreService';
 import {
+  canonicalDeliveryCity,
+  deliveryCityLabel,
+  getDefaultDeliveryCity,
+  isDeliveryCityMatch,
+} from './utils/deliveryArea';
+import {
   AppUser,
   CartItem,
   Currency,
@@ -64,6 +70,13 @@ export default function App() {
   const [selectedGovId, setSelectedGovId] = useState<string>(() =>
     readStored<string>('sc_gov', 'damascus')
   );
+  const [selectedDeliveryCity, setSelectedDeliveryCity] = useState<string | null>(() => {
+    const governorateId = readStored<string>('sc_gov', 'damascus');
+    return readStored<string | null>('sc_delivery_city', null) || getDefaultDeliveryCity(governorateId);
+  });
+  const [hasSelectedDestination, setHasSelectedDestination] = useState<boolean>(() =>
+    readStored<boolean>('sc_destination_confirmed', false)
+  );
 
   const [portalMode, setPortalMode] = useState<'customer' | 'partners'>(initialPortal.mode);
   const [activePartnerTab, setActivePartnerTab] = useState<PartnerTab>(initialPortal.partnerTab);
@@ -87,8 +100,11 @@ export default function App() {
   const [storeConflictModal, setStoreConflictModal] = useState<{
     pendingProduct: StoreProduct;
     selectedSize?: string;
-    currentStoreName: string;
-    newStoreName: string;
+    reason: 'governorate' | 'city' | 'missing_city';
+    currentGovernorateName: string;
+    newGovernorateName: string;
+    currentDeliveryCityName: string | null;
+    newDeliveryCityName: string | null;
   } | null>(null);
   const [activeChatModal, setActiveChatModal] = useState<{
     isOpen: boolean;
@@ -109,6 +125,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('sc_gov', JSON.stringify(selectedGovId));
   }, [selectedGovId]);
+
+  useEffect(() => {
+    localStorage.setItem('sc_delivery_city', JSON.stringify(selectedDeliveryCity));
+  }, [selectedDeliveryCity]);
+
+  useEffect(() => {
+    localStorage.setItem('sc_destination_confirmed', JSON.stringify(hasSelectedDestination));
+  }, [hasSelectedDestination]);
 
   useEffect(() => {
     localStorage.setItem('sc_cart', JSON.stringify(cart));
@@ -199,23 +223,39 @@ export default function App() {
       setCart([]);
     }
     setSelectedGovId(newGovId);
+    setSelectedDeliveryCity(getDefaultDeliveryCity(newGovId));
+    setHasSelectedDestination(true);
+  };
+
+  const handleSelectDeliveryCity = (city: string | null) => {
+    setSelectedDeliveryCity(city);
+    setHasSelectedDestination(true);
   };
 
   const handleAddToBag = (product: StoreProduct, selectedSize?: string) => {
     const sizeKey = selectedSize || '';
+    const currentGovId = cart[0]?.product.governorateId || selectedGovId;
+    const currentGovernorate = SYRIAN_GOVERNORATES.find((governorate) => governorate.id === currentGovId);
+    const newGovernorate = SYRIAN_GOVERNORATES.find((governorate) => governorate.id === product.governorateId);
+    const hasGovernorateMismatch = product.governorateId !== selectedGovId ||
+      cart.some((item) => item.product.governorateId !== product.governorateId);
+    const hasStoreCity = Boolean(canonicalDeliveryCity(product.governorateId, product.city));
+    const hasCityMismatch = Boolean(selectedDeliveryCity) && (
+      !isDeliveryCityMatch(product.governorateId, selectedDeliveryCity, product.city) ||
+      cart.some((item) => !isDeliveryCityMatch(item.product.governorateId, selectedDeliveryCity, item.product.city))
+    );
 
-    // Enforce Single-Store Cart policy: Cart can strictly only hold items from 1 store at a time
-    if (cart.length > 0) {
-      const currentStoreId = cart[0].product.storeId;
-      if (currentStoreId !== product.storeId) {
-        setStoreConflictModal({
-          pendingProduct: product,
-          selectedSize,
-          currentStoreName: cart[0].product.storeName,
-          newStoreName: product.storeName,
-        });
-        return;
-      }
+    if (hasGovernorateMismatch || (selectedDeliveryCity && !hasStoreCity) || hasCityMismatch) {
+      setStoreConflictModal({
+        pendingProduct: product,
+        selectedSize,
+        reason: hasGovernorateMismatch ? 'governorate' : !hasStoreCity ? 'missing_city' : 'city',
+        currentGovernorateName: currentGovernorate?.name[lang] || currentGovId,
+        newGovernorateName: newGovernorate?.name[lang] || product.governorateId,
+        currentDeliveryCityName: deliveryCityLabel(currentGovId, selectedDeliveryCity, lang),
+        newDeliveryCityName: deliveryCityLabel(product.governorateId, product.city, lang),
+      });
+      return;
     }
 
     setCart((prev) => {
@@ -240,10 +280,17 @@ export default function App() {
     setBagOpen(true);
   };
 
-  const handleConfirmStoreSwitch = () => {
+  const handleConfirmGovernorateSwitch = () => {
     if (!storeConflictModal) return;
     const { pendingProduct, selectedSize } = storeConflictModal;
+    if (storeConflictModal.reason === 'missing_city') return;
     const sizeKey = selectedSize || '';
+    setSelectedGovId(pendingProduct.governorateId);
+    setHasSelectedDestination(true);
+    setSelectedDeliveryCity(
+      deliveryCityLabel(pendingProduct.governorateId, pendingProduct.city, 'ar') ||
+        getDefaultDeliveryCity(pendingProduct.governorateId)
+    );
     setCart([
       {
         cartItemId: `${pendingProduct.productId}-${sizeKey || 'std'}-${Date.now()}`,
@@ -370,6 +417,8 @@ export default function App() {
               selectedGovernorate={selectedGovernorate}
               liveGovernorateProducts={liveGovProducts}
               liveAllProducts={liveAllProducts}
+              deliveryCity={selectedDeliveryCity}
+              hasSelectedDestination={hasSelectedDestination}
               homeResetKey={homeResetKey}
               drillShortcut={drillShortcut}
               searchOpen={searchOpen}
@@ -377,6 +426,7 @@ export default function App() {
               onDrillLevelChange={setIsStorefrontRoot}
               onToggleLang={() => setLang((p) => (p === 'ar' ? 'en' : 'ar'))}
               onSelectGovernorate={handleSelectGovernorate}
+              onSelectDeliveryCity={handleSelectDeliveryCity}
               onAddToBag={handleAddToBag}
               onOpenStoreChat={(storeId, storeName) =>
                 setActiveChatModal({ isOpen: true, storeId, storeName })
@@ -511,6 +561,7 @@ export default function App() {
         currency={currency}
         items={cart}
         selectedGovernorate={selectedGovernorate}
+        deliveryCity={selectedDeliveryCity}
         firebaseUser={firebaseUser}
         profile={profile}
         onChangeCurrency={setCurrency}
@@ -534,7 +585,7 @@ export default function App() {
         }
       />
 
-      {/* Single-Store Cart Constraint Warning Modal */}
+      {/* Keep each bag within the selected delivery province/city. */}
       {storeConflictModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#DCE5DF] space-y-4">
@@ -544,33 +595,34 @@ export default function App() {
               </div>
               <div>
                 <h3 className="font-bold text-base sm:text-lg text-[#16241E]">
-                  {lang === 'ar'
-                    ? 'السلة مقتصرة على متجر واحد فقط'
-                    : 'Cart Restricted to Single Store'}
+                  {storeConflictModal.reason === 'missing_city'
+                    ? lang === 'ar' ? 'موقع المتجر غير مكتمل' : 'Store location is incomplete'
+                    : storeConflictModal.reason === 'city'
+                      ? lang === 'ar' ? 'المتجر خارج مدينة التسليم' : 'Store is outside the delivery city'
+                      : lang === 'ar' ? 'المتجر خارج محافظة التسليم' : 'Store is outside the delivery governorate'}
                 </h3>
                 <p className="text-xs text-[#5A6B63]">
-                  {lang === 'ar'
-                    ? 'التوصيل والتجهيز مستقل لكل متجر بدون أسطول مركزي'
-                    : 'Independent merchant delivery policy'}
+                  {storeConflictModal.reason === 'missing_city'
+                    ? lang === 'ar' ? 'لا يمكن إضافة هذا المتجر إلى وجهة مدينة قبل تسجيل موقعه الصحيح.' : 'This store cannot be added to a city-specific destination until its location is registered.'
+                    : storeConflictModal.reason === 'city'
+                      ? lang === 'ar' ? 'يجب أن تطابق مدينة التسليم مدينة المتجر.' : 'The delivery city must match the store city.'
+                      : lang === 'ar' ? 'اختر وجهة التوصيل أولاً؛ لا يمكن جمع محافظتين في السلة.' : 'Choose a delivery destination first; one cart cannot span governorates.'}
                 </p>
               </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2EAE5] text-xs text-[#33463E] leading-relaxed space-y-2">
-              <p>
-                {lang === 'ar'
-                  ? `سلتك الحالية تحتوي على منتجات من متجر "${storeConflictModal.currentStoreName}".`
-                  : `Your current cart contains items from "${storeConflictModal.currentStoreName}".`}
-              </p>
               <p className="font-semibold text-[#0D5D43]">
-                {lang === 'ar'
-                  ? `نظراً لأن منصة سريانا كادو تعتمد على قيام كل متجر بتجهيز وتوصيل طلباته بنفسه ومسؤولياته المستقلة، لا يمكن دمج منتجات من متاجر متعددة في سلة واحدة.`
-                  : `Because merchants independently handle preparation and dispatch without a central delivery fleet, mixing multiple stores in one cart is disallowed.`}
+                  {storeConflictModal.reason === 'missing_city'
+                    ? lang === 'ar' ? `المتجر: ${storeConflictModal.pendingProduct.storeName}. سجّل المحافظة والمدينة في ملف المتجر قبل عرض منتجاته للتوصيل إلى مدينة محددة.` : `Store: ${storeConflictModal.pendingProduct.storeName}. Register its governorate and city before offering it for city-specific delivery.`
+                    : storeConflictModal.reason === 'city'
+                      ? lang === 'ar' ? `وجهتك الحالية: ${storeConflictModal.currentGovernorateName}${storeConflictModal.currentDeliveryCityName ? ` · ${storeConflictModal.currentDeliveryCityName}` : ''}. مدينة المتجر: ${storeConflictModal.newDeliveryCityName || 'غير محددة'}.` : `Current destination: ${storeConflictModal.currentGovernorateName}${storeConflictModal.currentDeliveryCityName ? ` · ${storeConflictModal.currentDeliveryCityName}` : ''}. Store city: ${storeConflictModal.newDeliveryCityName || 'not set'}.`
+                      : lang === 'ar' ? `وجهتك الحالية: ${storeConflictModal.currentGovernorateName}. محافظة المتجر: ${storeConflictModal.newGovernorateName}.` : `Current destination: ${storeConflictModal.currentGovernorateName}. Store governorate: ${storeConflictModal.newGovernorateName}.`}
               </p>
               <p>
-                {lang === 'ar'
-                  ? `يمكنك إما إفراغ السلة الحالية وبدء الطلب من متجر "${storeConflictModal.newStoreName}"، أو الإبقاء على سلّتك الحالية وإتمام طلبها أولاً.`
-                  : `You can either clear your cart and start with "${storeConflictModal.newStoreName}", or keep your current store cart.`}
+                  {storeConflictModal.reason === 'missing_city'
+                    ? lang === 'ar' ? 'تم منع الإضافة حتى لا يُقبل عنوان في مدينة خاطئة.' : 'Adding is blocked to prevent delivery to the wrong city.'
+                    : lang === 'ar' ? 'التبديل المقصود سيُفرغ السلة ويضيف هذا المنتج بعد تعيين وجهة المتجر.' : 'An intentional switch clears the current cart and adds this product after setting the store destination.'}
               </p>
             </div>
 
@@ -580,16 +632,19 @@ export default function App() {
                 onClick={() => setStoreConflictModal(null)}
                 className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#DCE5DF] bg-white text-[#5A6B63] hover:bg-[#F3F6F4] font-bold text-xs cursor-pointer transition-colors"
               >
-                {lang === 'ar' ? 'الإبقاء على سلتي الحالية' : 'Keep Current Cart'}
+                {lang === 'ar' ? (cart.length > 0 ? 'الاحتفاظ بالسلة الحالية' : 'إلغاء') : (cart.length > 0 ? 'Keep Current Cart' : 'Cancel')}
               </button>
               <button
                 type="button"
-                onClick={handleConfirmStoreSwitch}
+                onClick={handleConfirmGovernorateSwitch}
+                disabled={storeConflictModal.reason === 'missing_city'}
                 className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0D5D43] text-white hover:bg-[#0A4733] font-bold text-xs cursor-pointer transition-colors shadow-sm"
               >
-                {lang === 'ar'
-                  ? `إفراغ السلة والبدء من ${storeConflictModal.newStoreName}`
-                  : `Clear & Start from ${storeConflictModal.newStoreName}`}
+                {storeConflictModal.reason === 'missing_city'
+                  ? lang === 'ar' ? 'لا يمكن الإضافة حتى تسجيل الموقع' : 'Cannot add until location is registered'
+                  : storeConflictModal.reason === 'city'
+                    ? lang === 'ar' ? `التبديل إلى ${storeConflictModal.newDeliveryCityName || 'مدينة المتجر'} وإضافة المنتج` : `Switch to ${storeConflictModal.newDeliveryCityName || 'store city'} & add item`
+                    : lang === 'ar' ? `التبديل إلى ${storeConflictModal.newGovernorateName} وإضافة المنتج` : `Switch to ${storeConflictModal.newGovernorateName} & add item`}
               </button>
             </div>
           </div>

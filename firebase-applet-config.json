@@ -1,12 +1,10 @@
 {
-  "projectId": "ai-studio-applet-webapp-48fba",
-  "appId": "1:231129712790:web:8870cfd8ba1545f0909ab7",
-  "apiKey": "AIzaSyC2XO8yJ-WvrKzpeZk2pySZRUpo3n9lwKo",
-  "authDomain": "ai-studio-applet-webapp-48fba.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-remixsyrianacade-c669451a-3581-4cb9-9ce4-f526e661cc81",
-  "storageBucket": "ai-studio-applet-webapp-48fba.firebasestorage.app",
-  "messagingSenderId": "231129712790",
-  "measurementId": "",
-  "oAuthClientId": "231129712790-j2jdae3fbpjh22973eo08724k22df5vu.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "syriana-cadeau-ai3",
+  "appId": "1:477612337313:web:bb7d17f4de02f4966be8e0",
+  "apiKey": "AIzaSyBzurDZBgYCeq6Q-A8L-UEXeZhsy22AFE0",
+  "authDomain": "syriana-cadeau-ai3.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "syriana-cadeau-ai3.firebasestorage.app",
+  "messagingSenderId": "477612337313",
+  "measurementId": "G-JNRW0TLH3Y"
 }

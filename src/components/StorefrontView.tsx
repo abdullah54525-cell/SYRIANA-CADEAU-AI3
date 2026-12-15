@@ -26,6 +26,7 @@ import {
   SYRIAN_GOVERNORATES,
 } from '../data/catalog';
 import { formatMoney, UI_COPY } from '../data/translations';
+import { canonicalDeliveryCity, getDefaultDeliveryCity, isDeliveryCityMatch } from '../utils/deliveryArea';
 import {
   AudienceFilter,
   Currency,
@@ -42,6 +43,8 @@ interface StorefrontViewProps {
   selectedGovernorate: Governorate;
   liveGovernorateProducts: StoreProduct[];
   liveAllProducts: StoreProduct[];
+  deliveryCity: string | null;
+  hasSelectedDestination: boolean;
   homeResetKey: number;
   drillShortcut: { type: 'governorates_all' | 'gifts'; nonce: number } | null;
   searchOpen: boolean;
@@ -49,6 +52,7 @@ interface StorefrontViewProps {
   onDrillLevelChange: (isAtRoot: boolean) => void;
   onToggleLang: () => void;
   onSelectGovernorate: (id: string) => void;
+  onSelectDeliveryCity: (city: string | null) => void;
   onAddToBag: (product: StoreProduct, selectedSize?: string) => void;
   onOpenStoreChat?: (storeId: string, storeName: string) => void;
 }
@@ -65,7 +69,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-flowers-sweets',
     category: 'flowers_cakes_sweets',
     label: { ar: 'الزهور والكيك والحلويات', en: 'Flowers, Cakes & Sweets' },
-    image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.flowersCakes,
   },
   {
     id: 'tile-perfumes',
@@ -119,7 +123,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-clearance',
     category: 'document_clearance',
     label: { ar: 'تخليص المعاملات', en: 'Document Clearance' },
-    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.documentClearance,
   },
   {
     id: 'tile-cleaning',
@@ -135,6 +139,8 @@ export function StorefrontView({
   selectedGovernorate,
   liveGovernorateProducts,
   liveAllProducts,
+  deliveryCity,
+  hasSelectedDestination,
   homeResetKey,
   drillShortcut,
   searchOpen,
@@ -142,6 +148,7 @@ export function StorefrontView({
   onDrillLevelChange,
   onToggleLang,
   onSelectGovernorate,
+  onSelectDeliveryCity,
   onAddToBag,
   onOpenStoreChat,
 }: StorefrontViewProps) {
@@ -153,11 +160,18 @@ export function StorefrontView({
   const [selectedAudience, setAudience] = useState<AudienceFilter>('all');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchGovFilter, setSearchGovFilter] = useState<string>('all');
   const stripRef = useRef<HTMLDivElement | null>(null);
   const govSectionRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const t = UI_COPY[lang];
+
+  useEffect(() => {
+    const deliveryCityKey = canonicalDeliveryCity(selectedGovernorate.id, deliveryCity);
+    const city = selectedGovernorate.cities.find(
+      (entry) => canonicalDeliveryCity(selectedGovernorate.id, entry.ar) === deliveryCityKey
+    );
+    setSelectedCityObj(city || null);
+  }, [deliveryCity, selectedGovernorate]);
 
   useEffect(() => {
     if (searchOpen) {
@@ -175,7 +189,6 @@ export function StorefrontView({
     if (homeResetKey > 0) {
       setDrillLevel('governorates');
       setShowAll14Grid(false);
-      setSelectedCityObj(null);
       setSelectedStoreFilter('all');
       setSelectedCategory('all');
       setAudience('all');
@@ -192,23 +205,23 @@ export function StorefrontView({
         govSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
     } else if (drillShortcut.type === 'gifts') {
-      setSelectedCityObj(null);
+      if (!hasSelectedDestination) {
+        setDrillLevel('governorates');
+        return;
+      }
       setSelectedStoreFilter('all');
       setSelectedCategory('all');
       setAudience('all');
       setDrillLevel('city_stores');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [drillShortcut]);
+  }, [drillShortcut, hasSelectedDestination]);
 
   const allProductsInSelection = useMemo(() => {
     const flagship = getFlagshipProductsForGovernorate(selectedGovernorate.id, selectedCityObj);
     const matchingLive = liveGovernorateProducts.filter((item) => {
-      if (!selectedCityObj || !item.city) return true;
-      return (
-        item.city.trim().toLowerCase() === selectedCityObj.ar.trim().toLowerCase() ||
-        item.city.trim().toLowerCase() === selectedCityObj.en.trim().toLowerCase()
-      );
+      if (!selectedCityObj) return true;
+      return isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, item.city);
     });
     return [...matchingLive, ...flagship];
   }, [liveGovernorateProducts, selectedGovernorate.id, selectedCityObj]);
@@ -255,20 +268,12 @@ export function StorefrontView({
 
   const universalSearchResults = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return { matchingGovs: [] as Governorate[], matchingProducts: [] as StoreProduct[] };
-
-    const matchingGovs = SYRIAN_GOVERNORATES.filter(
-      (g) =>
-        g.name.ar.toLowerCase().includes(q) ||
-        g.name.en.toLowerCase().includes(q) ||
-        g.hubCity.ar.toLowerCase().includes(q) ||
-        g.hubCity.en.toLowerCase().includes(q) ||
-        g.cities.some((c) => c.ar.toLowerCase().includes(q) || c.en.toLowerCase().includes(q))
-    );
+    if (!q || !hasSelectedDestination) return { matchingProducts: [] as StoreProduct[] };
 
     const matchingProducts = allSyriaSearchableProducts
       .filter((item) => {
-        if (searchGovFilter !== 'all' && item.governorateId !== searchGovFilter) return false;
+        if (item.governorateId !== selectedGovernorate.id) return false;
+        if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, item.city)) return false;
         const gov = SYRIAN_GOVERNORATES.find((g) => g.id === item.governorateId);
         const catAr = STORE_CATEGORY_LABELS[item.category].ar.toLowerCase();
         const catEn = STORE_CATEGORY_LABELS[item.category].en.toLowerCase();
@@ -290,17 +295,14 @@ export function StorefrontView({
         return hay.includes(q);
       })
       .sort((a, b) => {
-        // Prioritize live merchant items and items in the currently selected governorate
-        const aSelected = a.governorateId === selectedGovernorate.id ? 0 : 1;
-        const bSelected = b.governorateId === selectedGovernorate.id ? 0 : 1;
-        if (aSelected !== bSelected) return aSelected - bSelected;
+        // Prioritize live merchant items over curated fallback items.
         const aLive = a.isFlagshipSeed ? 1 : 0;
         const bLive = b.isFlagshipSeed ? 1 : 0;
         return aLive - bLive;
       });
 
-    return { matchingGovs, matchingProducts };
-  }, [allSyriaSearchableProducts, searchTerm, searchGovFilter, selectedGovernorate.id]);
+    return { matchingProducts };
+  }, [allSyriaSearchableProducts, searchTerm, selectedGovernorate.id, selectedCityObj, hasSelectedDestination]);
 
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -345,6 +347,7 @@ export function StorefrontView({
 
   const handleEnterCity = (cityObj: LocalizedText | null) => {
     setSelectedCityObj(cityObj);
+    onSelectDeliveryCity(cityObj?.ar || getDefaultDeliveryCity(selectedGovernorate.id));
     setSelectedStoreFilter('all');
     setSelectedCategory('all');
     setAudience('all');
@@ -358,7 +361,11 @@ export function StorefrontView({
   };
 
   const handleQuickOpenDivision = (cat: GiftCategoryFilter) => {
-    setSelectedCityObj(null);
+    if (!hasSelectedDestination) {
+      setDrillLevel('governorates');
+      govSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     setSelectedStoreFilter('all');
     setSelectedCategory(cat);
     setAudience('all');
@@ -440,7 +447,7 @@ export function StorefrontView({
           </div>
         </div>
 
-        {/* Expandable Universal Live Search Bar (accessible to everyone across all 14 governorates) */}
+        {/* Search stays within the customer's selected delivery destination. */}
         {searchOpen && (
           <div className="space-y-3 pt-1">
             <form
@@ -460,8 +467,8 @@ export function StorefrontView({
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={
                   lang === 'ar'
-                    ? 'ابحث في جميع المحافظات: ورد، عطور، حلويات، ساعات، ملابس، أو اسم المحافظة أو المتجر...'
-                    : 'Search across Syria: flowers, perfumes, sweets, watches, stores, or governorate...'
+                    ? 'ابحث ضمن وجهة التوصيل المختارة: ورد، عطور، حلويات، ساعات، ملابس أو اسم متجر...'
+                    : 'Search within the selected delivery area: flowers, perfumes, sweets, watches, fashion, or store name...'
                 }
                 className="flex-1 text-sm text-[#16241E] bg-transparent focus:outline-none"
               />
@@ -470,7 +477,6 @@ export function StorefrontView({
                   type="button"
                   onClick={() => {
                     setSearchTerm('');
-                    setSearchGovFilter('all');
                     searchInputRef.current?.focus();
                   }}
                   aria-label={lang === 'ar' ? 'مسح البحث' : 'Clear search'}
@@ -483,7 +489,6 @@ export function StorefrontView({
                 type="button"
                 onClick={() => {
                   setSearchTerm('');
-                  setSearchGovFilter('all');
                   onCloseSearch();
                 }}
                 className="px-3 py-1.5 text-xs font-semibold bg-[#F3F6F4] text-[#42544C] hover:text-[#16241E] rounded-xl cursor-pointer whitespace-nowrap"
@@ -498,8 +503,8 @@ export function StorefrontView({
                 {lang === 'ar' ? 'بحث سريع:' : 'Quick search:'}
               </span>
               {(lang === 'ar'
-                ? ['ورد', 'عطور', 'بقلاوة', 'شوكولا', 'ساعات', 'ملابس', 'دمشق', 'حلب']
-                : ['Flowers', 'Perfumes', 'Baklava', 'Chocolate', 'Watches', 'Fashion', 'Damascus', 'Aleppo']
+                ? ['ورد', 'عطور', 'بقلاوة', 'شوكولا', 'ساعات', 'ملابس']
+                : ['Flowers', 'Perfumes', 'Baklava', 'Chocolate', 'Watches', 'Fashion']
               ).map((chip) => (
                 <button
                   key={chip}
@@ -521,62 +526,24 @@ export function StorefrontView({
               <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 sm:p-5 space-y-4 shadow-md">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6ECE8]">
                   <div className="text-xs sm:text-sm font-bold text-[#16241E]">
-                    {lang === 'ar'
+                    {!hasSelectedDestination
+                      ? lang === 'ar' ? 'اختر المحافظة أو المدينة أولاً لتظهر المتاجر القريبة منها.' : 'Choose a governorate or city first to see nearby stores.'
+                      : lang === 'ar'
                       ? `نتائج البحث عن "${searchTerm.trim()}" (${universalSearchResults.matchingProducts.length} هدية)`
                       : `Search results for "${searchTerm.trim()}" (${universalSearchResults.matchingProducts.length} gifts)`}
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setSearchGovFilter('all')}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                        searchGovFilter === 'all'
-                          ? 'bg-[#0D5D43] text-white'
-                          : 'bg-[#F3F6F4] text-[#42544C]'
-                      }`}
-                    >
-                      {lang === 'ar' ? 'كل المحافظات' : 'All Syria'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSearchGovFilter(selectedGovernorate.id)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                        searchGovFilter === selectedGovernorate.id
-                          ? 'bg-[#0D5D43] text-white'
-                          : 'bg-[#F3F6F4] text-[#42544C]'
-                      }`}
-                    >
-                      {selectedGovernorate.name[lang]}
-                    </button>
-                  </div>
+                  {hasSelectedDestination && <div className="text-[11px] font-bold text-[#0D5D43] bg-[#EAF4EE] rounded-full px-3 py-1">
+                    {lang === 'ar'
+                      ? `نطاق البحث والتوصيل: ${selectedGovernorate.name.ar}${selectedCityObj ? ` · ${selectedCityObj.ar}` : ' · كل مدن المحافظة'}`
+                      : `Search & delivery area: ${selectedGovernorate.name.en}${selectedCityObj ? ` · ${selectedCityObj.en}` : ' · All cities in the governorate'}`}
+                  </div>}
                 </div>
-
-                {/* Matching Governorates Shortcuts */}
-                {universalSearchResults.matchingGovs.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-[#5A6B63]">
-                      {lang === 'ar' ? 'المحافظات المطابقة:' : 'Matching governorates:'}
-                    </span>
-                    {universalSearchResults.matchingGovs.map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => {
-                          handleEnterGovernorate(g.id);
-                          onCloseSearch();
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EAF4EE] text-[#0D5D43] text-xs font-bold hover:bg-[#D5E6DD] cursor-pointer"
-                      >
-                        <MapPin className="w-3 h-3" aria-hidden="true" />
-                        <span>{g.name[lang]}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
 
                 {universalSearchResults.matchingProducts.length === 0 ? (
                   <div className="py-8 text-center text-xs sm:text-sm text-[#5A6B63]">
-                    {lang === 'ar'
+                    {!hasSelectedDestination
+                      ? lang === 'ar' ? 'ابدأ باختيار المحافظة، ثم اختر المدينة أو نطاق المحافظة.' : 'Start by choosing a governorate, then select a city or the full governorate.'
+                      : lang === 'ar'
                       ? 'لم يتم العثور على نتائج مطابقة. جرّب كلمة أخرى مثل: ورد، عطور، حلويات، ساعات، ملابس.'
                       : 'No matching gifts found. Try another keyword like flowers, perfumes, sweets, watches.'}
                   </div>
@@ -665,12 +632,7 @@ export function StorefrontView({
                               )}
                               <button
                                 type="button"
-                                onClick={() => {
-                                  if (product.governorateId !== selectedGovernorate.id) {
-                                    onSelectGovernorate(product.governorateId);
-                                  }
-                                  onAddToBag(product, chosenSize);
-                                }}
+                                onClick={() => onAddToBag(product, chosenSize)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-[#0D5D43] text-white rounded-lg hover:bg-[#094733] cursor-pointer"
                               >
                                 <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
@@ -841,8 +803,8 @@ export function StorefrontView({
             </div>
           </section>
 
-          {/* Gift Divisions Section ("لكل محبّة، هدية" / "A gift for every kind of love") */}
-          <section className="space-y-4">
+          {/* Gift divisions appear only after a delivery destination has been selected. */}
+          {hasSelectedDestination && <section className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#16241E]">
                 {t.steps.giftsHeading}
@@ -881,7 +843,7 @@ export function StorefrontView({
                 </button>
               ))}
             </div>
-          </section>
+          </section>}
 
           {/* Signature Message Line matching Screenshot */}
           <div className="pt-2 flex items-center justify-center gap-2 text-xs sm:text-sm text-[#42544C] font-medium">

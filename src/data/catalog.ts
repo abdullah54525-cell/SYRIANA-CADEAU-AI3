@@ -6,19 +6,19 @@ export const HERO_IMAGE = `${LOCAL_ASSET}syriana_hero_giftboxes.jpg`;
 export const ATELIER_WRAPPING_IMAGE = `${LOCAL_ASSET}artisan_gift_wrapping.jpg`;
 
 const IMG_DAMASCUS = `${LOCAL_ASSET}damascus_sword_umayyad_square.jpg`;
-const IMG_RIF_DIMASHQ = `${LOCAL_ASSET}gov_rif_dimashq_1796949434678.jpg`;
-const IMG_ALEPPO = `${LOCAL_ASSET}aleppo_citadel_landmark_1797200581447.jpg`;
-const IMG_HOMS = `${LOCAL_ASSET}homs_clock_square_1797200578874.jpg`;
-const IMG_HAMA = `${LOCAL_ASSET}hama_norias_river_1797200580403.jpg`;
-const IMG_LATAKIA = `${LOCAL_ASSET}latakia_sea_coast_1797200580348.jpg`;
-const IMG_TARTUS = `${LOCAL_ASSET}gov_tartus_1796949454764.jpg`;
-const IMG_IDLIB = `${LOCAL_ASSET}gov_idlib_1796949476728.jpg`;
-const IMG_DARAA = `${LOCAL_ASSET}daraa_bosra_theater_1797200580481.jpg`;
-const IMG_SUWAYDA = `${LOCAL_ASSET}gov_suwayda_1796949496510.jpg`;
-const IMG_QUNEITRA = `${LOCAL_ASSET}gov_quneitra_1796949515951.jpg`;
-const IMG_DEIR_EZZOR = `${LOCAL_ASSET}gov_deir_ezzor_1796949538921.jpg`;
-const IMG_RAQQA = `${LOCAL_ASSET}gov_raqqa_1796949559935.jpg`;
-const IMG_HASAKAH = `${LOCAL_ASSET}gov_hasakah_1796949580105.jpg`;
+const IMG_RIF_DIMASHQ = `${LOCAL_ASSET}rif_dimashq_maaloula.jpg`;
+const IMG_ALEPPO = `${LOCAL_ASSET}aleppo_citadel_cc.jpg`;
+const IMG_HOMS = `${LOCAL_ASSET}homs_clock_tower.jpg`;
+const IMG_HAMA = `${LOCAL_ASSET}hama_norias_cc.jpg`;
+const IMG_LATAKIA = `${LOCAL_ASSET}latakia_saladin_castle.jpg`;
+const IMG_TARTUS = `${LOCAL_ASSET}tartus_arwad_port.jpg`;
+const IMG_IDLIB = `${LOCAL_ASSET}idlib_serjilla.jpg`;
+const IMG_DARAA = `${LOCAL_ASSET}daraa_bosra_roman_theatre.jpg`;
+const IMG_SUWAYDA = `${LOCAL_ASSET}suwayda_shahba_temple.jpg`;
+const IMG_QUNEITRA = `${LOCAL_ASSET}quneitra_old_town.jpg`;
+const IMG_DEIR_EZZOR = `${LOCAL_ASSET}deir_ezzor_suspension_bridge_historic.jpg`;
+const IMG_RAQQA = `${LOCAL_ASSET}raqqa_qasr_al_banat.jpg`;
+const IMG_HASAKAH = `${LOCAL_ASSET}hasakah_tell_brak.jpg`;
 
 export const PROD_IMAGES = {
   fashion: `${LOCAL_ASSET}div_fashion_atelier_1796692278230.jpg`,
@@ -30,10 +30,12 @@ export const PROD_IMAGES = {
   home_appliances: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
   toys: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=800&q=80',
   cleaning: `${LOCAL_ASSET}cleaning_bucket_mop.jpg`,
-  perfumes: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80',
+  perfumes: `${LOCAL_ASSET}category_perfumes_cosmetics.jpg`,
   oud: `${LOCAL_ASSET}gift_perfume_oud.jpg`,
   roses: `${LOCAL_ASSET}cat_floral_damascene_1796689509799.jpg`,
   bouquet: `${LOCAL_ASSET}gift_floral_hamper.jpg`,
+  flowersCakes: `${LOCAL_ASSET}category_cake_pops_flowers.jpg`,
+  documentClearance: `${LOCAL_ASSET}category_document_clearance.jpg`,
   sweetsCoffret: `${LOCAL_ASSET}artisan_sweet_hamper.jpg`,
   pearl: `${LOCAL_ASSET}div_gifts_luxury_1796692278005.jpg`,
 };
@@ -232,7 +234,7 @@ export const CATEGORY_CARDS: Array<{
     id: 'flowers_cakes_sweets',
     label: { ar: 'الزهور والكيك والحلويات', en: 'Flowers, Cakes & Sweets' },
     subLabel: { ar: 'باقة زهور منسقة مع قالب كيك وحلويات', en: 'Bouquet & Occasion Gâteaux' },
-    image: PROD_IMAGES.roses,
+    image: PROD_IMAGES.flowersCakes,
   },
   {
     id: 'perfumes',
@@ -286,7 +288,7 @@ export const CATEGORY_CARDS: Array<{
     id: 'document_clearance',
     label: { ar: 'تخليص المعاملات', en: 'Document Clearance' },
     subLabel: { ar: 'أوراق ومعاملات رسمية ومعاملات حكومية', en: 'Official Paperwork & Clearances' },
-    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.documentClearance,
   },
   {
     id: 'cleaning_companies',
