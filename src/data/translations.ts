@@ -68,7 +68,7 @@ export const UI_COPY = {
       buyNow: 'أضف للهدية',
     },
     footer: {
-      company: 'سريانا كدو — بإدارة شركة سريانا للتجارة، الدوحة، قطر.',
+      company: 'سريانا كدو - من شركة سريانا للتجارة القطرية.',
       ownerNote: 'إدارة المالك الوحيد: Nabdullah54525@gmaail.com',
       copyright: '© ٢٠٢٦ سريانا للتجارة — قطر. جميع الحقوق محفوظة.',
     },
@@ -112,7 +112,7 @@ export const UI_COPY = {
       buyNow: 'Add Gift',
     },
     footer: {
-      company: 'SYRIANA CADEAU — Operated by Syriana Trading, Doha, Qatar.',
+      company: 'SYRIANA CADEAU - By Syriana Qatari Trading Company.',
       ownerNote: 'Sole Owner Governance: Nabdullah54525@gmaail.com',
       copyright: '© 2026 Syriana Trading — Qatar. All Rights Reserved.',
     },

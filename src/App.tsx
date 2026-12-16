@@ -523,7 +523,11 @@ export default function App() {
           </div>
 
           {portalMode === 'customer' ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col items-end gap-2 text-end">
+              <p className="font-semibold text-[#0D5D43]">
+                {lang === 'ar' ? 'سريانا كدو - من شركة سريانا للتجارة القطرية' : 'SYRIANA CADEAU - By Syriana Qatari Trading Company'}
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => handleOpenPartnerPortal('merchant')}
@@ -536,6 +540,7 @@ export default function App() {
                     : 'Merchants, Staff & Owner Control Console'}
                 </span>
               </button>
+              </div>
             </div>
           ) : (
             <button

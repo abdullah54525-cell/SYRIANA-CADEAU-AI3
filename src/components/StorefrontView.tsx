@@ -832,7 +832,7 @@ export function StorefrontView({
                     key={gov.id}
                     type="button"
                     onClick={() => handleEnterGovernorate(gov.id)}
-                    className={`group bg-white rounded-2xl overflow-hidden border text-start transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shadow-[0_4px_14px_rgba(13,93,67,0.05)] ${
+                    className={`group bg-white rounded-3xl border p-2 text-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shadow-[0_4px_14px_rgba(13,93,67,0.08)] ${
                       showAll14Grid ? 'w-full' : 'shrink-0 w-[162px] sm:w-[196px] snap-start'
                     } ${
                       isSelected
@@ -840,7 +840,7 @@ export function StorefrontView({
                         : 'border-[#E2EAE5] hover:border-[#0D5D43]/60'
                     }`}
                   >
-                    <div className="aspect-[16/10] bg-[#E3EDE7] overflow-hidden">
+                    <div className="aspect-square rounded-full bg-[#E3EDE7] overflow-hidden border-4 border-[#EAF3ED]">
                       <img
                         src={gov.landmarkImage}
                         alt={gov.name[lang]}
@@ -848,8 +848,8 @@ export function StorefrontView({
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </div>
-                    <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 bg-white">
-                      <span className="text-sm sm:text-base font-bold text-[#16241E] group-hover:text-[#0D5D43] truncate">
+                    <div className="px-1.5 py-2 flex items-center justify-center gap-1.5 bg-white min-h-[48px]">
+                      <span className="text-sm sm:text-base font-bold text-[#16241E] group-hover:text-[#0D5D43] leading-tight line-clamp-2">
                         {gov.name[lang]}
                       </span>
                       <CardChevron
@@ -898,7 +898,7 @@ export function StorefrontView({
             </div>
 
             {/* Clean Minimalist Square Gift & Division Tiles */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-4 sm:gap-5">
               {HOMEPAGE_DIVISION_TILES.map((tile) => (
                 <button
                   key={tile.id}
@@ -906,7 +906,7 @@ export function StorefrontView({
                   onClick={() => handleQuickOpenDivision(tile.category)}
                   className="group text-center space-y-2 cursor-pointer"
                 >
-                  <div className="aspect-square rounded-2xl overflow-hidden bg-[#E3EDE7] border border-[#DCE6DF] group-hover:border-[#0D5D43] transition-all duration-200 group-hover:-translate-y-0.5 shadow-[0_3px_12px_rgba(13,93,67,0.04)]">
+                  <div className="mx-auto aspect-square w-full max-w-[150px] rounded-full overflow-hidden bg-[#E3EDE7] border-4 border-[#EAF3ED] group-hover:border-[#0D5D43] transition-all duration-200 group-hover:-translate-y-0.5 shadow-[0_5px_16px_rgba(13,93,67,0.10)]">
                     <img
                       src={tile.image}
                       alt={tile.label[lang]}
@@ -914,7 +914,7 @@ export function StorefrontView({
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
-                  <div className="text-xs sm:text-sm font-semibold text-[#16241E] group-hover:text-[#0D5D43] leading-snug">
+                  <div className="mx-auto mt-2 min-h-[42px] max-w-[170px] rounded-2xl bg-white/90 px-2 py-2 text-xs sm:text-sm font-semibold text-[#16241E] group-hover:text-[#0D5D43] leading-snug flex items-center justify-center shadow-sm">
                     {tile.label[lang]}
                   </div>
                 </button>
@@ -1169,11 +1169,11 @@ export function StorefrontView({
           </div>
 
           {/* All 9 Gift Divisions */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             <button
               type="button"
               onClick={() => handleChooseCategory('all')}
-              className={`rounded-2xl p-3 flex flex-col justify-between text-start border transition-all cursor-pointer min-h-[100px] ${
+              className={`rounded-3xl p-3 flex flex-col items-center justify-center text-center border transition-all cursor-pointer min-h-[170px] ${
                 selectedCategory === 'all'
                   ? 'bg-[#0D5D43] text-white border-[#0D5D43] shadow-md'
                   : 'bg-white text-[#16241E] border-[#DCE5DF] hover:border-[#0D5D43]'
@@ -1203,28 +1203,23 @@ export function StorefrontView({
                   key={cat.id}
                   type="button"
                   onClick={() => handleChooseCategory(cat.id)}
-                  className={`group relative rounded-2xl overflow-hidden text-start min-h-[100px] flex flex-col justify-end border transition-all cursor-pointer ${
+                className={`group rounded-3xl bg-white p-2.5 text-center min-h-[170px] flex flex-col justify-between border transition-all cursor-pointer ${
                     active
                       ? 'ring-2 ring-[#0D5D43] border-[#0D5D43] shadow-md'
                       : 'border-[#DCE5DF] hover:border-[#0D5D43]'
                   }`}
                 >
-                  <img
-                    src={platformCatalog?.categoryImages[cat.id] || cat.image}
-                    alt={cat.label[lang]}
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div
-                    className={`absolute inset-0 ${
-                      active
-                        ? 'bg-gradient-to-t from-[#083E2C]/95 via-[#0D5D43]/70 to-transparent'
-                        : 'bg-gradient-to-t from-[#083E2C]/90 via-[#0D5D43]/40 to-transparent'
-                    }`}
-                  />
-                  <div className="relative p-2.5 text-white">
-                    <div className="text-xs font-bold leading-tight">{cat.label[lang]}</div>
-                    <div className="text-[10px] text-[#D6EDE2] line-clamp-1 mt-0.5">
+                  <div className={`mx-auto w-full aspect-square rounded-full overflow-hidden border-4 ${active ? 'border-[#0D5D43]' : 'border-[#EAF3ED]'} bg-[#E3EDE7]`}>
+                    <img
+                      src={platformCatalog?.categoryImages[cat.id] || cat.image}
+                      alt={cat.label[lang]}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="px-1 pb-1">
+                    <div className={`text-xs font-bold leading-tight line-clamp-2 ${active ? 'text-[#0D5D43]' : 'text-[#16241E]'}`}>{cat.label[lang]}</div>
+                    <div className="text-[10px] text-[#5A6B63] line-clamp-1 mt-0.5">
                       {cat.subLabel[lang]}
                     </div>
                   </div>
