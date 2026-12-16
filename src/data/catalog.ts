@@ -20,11 +20,23 @@ const IMG_DEIR_EZZOR = `${LOCAL_ASSET}deir_ezzor_suspension_bridge_historic.jpg`
 const IMG_RAQQA = `${LOCAL_ASSET}raqqa_qasr_al_banat.jpg`;
 const IMG_HASAKAH = `${LOCAL_ASSET}hasakah_tell_brak.jpg`;
 
+// Dedicated local assets: never reuse governorate landmarks for service categories.
+const IMG_ELECTRONICS_DEVICES = `${LOCAL_ASSET}electronics_devices.svg`;
+const IMG_MOBILE_BUNDLES = `${LOCAL_ASSET}mobile_bundles.svg`;
+const IMG_AIRPORT_TAXI = `${LOCAL_ASSET}airport_taxi.svg`;
+const IMG_CAR_RENTAL = `${LOCAL_ASSET}car_rental.svg`;
+const IMG_MEDICAL_CENTER = `${LOCAL_ASSET}medical_center.svg`;
+
 export const PROD_IMAGES = {
   fashion: `${LOCAL_ASSET}div_fashion_atelier_1796692278230.jpg`,
   shoes: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
   accessories: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
   electronics: `${LOCAL_ASSET}div_electronics_hub_1796692279458.jpg`,
+  electronicsDevices: IMG_ELECTRONICS_DEVICES,
+  mobileBundles: IMG_MOBILE_BUNDLES,
+  airportTaxi: IMG_AIRPORT_TAXI,
+  carRental: IMG_CAR_RENTAL,
+  medicalCenter: IMG_MEDICAL_CENTER,
   restaurants: `${LOCAL_ASSET}div_dining_gourmet_1796692279409.jpg`,
   supermarket: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80',
   home_appliances: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
@@ -145,6 +157,10 @@ export const STORE_CATEGORY_LABELS: Record<string, LocalizedText> = {
   flowers_cakes_sweets: { ar: 'الزهور والكيك والحلويات', en: 'Flowers, Cakes & Sweets' },
   gift_stores: { ar: 'متاجر الهدايا', en: 'Gift Stores' },
   electronics_telecom: { ar: 'متاجر الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
+  mobile_bundles: { ar: 'باقات الجوال والشرائح', en: 'Mobile Bundles & SIM' },
+  airport_taxi: { ar: 'تاكسي المطار', en: 'Airport Taxi' },
+  car_rental: { ar: 'تأجير السيارات', en: 'Car Rental' },
+  medical_center: { ar: 'المركز الطبي', en: 'Medical Center' },
   kids_toys: { ar: 'متاجر ألعاب الأطفال', en: 'Kids\' Toys' },
   fashion_shoes_accessories: { ar: 'متاجر الفاشن والأحذية والحقائب والإكسسوارات', en: 'Fashion, Shoes, Bags & Accessories' },
   home_supplies: { ar: 'متاجر مستلزمات المنزل', en: 'Home Supplies' },
@@ -264,7 +280,31 @@ export const CATEGORY_CARDS: Array<{
     id: 'electronics_telecom',
     label: { ar: 'الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
     subLabel: { ar: 'موبايل ولابتوب وأجهزة ذكية', en: 'Mobile & Laptop Bundles' },
-    image: PROD_IMAGES.electronics,
+    image: PROD_IMAGES.electronicsDevices,
+  },
+  {
+    id: 'mobile_bundles',
+    label: { ar: 'باقات الجوال والشرائح', en: 'Mobile Bundles & SIM' },
+    subLabel: { ar: 'هواتف وشرائح وباقات اتصالات', en: 'Phones, SIM cards & telecom bundles' },
+    image: PROD_IMAGES.mobileBundles,
+  },
+  {
+    id: 'airport_taxi',
+    label: { ar: 'تاكسي المطار', en: 'Airport Taxi' },
+    subLabel: { ar: 'نقل مريح من وإلى المطار', en: 'Comfortable airport transfers' },
+    image: PROD_IMAGES.airportTaxi,
+  },
+  {
+    id: 'car_rental',
+    label: { ar: 'تأجير السيارات', en: 'Car Rental' },
+    subLabel: { ar: 'سيارات للإيجار حسب المدة', en: 'Cars for flexible rental periods' },
+    image: PROD_IMAGES.carRental,
+  },
+  {
+    id: 'medical_center',
+    label: { ar: 'المركز الطبي', en: 'Medical Center' },
+    subLabel: { ar: 'خدمات ومواعيد طبية موثوقة', en: 'Trusted medical services and appointments' },
+    image: PROD_IMAGES.medicalCenter,
   },
   {
     id: 'kids_toys',

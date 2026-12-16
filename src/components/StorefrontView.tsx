@@ -12,6 +12,7 @@ import {
   Search,
   ShoppingBag,
   Store as StoreIcon,
+  Tag,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -99,7 +100,31 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-electronics',
     category: 'electronics_telecom',
     label: { ar: 'الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
-    image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.electronicsDevices,
+  },
+  {
+    id: 'tile-mobile-bundles',
+    category: 'mobile_bundles',
+    label: { ar: 'باقات الجوال والشرائح', en: 'Mobile Bundles & SIM' },
+    image: PROD_IMAGES.mobileBundles,
+  },
+  {
+    id: 'tile-airport-taxi',
+    category: 'airport_taxi',
+    label: { ar: 'تاكسي المطار', en: 'Airport Taxi' },
+    image: PROD_IMAGES.airportTaxi,
+  },
+  {
+    id: 'tile-car-rental',
+    category: 'car_rental',
+    label: { ar: 'تأجير السيارات', en: 'Car Rental' },
+    image: PROD_IMAGES.carRental,
+  },
+  {
+    id: 'tile-medical-center',
+    category: 'medical_center',
+    label: { ar: 'المركز الطبي', en: 'Medical Center' },
+    image: PROD_IMAGES.medicalCenter,
   },
   {
     id: 'tile-kids',
@@ -131,6 +156,16 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     label: { ar: 'شركات النظافة', en: 'Cleaning Companies' },
     image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&q=80',
   },
+];
+
+const HOMEPAGE_OFFERS = [
+  { id: 'offer-1', title: { ar: 'باقة الورد الدمشقي', en: 'Damask Rose Gift Box' }, store: { ar: 'دار الورد الشامي', en: 'Damask Rose House' }, before: 68, after: 49, image: PROD_IMAGES.roses },
+  { id: 'offer-2', title: { ar: 'طقم العطر والعود', en: 'Perfume & Oud Set' }, store: { ar: 'دار عطور الشام', en: 'Levant Perfumes' }, before: 115, after: 79, image: PROD_IMAGES.perfumes },
+  { id: 'offer-3', title: { ar: 'صندوق حلويات حلبية', en: 'Aleppo Sweets Box' }, store: { ar: 'حلويات حلب الأصيلة', en: 'Authentic Aleppo Sweets' }, before: 54, after: 39, image: PROD_IMAGES.sweetsCoffret },
+  { id: 'offer-4', title: { ar: 'باقة الياسمين والورد', en: 'Jasmine & Rose Bouquet' }, store: { ar: 'زهور الياسمين', en: 'Jasmine Floristry' }, before: 49, after: 35, image: PROD_IMAGES.bouquet },
+  { id: 'offer-5', title: { ar: 'ساعة وإكسسوارات فاخرة', en: 'Luxury Watch Set' }, store: { ar: 'غاليري الساعات', en: 'Timepiece Gallery' }, before: 135, after: 99, image: PROD_IMAGES.accessories },
+  { id: 'offer-6', title: { ar: 'صندوق الصدف الدمشقي', en: 'Damascene Inlay Chest' }, store: { ar: 'تحف دمشقية', en: 'Damascene Antiques' }, before: 145, after: 109, image: PROD_IMAGES.pearl },
+  { id: 'offer-7', title: { ar: 'أجهزة ذكية وباقات جوال', en: 'Smart Devices & Mobile Bundles' }, store: { ar: 'عالم التقنية', en: 'Tech World' }, before: 690, after: 549, image: PROD_IMAGES.mobileBundles },
 ];
 
 export function StorefrontView({
@@ -392,7 +427,7 @@ export function StorefrontView({
   const CardChevron = lang === 'ar' ? ChevronLeft : ChevronRight;
 
   return (
-    <div className="bg-[#F3F6F4] pb-24">
+    <div className="bg-gradient-to-b from-[#edf8f1] via-[#f7fbf8] to-[#e2f0e7] pb-24">
       {/* Sub-Row: Location Dropdown + [ العربية | EN ] Segmented Toggle (exact match to design) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-2 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -804,7 +839,7 @@ export function StorefrontView({
           </section>
 
           {/* Gift divisions appear only after a delivery destination has been selected. */}
-          {hasSelectedDestination && <section className="space-y-4">
+          <section className="rounded-[28px] bg-gradient-to-br from-[#eaf7f0] via-[#f7fbf8] to-[#d8eee2] border border-[#cfe5d7] p-4 sm:p-6 space-y-4 shadow-[0_12px_32px_rgba(13,93,67,0.08)]">
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#16241E]">
                 {t.steps.giftsHeading}
@@ -821,7 +856,7 @@ export function StorefrontView({
             </div>
 
             {/* Clean Minimalist Square Gift & Division Tiles */}
-            <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-10 gap-3 sm:gap-4">
+            <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-12 gap-3 sm:gap-4">
               {HOMEPAGE_DIVISION_TILES.map((tile) => (
                 <button
                   key={tile.id}
@@ -843,7 +878,48 @@ export function StorefrontView({
                 </button>
               ))}
             </div>
-          </section>}
+          </section>
+
+          {/* Offers are intentionally local and visible on the homepage: seven distinct cards. */}
+          <section className="rounded-[28px] bg-gradient-to-br from-[#0d5d43] via-[#177a59] to-[#0a4733] p-4 sm:p-6 space-y-5 shadow-[0_16px_40px_rgba(13,93,67,0.2)]">
+            <div className="flex items-center justify-between gap-3 text-white">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-[#e4b64b] text-[#16352a] flex items-center justify-center shadow-sm">
+                  <Tag className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold">{lang === 'ar' ? 'عروض حصرية' : 'Exclusive Offers'}</h2>
+                  <p className="text-xs text-[#d6ede2]">{lang === 'ar' ? 'اختيارات مميزة من متاجر سريانا كدو' : 'Special picks from SYRIANA CADEAU stores'}</p>
+                </div>
+              </div>
+              <span className="hidden sm:inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-[#f9e7a2]">{lang === 'ar' ? '7 عروض' : '7 offers'}</span>
+            </div>
+
+            <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1">
+              {HOMEPAGE_OFFERS.map((offer) => {
+                const discount = Math.round(((offer.before - offer.after) / offer.before) * 100);
+                return (
+                  <article key={offer.id} className="relative min-w-[218px] sm:min-w-[240px] snap-start overflow-hidden rounded-2xl bg-white border border-white/30 shadow-lg">
+                    <div className="relative aspect-[4/3] bg-[#e3ede7]">
+                      <img src={offer.image} alt={offer.title[lang]} className="w-full h-full object-cover" />
+                      <span className="absolute top-2 start-2 rounded-full bg-[#d54b55] px-2.5 py-1 text-[11px] font-bold text-white">-{discount}%</span>
+                    </div>
+                    <div className="p-3 space-y-2">
+                      <h3 className="text-sm font-bold text-[#16241e] line-clamp-2">{offer.title[lang]}</h3>
+                      <p className="text-[11px] text-[#5a6b63] truncate">{offer.store[lang]}</p>
+                      <div className="flex items-end justify-between gap-2">
+                        <div className="flex items-baseline gap-1.5">
+                          <strong className="text-lg text-[#0d5d43] tabular-nums">{formatMoney(offer.after, currency, lang)}</strong>
+                          <del className="text-xs text-[#87958e] tabular-nums">{formatMoney(offer.before, currency, lang)}</del>
+                        </div>
+                        <span className="text-[10px] font-bold text-[#0d5d43] bg-[#eaf4ee] rounded-full px-2 py-1">{lang === 'ar' ? 'عرض' : 'Offer'}</span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
 
           {/* Signature Message Line matching Screenshot */}
           <div className="pt-2 flex items-center justify-center gap-2 text-xs sm:text-sm text-[#42544C] font-medium">
