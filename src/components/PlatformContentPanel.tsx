@@ -28,7 +28,7 @@ function compressImageFile(file: File): Promise<string> {
       const image = new Image();
       image.onerror = () => reject(new Error('ملف الصورة غير صالح'));
       image.onload = () => {
-        const maxSide = 1400;
+        const maxSide = 820;
         const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(image.width * ratio));
@@ -39,7 +39,7 @@ function compressImageFile(file: File): Promise<string> {
           return;
         }
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        resolve(canvas.toDataURL('image/jpeg', 0.6));
       };
       image.src = String(reader.result);
     };
@@ -75,6 +75,16 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
   const save = async () => {
     setBusy(true);
     setMessage('');
+    const approxBytes = new Blob([JSON.stringify(draft)]).size;
+    if (approxBytes > 850000) {
+      setBusy(false);
+      setMessage(
+        ar
+          ? 'حجم الصور كبير على قاعدة البيانات. استخدم صوراً أصغر أو عدداً أقل، ثم احفظ.'
+          : 'The images are too large for the database. Use smaller or fewer images, then save.'
+      );
+      return;
+    }
     try {
       await onSave(draft);
       setMessage(ar ? 'تم حفظ البنرات والمتاجر المميزة والعروض.' : 'Banners, featured stores and offers saved.');
