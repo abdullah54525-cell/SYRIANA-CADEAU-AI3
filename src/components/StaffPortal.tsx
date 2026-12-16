@@ -16,7 +16,6 @@ import {
   loginUserWithEmail,
   loginWithGoogle,
   logoutUser,
-  quickLoginFallback,
   registerMerchantStore,
   removeStoreByStaffOrOwner,
   resolveIssueTicket,
@@ -39,6 +38,7 @@ import {
 } from '../types';
 import { ChatBoardHighManagement } from './ChatBoardHighManagement';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
+import { CustomerChatMonitor } from './CustomerChatMonitor';
 
 
 interface StaffPortalProps {
@@ -184,20 +184,7 @@ export function StaffPortal({
           </form>
 
           <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => {
-                quickLoginFallback('staff');
-              }}
-              className="w-full py-2.5 text-xs font-bold bg-[#E4EFE9] text-[#0D5D43] border border-[#0D5D43]/30 rounded-xl hover:bg-[#D5E6DD] transition-colors cursor-pointer flex items-center justify-center gap-2"
-            >
-              <ShieldCheck className="w-4 h-4 text-[#0D5D43]" />
-              <span>
-                {lang === 'ar'
-                  ? 'الدخول المباشر لمشرف العمليات (تجريبي)'
-                  : 'Direct Staff Operations Access (Demo)'}
-              </span>
-            </button>
+
 
             <button
               type="button"

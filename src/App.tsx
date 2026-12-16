@@ -5,7 +5,6 @@ import { CartDrawer } from './components/CartDrawer';
 import { CustomerPortal } from './components/CustomerPortal';
 import { BrandEmblem } from './components/BrandLogo';
 import { CustomerMerchantChatModal } from './components/CustomerMerchantChatModal';
-import { LeftFloatingChatPanel } from './components/LeftFloatingChatPanel';
 import { CustomerTab, Header, PartnerTab } from './components/Header';
 import { MerchantPortal } from './components/MerchantPortal';
 import { OwnerAdminPortal } from './components/OwnerAdminPortal';
@@ -17,7 +16,6 @@ import { auth } from './firebase';
 import {
   fetchStaffPermission,
   fetchUserProfile,
-  getLocalFallbackSession,
   subscribeAllActiveProducts,
   savePlatformCatalog,
   subscribePlatformCatalog,
@@ -92,10 +90,9 @@ export default function App() {
     nonce: number;
   } | null>(null);
 
-  const initialFallback = getLocalFallbackSession();
-  const [firebaseUser, setFirebaseUser] = useState<AppUser | null>(() => initialFallback?.user || null);
-  const [profile, setProfile] = useState<UserProfile | null>(() => initialFallback?.profile || null);
-  const [staffPerm, setStaffPerm] = useState<StaffPermission | null>(() => initialFallback?.staffPerm || null);
+  const [firebaseUser, setFirebaseUser] = useState<AppUser | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [staffPerm, setStaffPerm] = useState<StaffPermission | null>(null);
 
   const [liveAllProducts, setLiveAllProducts] = useState<StoreProduct[]>([]);
   const [platformCatalog, setPlatformCatalog] = useState<PlatformCatalogConfig>({
@@ -179,37 +176,15 @@ export default function App() {
           setStaffPerm(null);
         }
       } else {
-        const fallback = getLocalFallbackSession();
-        if (fallback) {
-          setFirebaseUser(fallback.user);
-          setProfile(fallback.profile);
-          setStaffPerm(fallback.staffPerm);
-        } else {
-          setFirebaseUser(null);
-          setProfile(null);
-          setStaffPerm(null);
-        }
-      }
-    });
-
-    const handleLocalChange = () => {
-      const fallback = getLocalFallbackSession();
-      if (fallback) {
-        setFirebaseUser(fallback.user);
-        setProfile(fallback.profile);
-        setStaffPerm(fallback.staffPerm);
-      } else if (!auth.currentUser) {
         setFirebaseUser(null);
         setProfile(null);
         setStaffPerm(null);
       }
-    };
+    });
 
-    window.addEventListener('sc_auth_change', handleLocalChange);
 
     return () => {
       unsub();
-      window.removeEventListener('sc_auth_change', handleLocalChange);
     };
   }, []);
 
@@ -612,9 +587,14 @@ export default function App() {
           setActiveCustomerTab('account');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onOpenStoreChat={(storeId, storeName) =>
-          setActiveChatModal({ isOpen: true, storeId, storeName })
-        }
+        onOpenStoreChat={(storeId, storeName) => {
+          if (!firebaseUser) {
+            setPortalMode('customer');
+            setActiveCustomerTab('account');
+            return;
+          }
+          setActiveChatModal({ isOpen: true, storeId, storeName });
+        }}
       />
 
       {/* Keep each bag within the selected delivery province/city. */}
@@ -698,13 +678,6 @@ export default function App() {
       )}
 
       {/* Left Floating Chat Center */}
-      <LeftFloatingChatPanel
-        currentUser={firebaseUser}
-        profile={profile}
-        currentRole={portalMode === 'partners' ? activePartnerTab : 'customer'}
-        lang={lang}
-        onAddQuoteToCart={handleAddCustomQuoteToCart}
-      />
     </div>
   );
 }

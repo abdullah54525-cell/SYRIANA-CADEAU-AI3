@@ -1,8 +1,7 @@
-import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore';
-import { ChatMessage, ChatPermissionSettings, ChatRestrictionMode, CustomQuote, StoreProduct } from '../types';
+import { collection, collectionGroup, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
+import { ChatMessage, ChatPermissionSettings, ChatRestrictionMode, CustomQuote, StoreCategory, StoreProduct } from '../types';
 import { auth, db } from '../firebase';
 
-const CHAT_STORAGE_KEY = 'sc_chat_messages_v2';
 const CHAT_SETTINGS_KEY = 'sc_chat_settings_v2';
 const CHAT_MUTE_KEY = 'sc_chat_audio_muted';
 
@@ -15,90 +14,6 @@ const DEFAULT_SETTINGS: ChatPermissionSettings = {
   lastUpdatedBy: 'abdullah54525@gmail.com',
   lastUpdatedAt: Date.now(),
 };
-
-// Initial realistic messages
-const INITIAL_MESSAGES: ChatMessage[] = [];
-/* Previous demo messages intentionally removed. Real conversations come from Firebase. */
-/* const INITIAL_MESSAGES: ChatMessage[] = [
-  // High Management Channel: Operations & Announcements
-  {
-    id: 'hm-1',
-    channelId: 'high_mgmt_announcements',
-    senderId: 'owner-abdullah-superadmin',
-    senderName: 'عبدالله (المالك)',
-    senderRole: 'owner',
-    text: 'توجيه إداري عام: تم تفعيل نظام الدردشة المزدوج (الإدارة العليا وإدارة المتاجر). يرجى من جميع الآدمن والموظفين متابعة تنبيهات التوصيل بدقة وفق صلاحيات المالك.',
-    timestamp: Date.now() - 3600000 * 5,
-    isAnnouncement: true,
-    priority: 'alert',
-  },
-  {
-    id: 'hm-2',
-    channelId: 'high_mgmt_announcements',
-    senderId: 'admin-01',
-    senderName: 'أحمد - الآدمن التنفيذي',
-    senderRole: 'admin',
-    text: 'تم استلام التوجيه، وقمنا بجدولة مراجعة طلبات الانضمام للمتاجر الجديدة في حلب ودمشق.',
-    timestamp: Date.now() - 3600000 * 4,
-  },
-  {
-    id: 'hm-3',
-    channelId: 'high_mgmt_alerts',
-    senderId: 'staff-01',
-    senderName: 'سامر (مراقب التوصيل)',
-    senderRole: 'staff',
-    text: 'تنبيه توصيل: الطلب SC-100222-B لدى متجر حلويات حلب تأخر 55 دقيقة بسبب ازدحام خان الوزير، تم التواصل مع المتجر للتأكيد.',
-    timestamp: Date.now() - 3600000 * 2,
-    priority: 'urgent',
-  },
-  {
-    id: 'hm-4',
-    channelId: 'high_mgmt_ops',
-    senderId: 'owner-abdullah-superadmin',
-    senderName: 'عبدالله (المالك)',
-    senderRole: 'owner',
-    text: 'تم تعيين أداة حصر الدردشة في اللوحة للتحكم في النشر الفوري للآدمن فقط عند الطوارئ.',
-    timestamp: Date.now() - 3600000 * 1,
-  },
-
-  // Store Management Channel: Store Damascus Roses
-  {
-    id: 'sm-1',
-    channelId: 'store_store-damascus-roses',
-    senderId: 'merchant-damascus-01',
-    senderName: 'متجر الورد الدمشقي',
-    senderRole: 'merchant',
-    text: 'السلام عليكم إدارة سريانا، تم تجهيز وتغليف الطلب رقم SC-100231 وهو جاهز لخروج السائق الآن.',
-    timestamp: Date.now() - 3600000 * 3,
-  },
-  {
-    id: 'sm-2',
-    channelId: 'store_store-damascus-roses',
-    senderId: 'admin-01',
-    senderName: 'الإدارة (آدمن أحمد)',
-    senderRole: 'admin',
-    text: 'وعليكم السلام، ممتاز. يرجى رفع إثبات التسليم فور استلام العميل لتحديث حالة الطلب وإضافته لمستحقات الصرف.',
-    timestamp: Date.now() - 3600000 * 2.5,
-  },
-  {
-    id: 'sm-3',
-    channelId: 'store_store-aleppo-sweets',
-    senderId: 'merchant-aleppo-01',
-    senderName: 'متجر حلويات حلب الفاخرة',
-    senderRole: 'merchant',
-    text: 'مرحباً بالإدارة، نود الاستفسار عن موعد اعتماد حوالة شام كاش الدورية للأسبوع الحالي.',
-    timestamp: Date.now() - 3600000 * 1.5,
-  },
-  {
-    id: 'sm-4',
-    channelId: 'store_store-aleppo-sweets',
-    senderId: 'owner-abdullah-superadmin',
-    senderName: 'الإدارة العليا (المالك)',
-    senderRole: 'owner',
-    text: 'أهلاً بكم، تم إدراج أمر الصرف PO-2042 في طابور الاعتماد وسيتم الصرف بعد التدقيق المالي اليوم إن شاء الله.',
-    timestamp: Date.now() - 3600000 * 0.8,
-  },
-]; */
 
 // Audio Chime synthesis using Web Audio API
 export function playChatChimeSound(): void {
@@ -194,127 +109,186 @@ export function subscribeChatPermissionSettings(callback: (settings: ChatPermiss
   }
 }
 
-export function getAllChatMessages(): ChatMessage[] {
-  try {
-    const raw = localStorage.getItem(CHAT_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(INITIAL_MESSAGES));
-      return INITIAL_MESSAGES;
-    }
-    return JSON.parse(raw);
-  } catch {
-    return INITIAL_MESSAGES;
-  }
+function maskPhoneNumbers(text: string): string {
+  return text.replace(/\+?\d(?:[\s().-]*\d){6,}/g, '[رقم محجوب]');
 }
 
-export function sendChatMessage(msg: Omit<ChatMessage, 'id' | 'timestamp'>): ChatMessage {
-  const all = getAllChatMessages();
+function getChannelParticipants(channelId: string, currentUid: string, senderRole: string) {
+  const prefix = 'chat_cust_';
+  if (!channelId.startsWith(prefix)) throw new Error('Invalid customer chat channel.');
+  const suffix = channelId.slice(prefix.length);
+  const separator = suffix.lastIndexOf('_');
+  if (separator < 1) throw new Error('Invalid customer chat channel.');
+  const storeId = suffix.slice(0, separator);
+  const customerUid = suffix.slice(separator + 1);
+  if (!storeId || !customerUid) throw new Error('Invalid customer chat participants.');
+  if (senderRole === 'customer' && customerUid !== currentUid) throw new Error('You can only send as yourself.');
+  return { storeId, customerUid };
+}
+
+export async function sendChatMessage(
+  msg: Omit<ChatMessage, 'id' | 'timestamp'>
+): Promise<ChatMessage> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('سجّل الدخول أولاً لاستخدام الدردشة.');
+  const text = maskPhoneNumbers(msg.text).slice(0, 4000);
   const newMsg: ChatMessage = {
     ...msg,
+    text,
     id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     timestamp: Date.now(),
   };
 
-  const updated = [...all, newMsg];
-  try {
-    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(updated));
-  } catch {
-    // Quota fallback
+  if (msg.channelId.startsWith('chat_cust_')) {
+    const participants = getChannelParticipants(msg.channelId, currentUser.uid, msg.senderRole);
+    const storeId = msg.storeId || participants.storeId;
+    const customerUid = msg.customerUid || participants.customerUid;
+    if (storeId !== participants.storeId || customerUid !== participants.customerUid) {
+      throw new Error('بيانات المحادثة غير متطابقة.');
+    }
+    const storeProducts = await getDocs(query(collection(db, 'products'), where('storeId', '==', storeId), limit(1)));
+    if (storeProducts.empty) throw new Error('لا يوجد منتج منشور لهذا المتجر، ولا يمكن إنشاء محادثة معه بعد.');
+    const productData = storeProducts.docs[0].data();
+    const merchantUid = String(productData.ownerUid || '');
+    if (!merchantUid) throw new Error('لا يوجد حساب موثّق لصاحب هذا المتجر.');
+    if (msg.senderRole === 'merchant' && currentUser.uid !== merchantUid) {
+      throw new Error('هذا الحساب غير مخوّل بالرد باسم المتجر.');
+    }
+    if (msg.senderRole === 'customer' && currentUser.uid !== customerUid) {
+      throw new Error('هذا الحساب غير مخوّل لهذه المحادثة.');
+    }
+    newMsg.storeId = storeId;
+    newMsg.customerUid = customerUid;
+    newMsg.merchantUid = merchantUid;
+    if (newMsg.customQuote) {
+      const storeData = productData;
+      newMsg.customQuote = {
+        ...newMsg.customQuote,
+        ownerUid: merchantUid,
+        governorateId: String(storeData.governorateId || ''),
+        city: String(storeData.city || ''),
+        category: storeData.category as StoreCategory,
+        title: maskPhoneNumbers(newMsg.customQuote.title),
+        details: newMsg.customQuote.details ? maskPhoneNumbers(newMsg.customQuote.details) : undefined,
+      };
+    }
+  } else {
+    const internalChannel = msg.channelId.startsWith('high_mgmt_') || msg.channelId.startsWith('store_');
+    if (!internalChannel) throw new Error('قناة الدردشة غير معروفة.');
+    const permissionSnap = await getDoc(doc(db, 'staffPermissions', currentUser.uid));
+    const permission = permissionSnap.exists() ? permissionSnap.data() : null;
+    const owner = currentUser.email?.toLowerCase() === 'abdullah54525@gmail.com';
+    if (!owner && permission?.active !== true) throw new Error('ليس لديك صلاحية لهذه القناة.');
+    if (!owner && msg.channelId.startsWith('high_mgmt_') && permission?.canAccessHighMgmtChat !== true && permission?.roleType !== 'admin') {
+      throw new Error('ليس لديك صلاحية لدردشة الإدارة العليا.');
+    }
+    if (!owner && msg.channelId.startsWith('store_') && permission?.canMonitorOrders !== true && permission?.roleType !== 'admin') {
+      throw new Error('ليس لديك صلاحية لدردشة إدارة المتاجر.');
+    }
+    newMsg.senderId = currentUser.uid;
   }
 
-  // Play chime for incoming message
+  await setDoc(doc(db, 'chatChannels', msg.channelId, 'messages', newMsg.id), newMsg);
   playChatChimeSound();
-
-  // Dispatch live reactive event across components
   window.dispatchEvent(new CustomEvent('sc_new_chat_message', { detail: newMsg }));
-  if (auth.currentUser && msg.senderId === auth.currentUser.uid) {
-    // The Firestore rule intentionally requires messageId === payload.id so a
-    // message can be safely de-duplicated across local and remote listeners.
-    void setDoc(doc(db, 'chatChannels', msg.channelId, 'messages', newMsg.id), newMsg).catch(() => {
-      // Keep the local message when Firestore is offline or unavailable in preview.
-    });
-  }
   return newMsg;
 }
 
 export function subscribeChannelMessages(channelId: string, callback: (msgs: ChatMessage[]) => void): () => void {
-  const filterAndEmit = () => {
-    const all = getAllChatMessages();
-    const filtered = all.filter((m) => m.channelId === channelId);
-    callback(filtered);
-  };
-
-  // Initial local call keeps the chat responsive while Firestore connects.
-  filterAndEmit();
-
-  let firestoreUnsubscribe: (() => void) | undefined;
-  if (auth.currentUser) {
-    try {
-      const messagesQuery = query(
-        collection(db, 'chatChannels', channelId, 'messages'),
-        orderBy('timestamp', 'asc'),
-        limit(200)
-      );
-      firestoreUnsubscribe = onSnapshot(messagesQuery, (snap) => {
-        const remoteMessages = snap.docs.map((item) => item.data() as ChatMessage);
-        const localMessages = getAllChatMessages().filter((item) => item.channelId === channelId);
-        const merged = [...remoteMessages, ...localMessages.filter((local) => !remoteMessages.some((remote) => remote.id === local.id))]
-          .sort((a, b) => a.timestamp - b.timestamp)
-          .slice(-200);
-        callback(merged);
-      }, () => {
-        // Keep the local fallback on permission/network errors.
-      });
-    } catch {
-      // Firestore may be unavailable in preview builds.
-    }
+  if (!auth.currentUser) {
+    callback([]);
+    return () => undefined;
   }
-
-  const handleUpdate = () => {
-    filterAndEmit();
-  };
-
-  window.addEventListener('sc_new_chat_message', handleUpdate);
-  window.addEventListener('storage', handleUpdate);
-
-  return () => {
-    firestoreUnsubscribe?.();
-    window.removeEventListener('sc_new_chat_message', handleUpdate);
-    window.removeEventListener('storage', handleUpdate);
-  };
+  const messagesQuery = query(
+    collection(db, 'chatChannels', channelId, 'messages'),
+    orderBy('timestamp', 'asc'),
+    limit(200)
+  );
+  return onSnapshot(
+    messagesQuery,
+    (snap) => callback(snap.docs.map((item) => item.data() as ChatMessage)),
+    () => callback([])
+  );
 }
 
 export function subscribeAllChannels(callback: (msgs: ChatMessage[]) => void): () => void {
-  const emit = () => callback(getAllChatMessages());
-  emit();
-
-  const handleUpdate = () => emit();
-  window.addEventListener('sc_new_chat_message', handleUpdate);
-  window.addEventListener('storage', handleUpdate);
-
-  return () => {
-    window.removeEventListener('sc_new_chat_message', handleUpdate);
-    window.removeEventListener('storage', handleUpdate);
-  };
+  if (!auth.currentUser) {
+    callback([]);
+    return () => undefined;
+  }
+  const messagesQuery = query(collectionGroup(db, 'messages'), orderBy('timestamp', 'desc'), limit(200));
+  return onSnapshot(
+    messagesQuery,
+    (snap) => callback(snap.docs.map((item) => item.data() as ChatMessage).reverse()),
+    () => callback([])
+  );
 }
 
 // Convert an accepted custom quote into a standard StoreProduct for the Cart
 export function convertQuoteToCartProduct(quote: CustomQuote): StoreProduct {
+  if (!quote.ownerUid || !quote.governorateId || !quote.category) {
+    throw new Error('لا يمكن إضافة هذا العرض القديم قبل أن يعيد المتجر إرساله ببيانات موثقة.');
+  }
   return {
     productId: `quote-prod-${quote.quoteId}`,
     storeId: quote.storeId,
     storeName: quote.storeName,
-    ownerUid: `merchant-${quote.storeId}`,
-    governorateId: 'damascus', // default or store gov
-    category: 'gifts_antiques',
+    ownerUid: quote.ownerUid,
+    governorateId: quote.governorateId,
+    ...(quote.city ? { city: quote.city } : {}),
+    category: quote.category,
     titleAr: `[إضافة مخصصة] ${quote.title}`,
     titleEn: `[Custom Request] ${quote.title}`,
-    descriptionAr: quote.details || 'بند إضافي متفق عليه ضمن محادثة الواتساب الآمنة مع صاحب المتجر',
-    descriptionEn: quote.details || 'Agreed customized request via secure in-app store communication',
+    descriptionAr: quote.details || 'إضافة مخصصة أرسلها المتجر عبر محادثة المنصة',
+    descriptionEn: quote.details || 'Custom item sent by the store in platform chat',
     priceUSD: quote.amountUSD,
-    imageUrl: `${import.meta.env.BASE_URL}src/assets/images/artisan_gift_wrapping.jpg`,
+    imageUrl: '',
     active: true,
   };
+}
+
+export interface MerchantChatConversation {
+  channelId: string;
+  storeId: string;
+  storeName: string;
+  customerUid: string;
+  customerName: string;
+  lastMessage: string;
+  timestamp: number;
+}
+
+export function subscribeMerchantCustomerConversations(
+  merchantUid: string,
+  callback: (conversations: MerchantChatConversation[]) => void
+): () => void {
+  if (!auth.currentUser || auth.currentUser.uid !== merchantUid) {
+    callback([]);
+    return () => undefined;
+  }
+  const messagesQuery = query(
+    collectionGroup(db, 'messages'),
+    where('merchantUid', '==', merchantUid),
+    limit(500)
+  );
+  return onSnapshot(messagesQuery, (snap) => {
+    const latest = new Map<string, MerchantChatConversation>();
+    for (const item of snap.docs) {
+      const message = item.data() as ChatMessage;
+      if (!message.channelId?.startsWith('chat_cust_') || !message.storeId || !message.customerUid) continue;
+      const previous = latest.get(message.channelId);
+      const isNewest = !previous || (message.timestamp || 0) >= previous.timestamp;
+      latest.set(message.channelId, {
+        channelId: message.channelId,
+        storeId: message.storeId,
+        storeName: message.customQuote?.storeName || previous?.storeName || '',
+        customerUid: message.customerUid,
+        customerName: message.senderRole === 'customer' ? message.senderName : previous?.customerName || 'العميل',
+        lastMessage: isNewest ? message.text : previous!.lastMessage,
+        timestamp: isNewest ? message.timestamp || 0 : previous!.timestamp,
+      });
+    }
+    callback([...latest.values()].sort((a, b) => b.timestamp - a.timestamp));
+  }, () => callback([]));
 }
 
 // Helper: check if a user can speak in a channel

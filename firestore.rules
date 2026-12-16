@@ -2,22 +2,132 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} { allow read, write: if false; }
+
     function signedIn() { return request.auth != null; }
-    function owner() { return signedIn() && request.auth.token.email is string && request.auth.token.email.lower() == 'abdullah54525@gmail.com'; }
-    function staff() { return signedIn() && exists(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)) && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.active == true; }
-    function perm(p) { return staff() && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data[p] == true; }
+    function owner() {
+      return signedIn() && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'abdullah54525@gmail.com';
+    }
+    function staff() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/staffPermissions/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.active == true;
+    }
+    function perm(p) {
+      return staff()
+        && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data[p] == true;
+    }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
+    function ownsStore(storeId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/stores/$(storeId))
+        && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid;
+    }
+    function noPhoneLikeText(text) {
+      return text is string && !text.matches('.*[+]?[0-9][0-9 .()-]{6,}[0-9].*');
+    }
+
     match /test/connection { allow get: if true; }
     match /admins/{uid} { allow read: if owner() || self(uid); allow write: if owner(); }
     match /staffPermissions/{uid} { allow read: if owner() || self(uid); allow write: if owner(); }
-    match /users/{uid} { allow read: if owner() || staff() || self(uid); allow create: if owner() || self(uid); allow update: if owner() || self(uid); allow delete: if owner(); }
-    match /stores/{id} { allow read: if true; allow create: if owner() || perm('canAddStores') || (signedIn() && request.resource.data.ownerUid == request.auth.uid); allow update: if owner() || perm('canApproveStores') || (signedIn() && resource.data.ownerUid == request.auth.uid); allow delete: if owner() || perm('canRemoveStores'); }
-    match /products/{id} { allow read: if true; allow create: if owner() || perm('canManageCatalog') || (signedIn() && request.resource.data.ownerUid == request.auth.uid); allow update: if owner() || perm('canManageCatalog') || (signedIn() && resource.data.ownerUid == request.auth.uid); allow delete: if owner() || perm('canManageCatalog') || (signedIn() && resource.data.ownerUid == request.auth.uid); }
-    match /orders/{id} { allow read: if signedIn(); allow create: if signedIn() && request.resource.data.customerUid == request.auth.uid; allow update: if owner() || staff() || (signedIn() && (resource.data.customerUid == request.auth.uid || resource.data.merchantUid == request.auth.uid)); allow delete: if owner(); }
-    match /payouts/{id} { allow read, write: if owner(); }
-    match /issues/{id} { allow read: if signedIn(); allow write: if signedIn(); }
-    match /chatChannels/{channelId}/messages/{messageId} { allow read: if signedIn(); allow create: if signedIn() && request.resource.data.id == messageId && request.resource.data.channelId == channelId && request.resource.data.senderId == request.auth.uid; allow update, delete: if false; }
-    match /platformConfig/chat { allow read: if signedIn(); allow write: if owner() || perm('canAccessHighMgmtChat'); }
-    match /platformConfig/catalog { allow read: if true; allow write: if owner() || perm('canManageCatalog'); }
+    match /users/{uid} {
+      allow read: if owner() || staff() || self(uid);
+      allow create: if owner() || (self(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role in ['customer', 'merchant']);
+      allow update: if owner() || (self(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'residenceLocation', 'updatedAt']));
+      allow delete: if owner();
+    }
+    match /stores/{id} {
+      allow read: if owner() || staff() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if owner() || perm('canAddStores') || (signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.canPublishProducts == false
+        && request.resource.data.expressVerified == false);
+      allow update: if owner() || perm('canApproveStores') || (signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'ownerName', 'phone', 'email', 'payoutMethod', 'payoutAccount', 'city', 'updatedAt']));
+      allow delete: if owner() || perm('canRemoveStores');
+    }
+    match /products/{id} {
+      allow read: if true;
+      allow create: if owner() || perm('canManageCatalog') || (ownsStore(request.resource.data.storeId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.active == true);
+      allow update: if owner() || perm('canManageCatalog') || (ownsStore(resource.data.storeId)
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.storeId == resource.data.storeId);
+      allow delete: if owner() || perm('canManageCatalog') || perm('canRemoveStores')
+        || (ownsStore(resource.data.storeId) && resource.data.ownerUid == request.auth.uid);
+    }
+    match /orders/{id} {
+      allow read: if owner() || staff() || (signedIn()
+        && (resource.data.customerUid == request.auth.uid || resource.data.merchantUid == request.auth.uid));
+      // Checkout stays closed until a trusted payment provider verifies a payment server-side.
+      allow create: if false;
+      allow update: if owner() || staff() || (signedIn()
+        && resource.data.merchantUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'rejectionReason', 'courierName']));
+      allow delete: if owner();
+    }
+    match /payouts/{id} {
+      allow read: if owner() || (signedIn() && resource.data.merchantUid == request.auth.uid);
+      allow write: if owner();
+    }
+    match /issues/{id} {
+      allow read: if owner() || staff() || (signedIn() && resource.data.reportedByUid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.reportedByUid == request.auth.uid;
+      allow update: if owner() || staff();
+      allow delete: if owner();
+    }
+    match /chatChannels/{channelId}/messages/{messageId} {
+      function isChatParticipant(data) {
+        return signedIn() && (data.customerUid == request.auth.uid || data.merchantUid == request.auth.uid);
+      }
+      function isChatModerator() { return owner() || (staff() && (perm('canMonitorOrders') || get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin')); }
+      function internalChannel() { return channelId.matches('high_mgmt_.*|store_.*'); }
+      allow read: if isChatModerator() || isChatParticipant(resource.data)
+        || (internalChannel() && (owner() || staff()));
+      allow create: if signedIn()
+        && request.resource.data.id == messageId
+        && request.resource.data.channelId == channelId
+        && request.resource.data.senderId == request.auth.uid
+        && noPhoneLikeText(request.resource.data.text)
+        && ((channelId.matches('chat_cust_.*')
+          && request.resource.data.storeId is string
+          && request.resource.data.customerUid is string
+          && request.resource.data.merchantUid is string
+          && ('chat_cust_' + request.resource.data.storeId + '_' + request.resource.data.customerUid) == channelId
+          && ((request.resource.data.senderRole == 'customer' && request.resource.data.customerUid == request.auth.uid)
+            || (request.resource.data.senderRole == 'merchant' && request.resource.data.merchantUid == request.auth.uid))
+          && (!('customQuote' in request.resource.data)
+            || (request.resource.data.senderRole == 'merchant'
+              && request.resource.data.customQuote.amountUSD is number
+              && request.resource.data.customQuote.amountUSD > 0
+              && request.resource.data.customQuote.customerId == request.resource.data.customerUid
+              && noPhoneLikeText(request.resource.data.customQuote.title)
+              && (!('details' in request.resource.data.customQuote) || noPhoneLikeText(request.resource.data.customQuote.details)))))
+          || (internalChannel() && (owner() || staff())
+            && request.resource.data.senderRole in ['admin', 'owner', 'staff']));
+      allow update, delete: if false;
+    }
+    match /{path=**}/messages/{messageId} {
+      allow read: if owner() || (staff() && (perm('canMonitorOrders') || get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin'));
+    }
+    match /platformConfig/chat {
+      allow read: if signedIn();
+      allow write: if owner() || perm('canAccessHighMgmtChat');
+    }
+    match /platformConfig/catalog {
+      allow read: if true;
+      allow write: if owner() || perm('canManageCatalog');
+    }
   }
 }

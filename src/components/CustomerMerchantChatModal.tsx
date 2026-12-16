@@ -2,7 +2,6 @@ import { CheckCircle2, Lock, MessageSquare, PlusCircle, Send, ShieldAlert, Store
 import { useEffect, useRef, useState } from 'react';
 import {
   convertQuoteToCartProduct,
-  getAllChatMessages,
   isChatAudioMuted,
   sendChatMessage,
   setChatAudioMuted,
@@ -14,6 +13,7 @@ interface Props {
   isOpen: boolean;
   storeId: string;
   storeName: string;
+  customerUid?: string;
   currentUser: AppUser | null;
   profile: UserProfile | null;
   currentRole: 'customer' | 'merchant' | 'admin' | 'owner';
@@ -25,6 +25,7 @@ export function CustomerMerchantChatModal({
   isOpen,
   storeId,
   storeName,
+  customerUid: suppliedCustomerUid,
   currentUser,
   profile,
   currentRole,
@@ -40,7 +41,7 @@ export function CustomerMerchantChatModal({
   const [quoteDetails, setQuoteDetails] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const customerId = currentUser?.uid || 'guest-customer';
+  const customerId = currentRole === 'merchant' ? suppliedCustomerUid || '' : currentUser?.uid || '';
   const channelId = `chat_cust_${storeId}_${customerId}`;
 
   // Subscribe to channel
@@ -59,25 +60,8 @@ export function CustomerMerchantChatModal({
     }
   }, [messages, isOpen]);
 
-  // Initial greeting if channel is empty
-  useEffect(() => {
-    if (isOpen && messages.length === 0) {
-      const all = getAllChatMessages();
-      const existing = all.filter((m) => m.channelId === channelId);
-      if (existing.length === 0) {
-        // Seed initial welcome message from the store
-        sendChatMessage({
-          channelId,
-          senderId: currentUser?.uid || `merchant-${storeId}`,
-          senderName: storeName,
-          senderRole: 'merchant',
-          text: `مرحباً بك في ${storeName}! يسعدنا خدمتك والاتفاق على أي تفاصيل أو إضافات خاصة لطلبك قبل إتمام الدفع. أرقام الهواتف محجوبة هنا بالكامل لحماية خصوصيتك وسلامة الطلب.`,
-        });
-      }
-    }
-  }, [isOpen, messages.length, channelId, storeId, storeName]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !currentUser || !customerId) return null;
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,12 +149,12 @@ export function CustomerMerchantChatModal({
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-base sm:text-lg leading-tight">{storeName}</h3>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#147454] text-[#D4AF37] font-semibold border border-[#D4AF37]/30">
-                  واتساب آمن
+                  محادثة داخل المنصة
                 </span>
               </div>
               <p className="text-xs text-white/80 flex items-center gap-1.5 mt-0.5">
                 <Lock className="w-3 h-3 text-[#D4AF37]" />
-                <span>أرقام الهواتف محجوبة تماماً للطرفين • مراقبة إدارية مشفرة</span>
+                <span>تُحجب الأنماط الشائعة للأرقام • تخضع المحادثة لمراجعة الإدارة</span>
               </p>
             </div>
           </div>
@@ -198,7 +182,7 @@ export function CustomerMerchantChatModal({
         <div className="bg-[#FAF3E0] border-b border-[#EADBB6] px-4 py-2 text-[11px] text-[#7A530E] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-[#A6771E] shrink-0" />
-            <span>المحادثة خاضعة لرقابة المنصة وتمنع تبادل الأرقام الخارجية. سجل الرسائل دائم ولا يمكن حذفه.</span>
+            <span>تُحجب الأرقام المكتشفة تلقائياً. يمكن للمخولين إدارياً مراجعة السجل، ولا يسمح النظام بتعديل الرسائل أو حذفها.</span>
           </div>
           {currentRole === 'merchant' && (
             <button
@@ -263,7 +247,7 @@ export function CustomerMerchantChatModal({
                       )}
 
                       {/* If viewer is customer, allow one-click add to cart! */}
-                      {currentRole === 'customer' && onAddQuoteToCart && (
+                      {currentRole === 'customer' && onAddQuoteToCart && msg.customQuote.ownerUid && msg.customQuote.governorateId && msg.customQuote.category && (
                         <button
                           type="button"
                           onClick={() => handleAcceptQuote(msg.customQuote!)}

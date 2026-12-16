@@ -7,7 +7,6 @@ import {
   loginUserWithEmail,
   loginWithGoogle,
   logoutUser,
-  quickLoginFallback,
   registerUserWithEmail,
   reportOrderIssue,
   subscribeCustomerOrders,
@@ -67,10 +66,6 @@ export function CustomerPortal({
   const [residenceCountry, setResidenceCountry] = useState('سوريا (Syria)');
   const [countryCode, setCountryCode] = useState('+963');
   const [phone, setPhone] = useState('');
-  const [showOtpModal, setShowOtpModal] = useState(false);
-  const [generatedOtp, setGeneratedOtp] = useState('');
-  const [enteredOtp, setEnteredOtp] = useState('');
-  const [otpError, setOtpError] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -114,9 +109,23 @@ export function CustomerPortal({
         );
         return;
       }
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      setGeneratedOtp(otp);
-      setShowOtpModal(true);
+      setAuthLoading(true);
+      try {
+        const created = await registerUserWithEmail({
+          email,
+          password,
+          fullName: `${firstName.trim()} ${lastName.trim()}`,
+          phone: `${countryCode} ${phone.trim()}`,
+          residenceLocation: residenceCountry,
+          role: 'customer',
+        });
+        onProfileUpdated(created);
+        setAuthError(lang === 'ar' ? 'تم إنشاء الحساب. يرجى تأكيد البريد من الرسالة التي أرسلها Firebase.' : 'Account created. Please verify your email using the Firebase message.');
+      } catch (err) {
+        setAuthError(err instanceof Error ? err.message : 'Registration failed');
+      } finally {
+        setAuthLoading(false);
+      }
       return;
     }
     setAuthLoading(true);
@@ -124,35 +133,6 @@ export function CustomerPortal({
       await loginUserWithEmail(email, password);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Authentication failed');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleVerifyOtpAndRegister = async () => {
-    if (enteredOtp.trim() !== generatedOtp.trim()) {
-      setOtpError(
-        lang === 'ar' ? 'رمز التحقق (OTP) غير صحيح. يرجى المحاولة مرة أخرى.' : 'Invalid verification code.'
-      );
-      return;
-    }
-    setOtpError('');
-    setAuthLoading(true);
-    setShowOtpModal(false);
-    try {
-      const fullName = `${firstName.trim()} ${lastName.trim()}`;
-      const fullPhone = `${countryCode} ${phone.trim()}`;
-      const created = await registerUserWithEmail({
-        email,
-        password,
-        fullName,
-        phone: fullPhone,
-        residenceLocation: residenceCountry,
-        role: 'customer',
-      });
-      onProfileUpdated(created);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Registration failed');
     } finally {
       setAuthLoading(false);
     }
@@ -391,20 +371,7 @@ export function CustomerPortal({
           </form>
 
           <div className="pt-4 border-t border-[#E6DFD3] space-y-2">
-            <button
-              type="button"
-              onClick={() => {
-                quickLoginFallback('customer');
-              }}
-              className="w-full py-2.5 text-xs font-bold bg-[#E4EFE9] text-[#0D5D43] border border-[#0D5D43]/30 rounded-xl hover:bg-[#D5E6DD] transition-colors cursor-pointer flex items-center justify-center gap-2"
-            >
-              <User className="w-4 h-4 text-[#0D5D43]" />
-              <span>
-                {lang === 'ar'
-                  ? 'الدخول التجريبي المباشر (عميل مغترب)'
-                  : 'Instant Demo Access (Diaspora Patron)'}
-              </span>
-            </button>
+
 
             <button
               type="button"
@@ -688,75 +655,7 @@ export function CustomerPortal({
           </form>
         </div>
       )}
-      {/* OTP Verification Modal */}
-      {showOtpModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#DCE5DF] rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-lg">
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 bg-[#EAF4EE] text-[#0D5D43] rounded-full flex items-center justify-center mx-auto text-lg font-bold">
-                ✉️
-              </div>
-              <h3 className="font-display text-2xl font-bold text-[#16241E]">
-                {lang === 'ar' ? 'التحقق من البريد والهاتف (OTP)' : 'Verify Email & Phone (OTP)'}
-              </h3>
-              <p className="text-xs sm:text-sm text-[#5A6B63]">
-                {lang === 'ar'
-                  ? `تم إرسال رمز التحقق المكون من 6 أرقام إلى بريدك (${email}) ورقم هاتفك (${countryCode} ${phone}).`
-                  : `A 6-digit verification code has been sent to ${email} and ${countryCode} ${phone}.`}
-              </p>
-            </div>
 
-            <div className="bg-[#F3F6F4] border border-[#E6ECE8] p-3 rounded-xl text-center">
-              <div className="text-[11px] text-[#5A6B63] mb-1">
-                {lang === 'ar' ? 'رمز التحقق التجريبي (للاختبار الفوري):' : 'Demo Verification Code:'}
-              </div>
-              <div className="text-lg font-mono-code font-bold tracking-widest text-[#0D5D43]">
-                {generatedOtp}
-              </div>
-            </div>
-
-            {otpError && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
-                {otpError}
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <input
-                type="text"
-                maxLength={6}
-                value={enteredOtp}
-                onChange={(e) => setEnteredOtp(e.target.value)}
-                placeholder="------"
-                className="w-full text-center tracking-widest font-mono-code text-xl px-4 py-3 bg-[#F4F2EC] border border-[#CBC5B7] rounded-xl focus:outline-none focus:border-[#0D5D43]"
-              />
-
-              <button
-                type="button"
-                onClick={() => void handleVerifyOtpAndRegister()}
-                disabled={authLoading}
-                className="w-full py-3 text-sm font-bold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] cursor-pointer disabled:opacity-60 shadow-sm"
-              >
-                {authLoading
-                  ? lang === 'ar'
-                    ? 'جاري تفعيل الحساب...'
-                    : 'Activating Account...'
-                  : lang === 'ar'
-                    ? 'تأكيد وإتمام التسجيل'
-                    : 'Verify & Complete Registration'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowOtpModal(false)}
-                className="w-full py-2 text-xs font-semibold text-[#5A6B63] hover:text-[#16241E] cursor-pointer"
-              >
-                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

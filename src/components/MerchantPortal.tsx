@@ -23,13 +23,13 @@ import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
 import { CustomerMerchantChatModal } from './CustomerMerchantChatModal';
+import { MerchantChatConversation, subscribeMerchantCustomerConversations } from '../services/chatService';
 import {
   addStoreProduct,
   deleteStoreProduct,
   loginUserWithEmail,
   loginWithGoogle,
   logoutUser,
-  quickLoginFallback,
   registerMerchantStore,
   registerUserWithEmail,
   subscribeMerchantOrders,
@@ -112,11 +112,8 @@ export function MerchantPortal({
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
   const [adminChatOpen, setAdminChatOpen] = useState(false);
-  const [activeCustomerChat, setActiveCustomerChat] = useState<{
-    isOpen: boolean;
-    customerId: string;
-    customerName: string;
-  } | null>(null);
+  const [customerConversations, setCustomerConversations] = useState<MerchantChatConversation[]>([]);
+  const [activeCustomerChat, setActiveCustomerChat] = useState<MerchantChatConversation | null>(null);
 
   // Store Edit Profile Panel
   const [showStoreSettings, setShowStoreSettings] = useState(false);
@@ -152,6 +149,14 @@ export function MerchantPortal({
   const [rejectTarget, setRejectTarget] = useState<GiftOrder | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [showStatementModal, setShowStatementModal] = useState(false);
+
+  useEffect(() => {
+    if (!firebaseUser) {
+      setCustomerConversations([]);
+      return;
+    }
+    return subscribeMerchantCustomerConversations(firebaseUser.uid, setCustomerConversations);
+  }, [firebaseUser]);
 
   const selectedGov = SYRIAN_GOVERNORATES.find((g) => g.id === govId) || SYRIAN_GOVERNORATES[0];
 
@@ -496,20 +501,7 @@ export function MerchantPortal({
           </form>
 
           <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => {
-                quickLoginFallback('merchant');
-              }}
-              className="w-full py-2.5 text-xs font-bold bg-[#E4EFE9] text-[#0D5D43] border border-[#0D5D43]/30 rounded-xl hover:bg-[#D5E6DD] transition-colors cursor-pointer flex items-center justify-center gap-2"
-            >
-              <StoreIcon className="w-4 h-4 text-[#0D5D43]" />
-              <span>
-                {lang === 'ar'
-                  ? 'الدخول المباشر لمتجر معتمد (شام الياسمين)'
-                  : 'Direct Merchant Access (Demo Store)'}
-              </span>
-            </button>
+
 
             <button
               type="button"
@@ -588,6 +580,23 @@ export function MerchantPortal({
             )}
           </div>
           {activeStore && (
+        <div className="bg-white border border-[#DCE5DF] rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'رسائل العملاء قبل الطلب' : 'Pre-order customer chats'}</h2>
+            <span className="text-xs text-[#5A6B63]">{customerConversations.filter((c) => c.storeId === activeStore.storeId).length}</span>
+          </div>
+          {customerConversations.filter((c) => c.storeId === activeStore.storeId).length === 0 ? (
+            <p className="text-sm text-[#5A6B63]">{lang === 'ar' ? 'لا توجد محادثات بعد.' : 'No conversations yet.'}</p>
+          ) : customerConversations.filter((c) => c.storeId === activeStore.storeId).map((conversation) => (
+            <button key={conversation.channelId} type="button" onClick={() => setActiveCustomerChat(conversation)} className="w-full text-right p-3 rounded-lg border border-[#E2EAE5] hover:bg-[#F4F8F5]">
+              <div className="font-semibold text-sm">{conversation.customerName}</div>
+              <div className="text-xs text-[#5A6B63] truncate">{conversation.lastMessage}</div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {activeStore && (
             <p className="text-xs text-[#5B554E]">
               {SYRIAN_GOVERNORATES.find((g) => g.id === activeStore.governorateId)?.name[lang]} ·{' '}
               {activeStore.city} · {STORE_CATEGORY_LABELS[activeStore.category][lang]} ·{' '}
@@ -1545,6 +1554,18 @@ export function MerchantPortal({
             </div>
           </div>
         </div>
+      )}
+      {activeCustomerChat && activeStore && (
+        <CustomerMerchantChatModal
+          isOpen={true}
+          storeId={activeCustomerChat.storeId}
+          storeName={activeStore.storeName}
+          customerUid={activeCustomerChat.customerUid}
+          currentUser={firebaseUser}
+          profile={profile}
+          currentRole="merchant"
+          onClose={() => setActiveCustomerChat(null)}
+        />
       )}
     </section>
   );

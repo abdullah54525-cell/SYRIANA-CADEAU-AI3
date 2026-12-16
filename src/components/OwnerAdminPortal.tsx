@@ -29,7 +29,6 @@ import {
   loginUserWithEmail,
   loginWithGoogle,
   logoutUser,
-  quickLoginFallback,
   registerMerchantStore,
   removeStaffPermission,
   removeAdminRecord,
@@ -45,6 +44,7 @@ import {
 } from '../services/firestoreService';
 import { ChatBoardHighManagement } from './ChatBoardHighManagement';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
+import { CustomerChatMonitor } from './CustomerChatMonitor';
 import { PlatformCatalogPanel } from './PlatformCatalogPanel';
 import {
   AppUser,
@@ -296,20 +296,7 @@ export function OwnerAdminPortal({
               <span>{lang === 'ar' ? 'الدخول السريع بحساب Google للمالك' : 'Owner Sign In with Google'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                quickLoginFallback('owner', 'abdullah54525@gmail.com');
-              }}
-              className="w-full py-2.5 text-xs font-bold bg-[#E4EFE9] text-[#0D5D43] border border-[#0D5D43]/30 rounded-xl hover:bg-[#D5E6DD] transition-colors cursor-pointer flex items-center justify-center gap-2"
-            >
-              <Shield className="w-4 h-4 text-[#0D5D43]" />
-              <span>
-                {lang === 'ar'
-                  ? 'الدخول المباشر للمالك (abdullah54525@gmail.com)'
-                  : 'Direct Instant Access (abdullah54525@gmail.com)'}
-              </span>
-            </button>
+
           </div>
 
           <div className="relative flex py-1 items-center">
@@ -1661,7 +1648,7 @@ export function OwnerAdminPortal({
         <div className="space-y-4">
           <div className="p-4 rounded-2xl bg-[#EAF3EE] border border-[#C6DDD1] text-xs text-[#0D5D43]">
             <span className="font-bold">لوحة الإدارة العليا (High Management Console): </span>
-            تواصل مشفر ومباشر بين المالك والآدمن وموظفي العمليات مع صلاحيات تعيين الآدمن وحصر الدردشة في حالات الطوارئ وتنبيه صوتي قابل للكتم.
+قنوات داخل المنصة للمالك والآدمن والموظفين المخولين. السجل محفوظ ومراقب إدارياً؛ لا يُعد تشفيراً طرفياً.
           </div>
           <ChatBoardHighManagement
             currentUser={firebaseUser}
@@ -1686,6 +1673,7 @@ export function OwnerAdminPortal({
             userRole="owner"
             stores={stores}
           />
+          <CustomerChatMonitor currentUser={firebaseUser} canMonitor={Boolean(firebaseUser)} lang={lang} />
         </div>
       )}
 
@@ -1887,49 +1875,9 @@ export function OwnerAdminPortal({
             </div>
           </div>
 
-          {/* Access Logs (Page 35) */}
-          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-4">
-            <h4 className="font-bold text-base text-[#16241E]">
-              سجل الدخول والأحداث الأمنية غير القابل للتعديل
-            </h4>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-right border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAF9] text-[#42544C] border-b border-[#DCE5DF]">
-                    <th className="py-2.5 px-4 font-bold">الوقت</th>
-                    <th className="py-2.5 px-4 font-bold">المستخدم</th>
-                    <th className="py-2.5 px-4 font-bold">الحدث</th>
-                    <th className="py-2.5 px-4 font-bold">الحالة</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EAEFEA]">
-                  <tr>
-                    <td className="py-2 px-4 font-mono">10:42</td>
-                    <td className="py-2 px-4 font-bold">admin-03</td>
-                    <td className="py-2 px-4">دخول من جهاز جديد متصفح كروم</td>
-                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">MFA مطلوب</span></td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-4 font-mono">10:31</td>
-                    <td className="py-2 px-4 font-bold text-[#0D5D43]">owner (abdullah54525)</td>
-                    <td className="py-2 px-4">اعتماد صرف PO-2038 شام كاش</td>
-                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">موثق بالكامل</span></td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-4 font-mono">09:58</td>
-                    <td className="py-2 px-4 text-gray-400">—</td>
-                    <td className="py-2 px-4 text-red-600">5 محاولات دخول فاشلة من عنوان IP خارجي</td>
-                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">محظور تلقائياً</span></td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-4 font-mono">09:10</td>
-                    <td className="py-2 px-4 font-bold">acc-01</td>
-                    <td className="py-2 px-4">تغيير صلاحية مستخدم في النظام</td>
-                    <td className="py-2 px-4"><span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold text-[10px]">معتمد من المالك</span></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-2">
+            <h4 className="font-bold text-base text-[#16241E]">سجل الأحداث الأمنية</h4>
+            <p className="text-sm text-[#5A6B63]">لا يوجد سجل تدقيق موصول حالياً؛ لن تُعرض هنا أحداث تمثيلية على أنها حقيقية.</p>
           </div>
         </div>
       )}

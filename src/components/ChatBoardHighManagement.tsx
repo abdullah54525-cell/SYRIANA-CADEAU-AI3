@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, CheckCircle2, Lock, MessageSquare, Send, ShieldCheck, UserCheck, Users, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle2, Lock, MessageSquare, Send, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   canUserPostInChannel,
@@ -31,7 +31,6 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
   const [inputText, setInputText] = useState('');
   const [audioMuted, setAudioMuted] = useState(isChatAudioMuted);
   const [settings, setSettings] = useState<ChatPermissionSettings>(getChatPermissionSettings);
-  const [showOwnerAdminModal, setShowOwnerAdminModal] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const isOwner = currentUser?.email === 'abdullah54525@gmail.com' || userRole === 'owner';
@@ -175,18 +174,6 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
           )}
         </div>
 
-        {/* Owner Exclusive: Assign Admin and Chat Permissions */}
-        {isOwner && (
-          <button
-            type="button"
-            onClick={() => setShowOwnerAdminModal(true)}
-            className="mb-3 py-2 px-3 rounded-xl bg-gradient-to-l from-[#7F5810] via-[#C4922A] to-[#7A530E] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:brightness-105 shadow-xs cursor-pointer transition-all"
-          >
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>تعيين آدمن وإدارة الصلاحيات (المالك)</span>
-          </button>
-        )}
-
         {/* Channel List */}
         <div className="flex-1 space-y-1.5">
           <div className="text-[11px] font-bold text-[#5A6B63] px-2 py-1 uppercase tracking-wider">
@@ -314,107 +301,7 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
         </div>
       </div>
 
-      {/* Owner Admin Appointment & Permission Modal */}
-      {showOwnerAdminModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-[#DCE5DF]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E2EAE5]">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#0D5D43]" />
-                <h4 className="font-bold text-base text-[#16241E]">
-                  إدارة صلاحيات الدردشة وتعيين الآدمن (خاص بالمالك)
-                </h4>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowOwnerAdminModal(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-700 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
 
-            <div className="mt-4 space-y-4 text-xs">
-              <p className="text-[#5A6B63] leading-relaxed">
-                بصفتك المالك الأعلى للنظام، يمكنك تعيين موظفين محددين بصلاحية "آدمن" بناءً على طلبهم، وتحديد حق الدخول للوحات الدردشة:
-              </p>
-
-              {/* Sample staff list for owner toggle */}
-              <div className="space-y-2 border border-[#E2EAE5] rounded-2xl p-3 bg-[#F9FBFA]">
-                <div className="font-bold text-[#16241E] mb-2">قائمة الكوادر وتعيين الآدمن:</div>
-
-                <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2EAE5]">
-                  <div>
-                    <span className="font-bold text-[#16241E]">أحمد الشامي (admin-01)</span>
-                    <p className="text-[10px] text-[#5A6B63]">الآدمن التنفيذي المعتمد</p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                    آدمن معتمد
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2EAE5]">
-                  <div>
-                    <span className="font-bold text-[#16241E]">سامر العلي (staff-01)</span>
-                    <p className="text-[10px] text-[#5A6B63]">مراقب التوصيل المركزي</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const exists = settings.assignedAdmins.includes('staff-01');
-                      const nextAdmins = exists
-                        ? settings.assignedAdmins.filter((id) => id !== 'staff-01')
-                        : [...settings.assignedAdmins, 'staff-01'];
-                      saveChatPermissionSettings({ ...settings, assignedAdmins: nextAdmins });
-                    }}
-                    className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                      settings.assignedAdmins.includes('staff-01')
-                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                        : 'bg-[#0D5D43] text-white hover:bg-[#0A4733]'
-                    }`}
-                  >
-                    {settings.assignedAdmins.includes('staff-01') ? 'إلغاء رتبة الآدمن' : 'ترقية إلى آدمن'}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2EAE5]">
-                  <div>
-                    <span className="font-bold text-[#16241E]">نور الهدى (staff-02)</span>
-                    <p className="text-[10px] text-[#5A6B63]">مسؤولة دعم المتاجر</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const exists = settings.assignedAdmins.includes('staff-02');
-                      const nextAdmins = exists
-                        ? settings.assignedAdmins.filter((id) => id !== 'staff-02')
-                        : [...settings.assignedAdmins, 'staff-02'];
-                      saveChatPermissionSettings({ ...settings, assignedAdmins: nextAdmins });
-                    }}
-                    className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                      settings.assignedAdmins.includes('staff-02')
-                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                        : 'bg-[#0D5D43] text-white hover:bg-[#0A4733]'
-                    }`}
-                  >
-                    {settings.assignedAdmins.includes('staff-02') ? 'إلغاء رتبة الآدمن' : 'ترقية إلى آدمن'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowOwnerAdminModal(false)}
-                  className="px-5 py-2 rounded-xl bg-[#0D5D43] text-white font-bold text-xs hover:bg-[#0A4733] cursor-pointer"
-                >
-                  إغلاق وحفظ
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

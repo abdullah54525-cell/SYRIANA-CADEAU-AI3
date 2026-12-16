@@ -44,13 +44,13 @@ export interface LocalizedText {
 export interface Governorate {
   id: string;
   name: LocalizedText;
-  hubCity: LocalizedText;
-  etaMinutes: string;
+  hubCity?: LocalizedText;
+  etaMinutes?: string;
   region: 'central' | 'north' | 'coast' | 'east' | 'south';
   landmarkImage: string;
   cities: LocalizedText[];
-  dispatchWindow: LocalizedText;
-  courierCount: number;
+  dispatchWindow?: LocalizedText;
+  courierCount?: number;
 }
 
 export interface AppUser {
@@ -244,6 +244,10 @@ export interface CustomQuote {
   storeId: string;
   storeName: string;
   customerId: string;
+  ownerUid?: string;
+  governorateId?: string;
+  city?: string;
+  category?: StoreCategory;
   title: string;
   details?: string;
   amountUSD: number;
@@ -264,6 +268,9 @@ export interface ChatMessage {
   customQuote?: CustomQuote;
   isAnnouncement?: boolean;
   priority?: 'normal' | 'urgent' | 'alert';
+  storeId?: string;
+  customerUid?: string;
+  merchantUid?: string;
 }
 
 export type ChatRestrictionMode = 'open' | 'admin_only' | 'assigned_staff_only';

@@ -1,6 +1,7 @@
 import { getApps, initializeApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   getAuth,
   GoogleAuthProvider,
   sendEmailVerification,
@@ -131,352 +132,36 @@ export async function registerUserWithEmail(params: {
   return profile;
 }
 
-export interface FallbackSession {
-  user: AppUser;
-  profile: UserProfile;
-  staffPerm: StaffPermission | null;
-}
-
-const LOCAL_SESSION_KEY = 'sc_auth_session';
-const FALLBACK_STORES_KEY = 'sc_stores_fallback_v2';
-const FALLBACK_STAFF_KEY = 'sc_staff_fallback_v2';
-
-const INITIAL_FALLBACK_STORES: Store[] = [
-  {
-    storeId: 'store-damascus-roses',
-    ownerUid: 'owner-abdullah-superadmin',
-    storeName: 'متجر الورد الدمشقي',
-    ownerName: 'سامي الحلبي',
-    email: 'roses.damascus@syrianacadeau.com',
-    phone: '+963 944 111 222',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0944111222',
-    governorateId: 'damascus',
-    city: 'دمشق (المزة)',
-    category: 'gifts_antiques',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 5210,
-    totalPaidOutUSD: 3170,
-    orderCount: 42,
-    createdAt: Date.now() - 86400000 * 10,
-  },
-  {
-    storeId: 'store-aleppo-sweets',
-    ownerUid: 'merchant-aleppo-01',
-    storeName: 'حلويات حلب الفاخرة',
-    ownerName: 'محمد قصاب',
-    email: 'sweets.aleppo@syrianacadeau.com',
-    phone: '+963 933 222 333',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0933222333',
-    governorateId: 'aleppo',
-    city: 'حلب (الشهباء)',
-    category: 'supermarket',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 3840,
-    totalPaidOutUSD: 2400,
-    orderCount: 28,
-    createdAt: Date.now() - 86400000 * 8,
-  },
-  {
-    storeId: 'store-sham-toys',
-    ownerUid: 'merchant-toys-01',
-    storeName: 'ألعاب الشام للأطفال',
-    ownerName: 'باسل الدمشقي',
-    email: 'toys.sham@syrianacadeau.com',
-    phone: '+963 955 333 444',
-    payoutMethod: 'iban',
-    payoutAccount: 'SY00SYRIANABANK12345678',
-    governorateId: 'damascus',
-    city: 'دمشق (الشعلان)',
-    category: 'gifts_antiques',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 2450,
-    totalPaidOutUSD: 1200,
-    orderCount: 19,
-    createdAt: Date.now() - 86400000 * 5,
-  },
-  {
-    storeId: 'store-coast-electronics',
-    ownerUid: 'merchant-coast-01',
-    storeName: 'إلكترونيات الساحل',
-    ownerName: 'غياث اللاذقاني',
-    email: 'electronics.coast@syrianacadeau.com',
-    phone: '+963 988 444 555',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0988444555',
-    governorateId: 'latakia',
-    city: 'اللاذقية (الكورنيش)',
-    category: 'electronics',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 1890,
-    totalPaidOutUSD: 900,
-    orderCount: 14,
-    createdAt: Date.now() - 86400000 * 4,
-  },
-  {
-    storeId: 'store-elite-cleaning',
-    ownerUid: 'merchant-clean-01',
-    storeName: 'شركة تنظيف النخبة',
-    ownerName: 'عمر الحلبي',
-    email: 'cleaning.elite@syrianacadeau.com',
-    phone: '+963 966 555 666',
-    payoutMethod: 'sham_cash',
-    payoutAccount: '0966555666',
-    governorateId: 'aleppo',
-    city: 'حلب (الفرقان)',
-    category: 'home_appliances',
-    status: 'approved',
-    canPublishProducts: true,
-    expressVerified: true,
-    totalSalesUSD: 980,
-    totalPaidOutUSD: 400,
-    orderCount: 8,
-    createdAt: Date.now() - 86400000 * 2,
-  },
-];
-
-const INITIAL_FALLBACK_STAFF: StaffPermission[] = [
-  {
-    uid: 'admin-01',
-    email: 'admin.ahmed@syrianacadeau.com',
-    fullName: 'أحمد الشامي (الآدمن التنفيذي)',
-    active: true,
-    canAddStores: true,
-    canRemoveStores: true,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: true,
-    assignedBy: OWNER_DISPLAY_EMAIL,
-    updatedAt: Date.now(),
-  },
-  {
-    uid: 'staff-01',
-    email: 'staff.samer@syrianacadeau.com',
-    fullName: 'سامر العلي (مراقب التوصيل)',
-    active: true,
-    canAddStores: true,
-    canRemoveStores: false,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: true,
-    assignedBy: OWNER_DISPLAY_EMAIL,
-    updatedAt: Date.now(),
-  },
-  {
-    uid: 'staff-02',
-    email: 'staff.nour@syrianacadeau.com',
-    fullName: 'نور الهدى (دعم المتاجر)',
-    active: true,
-    canAddStores: true,
-    canRemoveStores: false,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: false,
-    assignedBy: OWNER_DISPLAY_EMAIL,
-    updatedAt: Date.now(),
-  },
-];
-
 export function getLocalFallbackStores(): Store[] {
-  try {
-    const raw = localStorage.getItem(FALLBACK_STORES_KEY);
-    if (!raw) {
-      localStorage.setItem(FALLBACK_STORES_KEY, JSON.stringify(INITIAL_FALLBACK_STORES));
-      return INITIAL_FALLBACK_STORES;
-    }
-    return JSON.parse(raw);
-  } catch {
-    return INITIAL_FALLBACK_STORES;
-  }
+  return [];
 }
 
-export function saveLocalFallbackStore(store: Store): void {
-  try {
-    const stores = getLocalFallbackStores();
-    const idx = stores.findIndex((s) => s.storeId === store.storeId);
-    let next: Store[];
-    if (idx >= 0) {
-      next = [...stores];
-      next[idx] = { ...next[idx], ...store };
-    } else {
-      next = [store, ...stores];
-    }
-    localStorage.setItem(FALLBACK_STORES_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent('sc_stores_change', { detail: next }));
-  } catch {
-    // Ignore storage quota
-  }
+export function saveLocalFallbackStore(_store: Store): void {
+  // Firestore is the only source of truth for stores.
 }
 
 export function getLocalFallbackStaff(): StaffPermission[] {
-  try {
-    const raw = localStorage.getItem(FALLBACK_STAFF_KEY);
-    if (!raw) {
-      localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify([]));
-      return [];
-    }
-    const parsed = JSON.parse(raw) as StaffPermission[];
-    const cleaned = parsed.filter((item) => !['admin-01', 'staff-01', 'staff-02'].includes(item.uid));
-    if (cleaned.length !== parsed.length) {
-      localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(cleaned));
-    }
-    return cleaned;
-  } catch {
-    return [];
-  }
+  return [];
 }
 
-export function saveLocalFallbackStaff(staff: StaffPermission): void {
-  try {
-    const list = getLocalFallbackStaff();
-    const idx = list.findIndex((s) => s.uid === staff.uid || s.email === staff.email);
-    let next: StaffPermission[];
-    if (idx >= 0) {
-      next = [...list];
-      next[idx] = { ...next[idx], ...staff };
-    } else {
-      next = [staff, ...list];
-    }
-    localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent('sc_staff_change', { detail: next }));
-  } catch {
-    // Ignore storage quota
-  }
+export function saveLocalFallbackStaff(_staff: StaffPermission): void {
+  // Firestore is the only source of truth for staff permissions.
 }
 
-export function getLocalFallbackSession(): FallbackSession | null {
-  try {
-    const raw = localStorage.getItem(LOCAL_SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+export function getLocalFallbackSession(): null {
+  try { localStorage.removeItem('sc_auth_session'); } catch { /* optional storage */ }
+  return null;
 }
 
-export function setLocalFallbackSession(session: FallbackSession | null): void {
-  try {
-    if (session) {
-      localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(session));
-    } else {
-      localStorage.removeItem(LOCAL_SESSION_KEY);
-    }
-  } catch {
-    // Ignore storage errors
-  }
+export function setLocalFallbackSession(_session: null): void {
+  try { localStorage.removeItem('sc_auth_session'); } catch { /* optional storage */ }
 }
 
 export function quickLoginFallback(
-  role: 'owner' | 'staff' | 'merchant' | 'customer',
-  customEmail?: string
-): FallbackSession {
-  let user: AppUser;
-  let profile: UserProfile;
-  let staffPerm: StaffPermission | null = null;
-
-  if (role === 'owner') {
-    const email = (customEmail || OWNER_DISPLAY_EMAIL).toLowerCase();
-    user = {
-      uid: 'owner-session-' + sanitizeId(email),
-      email,
-      displayName: 'المالك عبد الله — سريانا كدو',
-      emailVerified: true,
-    };
-    profile = {
-      uid: user.uid,
-      role: 'owner',
-      fullName: 'عبد الله (المالك والمدير العام)',
-      email,
-      phone: '+974 5000 0000',
-      residenceLocation: 'الدوحة، قطر (Syriana Trading)',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-  } else if (role === 'staff') {
-    const email = customEmail || 'staff.damascus@syrianacadeau.com';
-    user = {
-      uid: 'staff-session-damascus-01',
-      email,
-      displayName: 'مشرف عمليات المحافظة',
-      emailVerified: true,
-    };
-    profile = {
-      uid: user.uid,
-      role: 'staff',
-      fullName: 'أحمد السوري (إدارة عمليات المحافظات)',
-      email,
-      phone: '+963 999 123 456',
-      residenceLocation: 'دمشق، سوريا',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    staffPerm = {
-      uid: user.uid,
-      email,
-      fullName: 'أحمد السوري — مشرف العمليات',
-      active: true,
-      canAddStores: true,
-      canRemoveStores: true,
-      canApproveStores: true,
-      canMonitorOrders: true,
-      canResolveIssues: true,
-      canTrackDeliveries: true,
-      assignedBy: OWNER_DISPLAY_EMAIL,
-      updatedAt: new Date().toISOString(),
-    };
-  } else if (role === 'merchant') {
-    const email = customEmail || 'merchant.yasmeen@syrianacadeau.com';
-    user = {
-      uid: 'merchant-session-yasmeen-01',
-      email,
-      displayName: 'متجر شام الياسمين للحلويات والورد',
-      emailVerified: true,
-    };
-    profile = {
-      uid: user.uid,
-      role: 'merchant',
-      fullName: 'متجر شام الياسمين المعتمد',
-      email,
-      phone: '+963 944 555 777',
-      residenceLocation: 'دمشق — باب توما',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-  } else {
-    const email = customEmail || 'patron.doha@gmail.com';
-    user = {
-      uid: 'customer-session-patron-01',
-      email,
-      displayName: 'عميل سريانا المغترب',
-      emailVerified: true,
-    };
-    profile = {
-      uid: user.uid,
-      role: 'customer',
-      fullName: 'طارق الأحمد (مغترب في قطر)',
-      email,
-      phone: '+974 3333 4444',
-      residenceLocation: 'الدوحة، قطر',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  const session: FallbackSession = { user, profile, staffPerm };
-  setLocalFallbackSession(session);
-  window.dispatchEvent(new Event('sc_auth_change'));
-  return session;
+  _role: 'owner' | 'staff' | 'merchant' | 'customer',
+  _customEmail?: string
+): never {
+  throw new Error('Demo sign-in is disabled. Use a real authenticated account.');
 }
 
 export async function loginUserWithEmail(email: string, password: string): Promise<void> {
@@ -491,29 +176,16 @@ export async function loginUserWithEmail(email: string, password: string): Promi
           role: 'owner',
           fullName: cred.user.displayName || 'Syriana Owner',
           email: (cred.user.email || OWNER_DISPLAY_EMAIL).toLowerCase(),
-          phone: cred.user.phoneNumber || '+974 5000 0000',
-          residenceLocation: 'Doha, Qatar',
+          phone: cred.user.phoneNumber || '',
+          residenceLocation: '',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
       }
     }
   } catch (error) {
-    if (isOwnerEmail(email)) {
-      throw error;
-    }
-    console.warn('Firebase email login encountered issue, using verified local fallback:', error);
-    // Graceful fallback for preview & offline testing
-    const trimmed = email.trim().toLowerCase();
-    if (isOwnerEmail(trimmed)) {
-      quickLoginFallback('owner', trimmed);
-    } else if (trimmed.includes('staff')) {
-      quickLoginFallback('staff', trimmed);
-    } else if (trimmed.includes('merchant') || trimmed.includes('store')) {
-      quickLoginFallback('merchant', trimmed);
-    } else {
-      quickLoginFallback('customer', trimmed);
-    }
+    console.warn('Firebase email login failed; no local/demo account was created.', error);
+    throw error;
   }
 }
 
@@ -533,10 +205,10 @@ export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'cu
     const profile: UserProfile = {
       uid: cred.user.uid,
       role,
-      fullName: cred.user.displayName || 'Syriana Patron',
+      fullName: cred.user.displayName || cred.user.email?.split('@')[0] || '',
       email: (cred.user.email || '').toLowerCase(),
-      phone: cred.user.phoneNumber || '+974 0000 0000',
-      residenceLocation: 'Doha, Qatar',
+      phone: cred.user.phoneNumber || '',
+      residenceLocation: '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -550,9 +222,8 @@ export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'cu
     }
     return profile;
   } catch (error) {
-    console.warn('Firebase Google sign in encountered issue, activating local session fallback:', error);
-    const session = quickLoginFallback(defaultRole === 'merchant' ? 'merchant' : 'customer');
-    return session.profile;
+    console.warn('Firebase Google sign in failed; no local/demo account was created.', error);
+    throw error;
   }
 }
 
@@ -607,26 +278,21 @@ export function subscribeAllActiveProducts(
   onData: (products: StoreProduct[]) => void
 ): () => void {
   const fallbackProducts: StoreProduct[] = [];
-  for (const g of SYRIAN_GOVERNORATES) {
-    fallbackProducts.push(...getFlagshipProductsForGovernorate(g.id));
-  }
-  onData(fallbackProducts);
+  onData([]);
 
   try {
     const q = query(collection(db, 'products'), where('active', '==', true), limit(250));
     return onSnapshot(
       q,
       (snap) => {
-        if (!snap.empty) {
-          onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as StoreProduct)));
-        }
+        onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as StoreProduct)));
       },
-      (_error) => {
-        onData(fallbackProducts);
+      () => {
+        onData([]);
       }
     );
   } catch {
-    onData(fallbackProducts);
+    onData([]);
     return () => {};
   }
 }
@@ -944,22 +610,20 @@ export async function staffUpdateDeliveryTracking(params: {
 
 // --- Staff & Owner Governance ---
 export function subscribeAllStores(onData: (stores: Store[]) => void): () => void {
-  onData(INITIAL_FALLBACK_STORES);
+  onData([]);
   try {
     const q = query(collection(db, 'stores'), limit(100));
     return onSnapshot(
       q,
       (snap) => {
-        if (!snap.empty) {
-          onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as Store)));
-        }
+        onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as Store)));
       },
-      (_error) => {
-        onData(INITIAL_FALLBACK_STORES);
+      () => {
+        onData([]);
       }
     );
   } catch {
-    onData(INITIAL_FALLBACK_STORES);
+    onData([]);
     return () => {};
   }
 }
@@ -1034,6 +698,13 @@ export async function updateStoreGovernance(params: {
 }
 
 export async function removeStoreByStaffOrOwner(storeId: string): Promise<void> {
+  while (true) {
+    const products = await getDocs(query(collection(db, 'products'), where('storeId', '==', storeId), limit(400)));
+    if (products.empty) break;
+    const batch = writeBatch(db);
+    products.docs.forEach((product) => batch.delete(product.ref));
+    await batch.commit();
+  }
   try {
     await deleteDoc(doc(db, 'stores', storeId));
   } catch (error) {
@@ -1072,6 +743,11 @@ export async function upsertStaffPermission(
       assignedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
       updatedAt: serverTimestamp(),
     });
+    if (perm.roleType === 'admin') {
+      batch.set(doc(db, 'admins', uid), { uid, email: perm.email.toLowerCase(), updatedAt: serverTimestamp() }, { merge: true });
+    } else {
+      batch.delete(doc(db, 'admins', uid));
+    }
     const userSnap = await getDoc(doc(db, 'users', uid));
     if (userSnap.exists()) {
       const existingRole = (userSnap.data() as UserProfile).role;
@@ -1108,21 +784,14 @@ export async function createStaffAccountByOwner(params: {
 }): Promise<StaffPermission> {
   const cleanEmail = params.email.trim().toLowerCase();
   const cleanName = params.fullName.trim();
-  let staffUid = `staff-${Date.now()}`;
-  try {
-    const secondaryAuth = getSecondaryProvisionAuth();
-    const cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, params.password);
-    staffUid = cred.user.uid;
-    try {
-      await signOut(secondaryAuth);
-    } catch {
-      // Non-blocking secondary sign-out
-    }
-  } catch (err) {
-    console.warn('Secondary auth creation fallback used:', err);
+  if (!auth.currentUser || !isOwnerEmail(auth.currentUser.email)) {
+    throw new Error('Only the authenticated owner may create staff accounts.');
   }
-
-  const assignedBy = auth.currentUser?.email || OWNER_DISPLAY_EMAIL;
+  if (!cleanEmail || !cleanName || !params.password) throw new Error('Name, email, and password are required.');
+  const secondaryAuth = getSecondaryProvisionAuth();
+  const cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, params.password);
+  const staffUid = cred.user.uid;
+  const assignedBy = auth.currentUser.email || OWNER_DISPLAY_EMAIL;
   const staffPermDoc: StaffPermission = {
     uid: staffUid,
     email: cleanEmail,
@@ -1143,7 +812,6 @@ export async function createStaffAccountByOwner(params: {
     assignedBy,
     updatedAt: serverTimestamp(),
   };
-
   try {
     const batch = writeBatch(db);
     batch.set(doc(db, 'users', staffUid), {
@@ -1151,30 +819,38 @@ export async function createStaffAccountByOwner(params: {
       role: 'staff',
       fullName: cleanName,
       email: cleanEmail,
-      phone: params.phone?.trim() || '+963 900 000 000',
-      residenceLocation: 'Syria Operations',
+      phone: params.phone?.trim() || '',
+      residenceLocation: '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
     batch.set(doc(db, 'staffPermissions', staffUid), staffPermDoc);
+    if (staffPermDoc.roleType === 'admin') {
+      batch.set(doc(db, 'admins', staffUid), { uid: staffUid, email: cleanEmail, createdAt: serverTimestamp() });
+    }
     await batch.commit();
+    await signOut(secondaryAuth);
+    return staffPermDoc;
   } catch (error) {
-    // Save to local fallback storage so staff is immediately active even if offline
-    const existingLocal = JSON.parse(localStorage.getItem('syriana_local_staff') || '[]');
-    localStorage.setItem('syriana_local_staff', JSON.stringify([...existingLocal, staffPermDoc]));
+    try { await deleteUser(cred.user); } catch { /* account cleanup is best-effort; never substitute a local identity */ }
+    try { await signOut(secondaryAuth); } catch { /* no-op */ }
+    handleFirestoreError(error, OperationType.WRITE, `staffPermissions/${staffUid}`);
+    throw error;
   }
-  return staffPermDoc;
 }
 
 export async function removeStaffPermission(uid: string): Promise<void> {
   const cleanUid = sanitizeId(uid);
   try {
-    await deleteDoc(doc(db, 'staffPermissions', cleanUid));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'staffPermissions', cleanUid));
+    batch.delete(doc(db, 'admins', cleanUid));
     const userRef = doc(db, 'users', cleanUid);
     const userSnap = await getDoc(userRef);
     if (userSnap.exists() && (userSnap.data() as UserProfile).role !== 'owner') {
-      await updateDoc(userRef, { role: 'customer', updatedAt: serverTimestamp() });
+      batch.update(userRef, { role: 'customer', updatedAt: serverTimestamp() });
     }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `staffPermissions/${cleanUid}`);
   }
@@ -1196,7 +872,18 @@ export async function removeAdminRecord(uid: string): Promise<void> {
   const cleanUid = sanitizeId(uid);
   if (!cleanUid) return;
   try {
-    await deleteDoc(doc(db, 'admins', cleanUid));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'admins', cleanUid));
+    const staffRef = doc(db, 'staffPermissions', cleanUid);
+    const staffSnap = await getDoc(staffRef);
+    if (staffSnap.exists()) {
+      batch.update(staffRef, {
+        roleType: 'employee',
+        canAccessHighMgmtChat: false,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `admins/${cleanUid}`);
   }

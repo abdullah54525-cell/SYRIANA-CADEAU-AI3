@@ -158,15 +158,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
   },
 ];
 
-const HOMEPAGE_OFFERS = [
-  { id: 'offer-1', title: { ar: 'باقة الورد الدمشقي', en: 'Damask Rose Gift Box' }, store: { ar: 'دار الورد الشامي', en: 'Damask Rose House' }, before: 68, after: 49, image: PROD_IMAGES.roses },
-  { id: 'offer-2', title: { ar: 'طقم العطر والعود', en: 'Perfume & Oud Set' }, store: { ar: 'دار عطور الشام', en: 'Levant Perfumes' }, before: 115, after: 79, image: PROD_IMAGES.perfumes },
-  { id: 'offer-3', title: { ar: 'صندوق حلويات حلبية', en: 'Aleppo Sweets Box' }, store: { ar: 'حلويات حلب الأصيلة', en: 'Authentic Aleppo Sweets' }, before: 54, after: 39, image: PROD_IMAGES.sweetsCoffret },
-  { id: 'offer-4', title: { ar: 'باقة الياسمين والورد', en: 'Jasmine & Rose Bouquet' }, store: { ar: 'زهور الياسمين', en: 'Jasmine Floristry' }, before: 49, after: 35, image: PROD_IMAGES.bouquet },
-  { id: 'offer-5', title: { ar: 'ساعة وإكسسوارات فاخرة', en: 'Luxury Watch Set' }, store: { ar: 'غاليري الساعات', en: 'Timepiece Gallery' }, before: 135, after: 99, image: PROD_IMAGES.accessories },
-  { id: 'offer-6', title: { ar: 'صندوق الصدف الدمشقي', en: 'Damascene Inlay Chest' }, store: { ar: 'تحف دمشقية', en: 'Damascene Antiques' }, before: 145, after: 109, image: PROD_IMAGES.pearl },
-  { id: 'offer-7', title: { ar: 'أجهزة ذكية وباقات جوال', en: 'Smart Devices & Mobile Bundles' }, store: { ar: 'عالم التقنية', en: 'Tech World' }, before: 690, after: 549, image: PROD_IMAGES.mobileBundles },
-];
+
 
 export function StorefrontView({
   lang,
@@ -665,7 +657,7 @@ export function StorefrontView({
                               {onOpenStoreChat && (
                                 <button
                                   type="button"
-                                  title={lang === 'ar' ? 'تحدث مع صاحب المتجر (واتساب مشفر ومحجوب الأرقام)' : 'Masked Store Chat'}
+                                  title={lang === 'ar' ? 'تحدث مع صاحب المتجر (محادثة داخل المنصة مع إخفاء الأنماط الشائعة للأرقام)' : 'In-platform store chat'}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     onOpenStoreChat(product.storeId, product.storeName);
@@ -923,46 +915,38 @@ export function StorefrontView({
             </div>
           </section>
 
-          {/* Offers are intentionally local and visible on the homepage: seven distinct cards. */}
-          <section className="rounded-[28px] bg-gradient-to-br from-[#0d5d43] via-[#177a59] to-[#0a4733] p-4 sm:p-6 space-y-5 shadow-[0_16px_40px_rgba(13,93,67,0.2)]">
-            <div className="flex items-center justify-between gap-3 text-white">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-[#e4b64b] text-[#16352a] flex items-center justify-center shadow-sm">
-                  <Tag className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold">{lang === 'ar' ? 'عروض حصرية' : 'Exclusive Offers'}</h2>
-                  <p className="text-xs text-[#d6ede2]">{lang === 'ar' ? 'اختيارات مميزة من متاجر سريانا كدو' : 'Special picks from SYRIANA CADEAU stores'}</p>
+          {liveAllProducts.length > 0 && (
+            <section className="rounded-[28px] bg-gradient-to-br from-[#0d5d43] via-[#177a59] to-[#0a4733] p-4 sm:p-6 space-y-5 shadow-[0_16px_40px_rgba(13,93,67,0.2)]">
+              <div className="flex items-center justify-between gap-3 text-white">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-[#e4b64b] text-[#16352a] flex items-center justify-center shadow-sm">
+                    <Tag className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold">{lang === 'ar' ? 'منتجات من المتاجر المعتمدة' : 'Products from approved stores'}</h2>
+                    <p className="text-xs text-[#d6ede2]">{lang === 'ar' ? 'تظهر المنتجات المسجلة فعليًا فقط' : 'Only actual listed products are shown'}</p>
+                  </div>
                 </div>
               </div>
-              <span className="hidden sm:inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-[#f9e7a2]">{lang === 'ar' ? '7 عروض' : '7 offers'}</span>
-            </div>
-
-            <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1">
-              {HOMEPAGE_OFFERS.map((offer) => {
-                const discount = Math.round(((offer.before - offer.after) / offer.before) * 100);
-                return (
-                  <article key={offer.id} className="relative min-w-[218px] sm:min-w-[240px] snap-start overflow-hidden rounded-2xl bg-white border border-white/30 shadow-lg">
+              <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1">
+                {liveAllProducts.slice(0, 8).map((product) => (
+                  <article key={product.productId} className="relative min-w-[218px] sm:min-w-[240px] snap-start overflow-hidden rounded-2xl bg-white border border-white/30 shadow-lg">
                     <div className="relative aspect-[4/3] bg-[#e3ede7]">
-                      <img src={offer.image} alt={offer.title[lang]} className="w-full h-full object-cover" />
-                      <span className="absolute top-2 start-2 rounded-full bg-[#d54b55] px-2.5 py-1 text-[11px] font-bold text-white">-{discount}%</span>
+                      <img src={product.imageUrl} alt={lang === 'ar' ? product.titleAr : product.titleEn} className="w-full h-full object-cover" />
                     </div>
                     <div className="p-3 space-y-2">
-                      <h3 className="text-sm font-bold text-[#16241e] line-clamp-2">{offer.title[lang]}</h3>
-                      <p className="text-[11px] text-[#5a6b63] truncate">{offer.store[lang]}</p>
+                      <h3 className="text-sm font-bold text-[#16241e] line-clamp-2">{lang === 'ar' ? product.titleAr : product.titleEn}</h3>
+                      <p className="text-[11px] text-[#5a6b63] truncate">{product.storeName}</p>
                       <div className="flex items-end justify-between gap-2">
-                        <div className="flex items-baseline gap-1.5">
-                          <strong className="text-lg text-[#0d5d43] tabular-nums">{formatMoney(offer.after, currency, lang)}</strong>
-                          <del className="text-xs text-[#87958e] tabular-nums">{formatMoney(offer.before, currency, lang)}</del>
-                        </div>
-                        <span className="text-[10px] font-bold text-[#0d5d43] bg-[#eaf4ee] rounded-full px-2 py-1">{lang === 'ar' ? 'عرض' : 'Offer'}</span>
+                        <strong className="text-lg text-[#0d5d43] tabular-nums">{formatMoney(product.priceUSD, currency, lang)}</strong>
+                        <button type="button" onClick={() => onAddToBag(product)} className="text-[10px] font-bold text-white bg-[#0d5d43] rounded-full px-3 py-1.5">{lang === 'ar' ? 'أضف للسلة' : 'Add to bag'}</button>
                       </div>
                     </div>
                   </article>
-                );
-              })}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Signature Message Line matching Screenshot */}
           <div className="pt-2 flex items-center justify-center gap-2 text-xs sm:text-sm text-[#42544C] font-medium">
@@ -998,12 +982,6 @@ export function StorefrontView({
                     ? `مدن ومناطق محافظة ${selectedGovernorate.name.ar}`
                     : `Cities & Districts of ${selectedGovernorate.name.en}`}
                 </h1>
-                <p className="text-xs text-[#D6EDE2] mt-0.5">
-                  {selectedGovernorate.hubCity[lang]} ·{' '}
-                  <span className="tabular-nums">
-                    {selectedGovernorate.etaMinutes} {lang === 'ar' ? 'دقيقة' : 'min'}
-                  </span>
-                </p>
               </div>
             </div>
 
@@ -1474,16 +1452,13 @@ export function StorefrontView({
                         <div className="text-lg font-bold text-[#0D5D43] tabular-nums">
                           {formatMoney(product.priceUSD, currency, lang)}
                         </div>
-                        <div className="text-[11px] text-[#5A6B63] font-medium tabular-nums">
-                          {selectedGovernorate.etaMinutes} {lang === 'ar' ? 'دقيقة' : 'min'}
-                        </div>
                       </div>
 
                       <div className="flex items-center gap-2">
                         {onOpenStoreChat && (
                           <button
                             type="button"
-                            title={lang === 'ar' ? 'تحدث مع صاحب المتجر (واتساب مشفر ومحجوب الأرقام)' : 'Masked Store Chat'}
+                            title={lang === 'ar' ? 'تحدث مع صاحب المتجر (محادثة داخل المنصة مع إخفاء الأنماط الشائعة للأرقام)' : 'In-platform store chat'}
                             onClick={(e) => {
                               e.stopPropagation();
                               onOpenStoreChat(product.storeId, product.storeName);

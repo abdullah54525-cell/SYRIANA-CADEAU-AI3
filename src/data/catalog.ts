@@ -344,19 +344,13 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
   {
     id: 'damascus',
     name: { ar: 'دمشق', en: 'Damascus' },
-    hubCity: { ar: 'العاصمة دمشق', en: 'Damascus Capital Hub' },
-    etaMinutes: '45–75',
     region: 'central',
     landmarkImage: IMG_DAMASCUS,
     cities: [],
-    dispatchWindow: { ar: '08:00 – 23:30 يومياً', en: '08:00 – 23:30 Daily' },
-    courierCount: 28,
   },
   {
     id: 'rif-dimashq',
     name: { ar: 'ريف دمشق', en: 'Rif Dimashq' },
-    hubCity: { ar: 'مدن ومناطق ريف دمشق الكبرى', en: 'Major Rif Dimashq Cities' },
-    etaMinutes: '60–100',
     region: 'central',
     landmarkImage: IMG_RIF_DIMASHQ,
     cities: [
@@ -367,14 +361,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'يبرود والنبك', en: 'Yabroud & Al-Nabk' },
       { ar: 'قطنا', en: 'Qatana' },
     ],
-    dispatchWindow: { ar: '08:30 – 22:30 يومياً', en: '08:30 – 22:30 Daily' },
-    courierCount: 16,
   },
   {
     id: 'aleppo',
     name: { ar: 'حلب', en: 'Aleppo' },
-    hubCity: { ar: 'مدينة حلب ومدن الريف الكبرى', en: 'Aleppo City & Outer Major Cities' },
-    etaMinutes: '55–90',
     region: 'north',
     landmarkImage: IMG_ALEPPO,
     cities: [
@@ -385,14 +375,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'عفرين', en: 'Afrin' },
       { ar: 'السفيرة', en: 'Al-Safira' },
     ],
-    dispatchWindow: { ar: '08:00 – 23:00 يومياً', en: '08:00 – 23:00 Daily' },
-    courierCount: 22,
   },
   {
     id: 'homs',
     name: { ar: 'حمص', en: 'Homs' },
-    hubCity: { ar: 'مدينة حمص والمدن الكبرى بالريف', en: 'Homs City & Outer Major Cities' },
-    etaMinutes: '60–95',
     region: 'central',
     landmarkImage: IMG_HOMS,
     cities: [
@@ -404,14 +390,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'القصير', en: 'Al-Qusayr' },
       { ar: 'تلكلخ', en: 'Talkalakh' },
     ],
-    dispatchWindow: { ar: '08:30 – 22:30 يومياً', en: '08:30 – 22:30 Daily' },
-    courierCount: 14,
   },
   {
     id: 'hama',
     name: { ar: 'حماة', en: 'Hama' },
-    hubCity: { ar: 'مدينة حماة والمدن الكبرى بالريف', en: 'Hama City & Outer Major Cities' },
-    etaMinutes: '65–105',
     region: 'central',
     landmarkImage: IMG_HAMA,
     cities: [
@@ -421,14 +403,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'محردة', en: 'Mhardeh' },
       { ar: 'السقيلبية', en: 'Al-Suqaylabiyah' },
     ],
-    dispatchWindow: { ar: '09:00 – 22:00 يومياً', en: '09:00 – 22:00 Daily' },
-    courierCount: 11,
   },
   {
     id: 'latakia',
     name: { ar: 'اللاذقية', en: 'Latakia' },
-    hubCity: { ar: 'مدينة اللاذقية ومدن الساحل', en: 'Latakia City & Coastal Cities' },
-    etaMinutes: '55–90',
     region: 'coast',
     landmarkImage: IMG_LATAKIA,
     cities: [
@@ -438,14 +416,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'الحفة', en: 'Al-Haffah' },
       { ar: 'كسب', en: 'Kasab' },
     ],
-    dispatchWindow: { ar: '08:30 – 23:00 يومياً', en: '08:30 – 23:00 Daily' },
-    courierCount: 17,
   },
   {
     id: 'tartus',
     name: { ar: 'طرطوس', en: 'Tartus' },
-    hubCity: { ar: 'مدينة طرطوس ومدن الريف الكبرى', en: 'Tartus City & Outer Major Cities' },
-    etaMinutes: '60–100',
     region: 'coast',
     landmarkImage: IMG_TARTUS,
     cities: [
@@ -455,14 +429,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'الدريكيش', en: 'Dreikish' },
       { ar: 'الشيخ بدر', en: 'Al-Shaykh Badr' },
     ],
-    dispatchWindow: { ar: '08:30 – 22:30 يومياً', en: '08:30 – 22:30 Daily' },
-    courierCount: 12,
   },
   {
     id: 'idlib',
     name: { ar: 'إدلب', en: 'Idlib' },
-    hubCity: { ar: 'مدينة إدلب والمدن الكبرى بالريف', en: 'Idlib City & Outer Major Cities' },
-    etaMinutes: '75–115',
     region: 'north',
     landmarkImage: IMG_IDLIB,
     cities: [
@@ -472,14 +442,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'معرة النعمان', en: 'Maarat al-Numan' },
       { ar: 'سراقب', en: 'Saraqib' },
     ],
-    dispatchWindow: { ar: '09:00 – 21:30 يومياً', en: '09:00 – 21:30 Daily' },
-    courierCount: 9,
   },
   {
     id: 'deir-ez-zor',
     name: { ar: 'دير الزور', en: 'Deir ez-Zor' },
-    hubCity: { ar: 'دير الزور والمدن الكبرى بالريف', en: 'Deir ez-Zor City & Outer Cities' },
-    etaMinutes: '80–120',
     region: 'east',
     landmarkImage: IMG_DEIR_EZZOR,
     cities: [
@@ -487,14 +453,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'الميادين', en: 'Al-Mayadin' },
       { ar: 'البوكمال', en: 'Al-Bukamal' },
     ],
-    dispatchWindow: { ar: '09:00 – 21:00 يومياً', en: '09:00 – 21:00 Daily' },
-    courierCount: 9,
   },
   {
     id: 'raqqa',
     name: { ar: 'الرقة', en: 'Raqqa' },
-    hubCity: { ar: 'مدينة الرقة والمدن الكبرى بالريف', en: 'Raqqa City & Outer Major Cities' },
-    etaMinutes: '75–115',
     region: 'east',
     landmarkImage: IMG_RAQQA,
     cities: [
@@ -502,14 +464,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'الطبقة', en: 'Al-Tabqa' },
       { ar: 'تل أبيض', en: 'Tell Abyad' },
     ],
-    dispatchWindow: { ar: '09:00 – 21:00 يومياً', en: '09:00 – 21:00 Daily' },
-    courierCount: 8,
   },
   {
     id: 'al-hasakah',
     name: { ar: 'الحسكة', en: 'Al-Hasakah' },
-    hubCity: { ar: 'الحسكة والمدن الكبرى بالريف', en: 'Hasakah City & Outer Major Cities' },
-    etaMinutes: '80–120',
     region: 'east',
     landmarkImage: IMG_HASAKAH,
     cities: [
@@ -518,14 +476,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'المالكية', en: 'Al-Malikiyah' },
       { ar: 'رأس العين', en: 'Ras al-Ayn' },
     ],
-    dispatchWindow: { ar: '09:00 – 21:30 يومياً', en: '09:00 – 21:30 Daily' },
-    courierCount: 10,
   },
   {
     id: 'daraa',
     name: { ar: 'درعا', en: 'Daraa' },
-    hubCity: { ar: 'مدينة درعا والمدن الكبرى بالريف', en: 'Daraa City & Outer Major Cities' },
-    etaMinutes: '70–110',
     region: 'south',
     landmarkImage: IMG_DARAA,
     cities: [
@@ -535,14 +489,10 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'نوى', en: 'Nawa' },
       { ar: 'بصرى الشام', en: 'Bosra' },
     ],
-    dispatchWindow: { ar: '09:00 – 22:00 يومياً', en: '09:00 – 22:00 Daily' },
-    courierCount: 9,
   },
   {
     id: 'as-suwayda',
     name: { ar: 'السويداء', en: 'As-Suwayda' },
-    hubCity: { ar: 'مدينة السويداء ومدن الريف الكبرى', en: 'Suwayda City & Outer Major Cities' },
-    etaMinutes: '70–110',
     region: 'south',
     landmarkImage: IMG_SUWAYDA,
     cities: [
@@ -550,288 +500,24 @@ export const SYRIAN_GOVERNORATES: Governorate[] = [
       { ar: 'شهبا', en: 'Shahba' },
       { ar: 'صلخد', en: 'Salkhad' },
     ],
-    dispatchWindow: { ar: '09:00 – 22:00 يومياً', en: '09:00 – 22:00 Daily' },
-    courierCount: 8,
   },
   {
     id: 'quneitra',
     name: { ar: 'القنيطرة', en: 'Quneitra' },
-    hubCity: { ar: 'القنيطرة وخان أرنبة', en: 'Quneitra & Khan Arnabah' },
-    etaMinutes: '75–115',
     region: 'south',
     landmarkImage: IMG_QUNEITRA,
     cities: [
       { ar: 'خان أرنبة', en: 'Khan Arnabah' },
       { ar: 'مدينة البعث', en: 'Al-Baath City' },
     ],
-    dispatchWindow: { ar: '09:00 – 21:00 يومياً', en: '09:00 – 21:00 Daily' },
-    courierCount: 6,
-  },
-];
-
-interface CuratedSeedTemplate {
-  slug: string;
-  category: StoreCategory | string;
-  audience?: AudienceType;
-  subType?: string;
-  sizes?: string[];
-  titleAr: string;
-  titleEn: string;
-  descriptionAr: string;
-  descriptionEn: string;
-  priceUSD: number;
-  imageUrl: string;
-  storeNameSuffixAr: string;
-}
-
-const BASE_CURATED_TEMPLATES: CuratedSeedTemplate[] = [
-  // Fashion: Men, Women, Kids with sizes
-  {
-    slug: 'fashion-men-cashmere',
-    category: 'fashion',
-    audience: 'men',
-    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-    titleAr: 'طقم كشمير وقميص كتان رجالي فاخر',
-    titleEn: 'Men’s Cashmere & Linen Gift Set',
-    descriptionAr: 'كنزة كشمير فاخرة مع قميص كتان وربطة حرير في صندوق إهداء أنيق.',
-    descriptionEn: 'Tailored cashmere knit, linen shirt & silk pocket square in a ribboned gift box.',
-    priceUSD: 140,
-    imageUrl: PROD_IMAGES.fashion,
-    storeNameSuffixAr: 'دار الأناقة للأزياء',
-  },
-  {
-    slug: 'fashion-women-silk',
-    category: 'fashion',
-    audience: 'women',
-    sizes: ['S', 'M', 'L', 'XL'],
-    titleAr: 'إطلالة حرير وشال كشمير نسائي',
-    titleEn: 'Women’s Silk & Cashmere Ensemble',
-    descriptionAr: 'طقم نسائي راقٍ من الحرير الطبيعي مع شال شتوي مطرّز وتغليف فاخر.',
-    descriptionEn: 'Fine silk blouse paired with an embroidered cashmere shawl in a presentation box.',
-    priceUSD: 155,
-    imageUrl: PROD_IMAGES.fashion,
-    storeNameSuffixAr: 'بوتيك روزا للفاشن',
-  },
-  {
-    slug: 'fashion-kids-eid',
-    category: 'fashion',
-    audience: 'kids',
-    sizes: ['4Y', '6Y', '8Y', '10Y', '12Y'],
-    titleAr: 'طقم ملابس أطفال أنيق للمناسبات',
-    titleEn: 'Kids’ Celebration Outfit Box',
-    descriptionAr: 'ملابس أطفال قطنية فاخرة بتفاصيل راقية وتغليف هدايا جاهز.',
-    descriptionEn: 'Soft organic cotton occasion outfit neatly boxed for young family members.',
-    priceUSD: 78,
-    imageUrl: PROD_IMAGES.fashion,
-    storeNameSuffixAr: 'عالم أزياء الصغار',
-  },
-
-  // Shoes: Men, Women, Kids with numeric shoe sizes
-  {
-    slug: 'shoes-men-loafer',
-    category: 'shoes',
-    audience: 'men',
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    titleAr: 'حذاء جلد وشمواه إيطالي رجالي',
-    titleEn: 'Men’s Suede & Leather Dress Shoes',
-    descriptionAr: 'حذاء رجالي فاخر من الجلد الطبيعي والشمواه مع علبة هدايا مبطنة.',
-    descriptionEn: 'Handcrafted suede loafers & classic leather dress shoes in an embossed gift box.',
-    priceUSD: 125,
-    imageUrl: PROD_IMAGES.shoes,
-    storeNameSuffixAr: 'دار الأحذية الملكية',
-  },
-  {
-    slug: 'shoes-women-classic',
-    category: 'shoes',
-    audience: 'women',
-    sizes: ['36', '37', '38', '39', '40', '41'],
-    titleAr: 'حذاء سهرة جلد طبيعي نسائي',
-    titleEn: 'Women’s Classic Leather Heels & Flats',
-    descriptionAr: 'تصميم نسائي مريح وفاخر من الجلد الطبيعي مع شريط تغليف حريري.',
-    descriptionEn: 'Refined women’s leather footwear curated in a luxury gift box.',
-    priceUSD: 118,
-    imageUrl: PROD_IMAGES.shoes,
-    storeNameSuffixAr: 'أتيليه الأحذية النسائية',
-  },
-  {
-    slug: 'shoes-kids-comfort',
-    category: 'shoes',
-    audience: 'kids',
-    sizes: ['26', '28', '30', '32', '34', '35'],
-    titleAr: 'حذاء أطفال جلد مريح للعيد',
-    titleEn: 'Kids’ Comfort Leather Footwear',
-    descriptionAr: 'حذاء أطفال طبي خفيف ومريح بعلبة هدايا فاخرة.',
-    descriptionEn: 'Lightweight cushioned leather shoes for kids, packaged for gifting.',
-    priceUSD: 62,
-    imageUrl: PROD_IMAGES.shoes,
-    storeNameSuffixAr: 'خطوة الصغار للأحذية',
-  },
-
-  // Accessories & Watches (Watches inside Accessories)
-  {
-    slug: 'acc-royal-watch',
-    category: 'accessories',
-    subType: 'watches',
-    titleAr: 'ساعة ميكانيكية ذهبية مع أزرار أكمام ونظارة',
-    titleEn: 'Rose-Gold Watch & Valet Accessories Set',
-    descriptionAr: 'ساعة ميكانيكية فاخرة بسوار جلد طبيعي مع أزرار أكمام ونظارة شمسية داخل علبة مخملية.',
-    descriptionEn: 'Mechanical rose-gold wristwatch, cufflinks & sunglasses in a velvet valet chest.',
-    priceUSD: 260,
-    imageUrl: PROD_IMAGES.accessories,
-    storeNameSuffixAr: 'غاليري الساعات والإكسسوارات',
-  },
-
-  // Mobiles, Phone Accessories & Laptops
-  {
-    slug: 'elec-smartphone-bundle',
-    category: 'electronics',
-    subType: 'mobiles',
-    titleAr: 'هاتف ذكي حديث مع سماعات لاسلكية مغلف كهدية',
-    titleEn: 'Flagship Smartphone & Wireless Earbuds Gift',
-    descriptionAr: 'أحدث هاتف ذكي مع سماعات أصلية وغطاء حماية فاخر وتغليف هدايا جاهز.',
-    descriptionEn: 'Latest flagship smartphone paired with wireless earbuds in a ribboned gift box.',
-    priceUSD: 690,
-    imageUrl: PROD_IMAGES.electronics,
-    storeNameSuffixAr: 'تيك غاليري للموبايلات واللابتوب',
-  },
-  {
-    slug: 'elec-ultrabook-laptop',
-    category: 'electronics',
-    subType: 'laptops',
-    titleAr: 'لابتوب نحيف ألترا بوك للعمل والدراسة',
-    titleEn: 'Slim Aluminum Ultrabook Laptop',
-    descriptionAr: 'جهاز لابتوب خفيف وعالي الأداء مع حقيبة حماية وتوصيل فوري للمستلم.',
-    descriptionEn: 'Sleek anodized aluminum ultrabook laptop with protective sleeve & express delivery.',
-    priceUSD: 890,
-    imageUrl: PROD_IMAGES.electronics,
-    storeNameSuffixAr: 'تيك غاليري للموبايلات واللابتوب',
-  },
-
-  // Restaurants & Cafes
-  {
-    slug: 'rest-family-feast',
-    category: 'restaurants',
-    subType: 'restaurants',
-    titleAr: 'وليمة مشاوي شامية فاخرة للعائلة + قهوة ضيافة',
-    titleEn: 'Grand Levant Family Feast & Café Tray',
-    descriptionAr: 'طبق مشاوي مشكلة بالزعفران والمكسرات مع مقبلات شامية طازجة وضيافة قهوة ساخنة.',
-    descriptionEn: 'Festive grilled meats, saffron rice, fresh salads & specialty coffee for the family.',
-    priceUSD: 88,
-    imageUrl: PROD_IMAGES.restaurants,
-    storeNameSuffixAr: 'مطعم ومقهى الديوان الشامي',
-  },
-
-  // Supermarket
-  {
-    slug: 'super-gourmet-hamper',
-    category: 'supermarket',
-    titleAr: 'سلة المؤونة والضيافة الفاخرة للعائلة',
-    titleEn: 'Grand Family Gourmet Pantry Basket',
-    descriptionAr: 'تشكيلة مختارة من زيت الزيتون البكر، الأجبان، المكسرات الحلبية، التمور والقهوة المختصة.',
-    descriptionEn: 'Curated basket of olive oil, artisanal cheeses, pistachios, gold dates & coffee.',
-    priceUSD: 95,
-    imageUrl: PROD_IMAGES.supermarket,
-    storeNameSuffixAr: 'سوبرماركت الخير المركزي',
-  },
-
-  // Home Appliances
-  {
-    slug: 'home-espresso-dinnerware',
-    category: 'home_appliances',
-    titleAr: 'ماكينة إسبريسو نحاسية مع طقم ضيافة سيراميك',
-    titleEn: 'Brass Espresso Maker & Ceramic Dinnerware Set',
-    descriptionAr: 'محضّرة قهوة إسبريسو بتصميم نحاسي فاخر مع أطباق وفناجين سيراميك وكؤوس كريستال.',
-    descriptionEn: 'Brushed brass espresso machine with matte ceramic dinnerware & crystal tea glasses.',
-    priceUSD: 235,
-    imageUrl: PROD_IMAGES.home_appliances,
-    storeNameSuffixAr: 'البيت الحديث للأدوات المنزلية',
-  },
-
-  // Perfumes & Incense (Unified)
-  {
-    slug: 'perfume-rose-amber',
-    category: 'perfumes',
-    subType: 'perfume',
-    titleAr: 'عطر ورد قاسيون والعنبر الملكي ١٠٠ مل',
-    titleEn: 'Qasioun Rose & Amber Extrait 100ml',
-    descriptionAr: 'خلاصة ورد المراح الدمشقي والعنبر الأبيض في زجاجة مضلّعة فاخرة.',
-    descriptionEn: 'Steam-distilled Damask rose & white ambergris in fluted crystal flacon.',
-    priceUSD: 190,
-    imageUrl: PROD_IMAGES.perfumes,
-    storeNameSuffixAr: 'دار عطور وبخور الشام',
-  },
-  {
-    slug: 'perfume-royal-oud',
-    category: 'perfumes',
-    subType: 'incense',
-    titleAr: 'مبخرة النحاس المطروق والعود المعتّق',
-    titleEn: 'Engraved Brass Mabkhara & Aged Oud',
-    descriptionAr: 'مبخرة نحاس منقوشة مع ٣٠ غرام عود معتّق فاخر في علبة كتان فاخرة.',
-    descriptionEn: 'Hand-hammered antique brass mabkhara with 30g aged agarwood chips.',
-    priceUSD: 210,
-    imageUrl: PROD_IMAGES.oud,
-    storeNameSuffixAr: 'دار عطور وبخور الشام',
-  },
-
-  // Gifts & Antiques (Unified: Florals + Mother-of-Pearl Antiques)
-  {
-    slug: 'gifts-sadaf-chest',
-    category: 'gifts_antiques',
-    subType: 'antiques',
-    titleAr: 'صندوق الصدف الدمشقي المطعّم يدوياً',
-    titleEn: 'Mother-of-Pearl Inlaid Keepsake Chest',
-    descriptionAr: 'تحفة دمشقية من خشب الجوز المطعّم بالصدف الطبيعي وبطانة الحرير.',
-    descriptionEn: 'Hand-inlaid walnut & iridescent mother-of-pearl keepsake chest.',
-    priceUSD: 240,
-    imageUrl: PROD_IMAGES.pearl,
-    storeNameSuffixAr: 'دار الهدايا والتحف الدمشقية',
-  },
-  {
-    slug: 'gifts-ward-hatbox',
-    category: 'gifts_antiques',
-    subType: 'flowers',
-    titleAr: 'صندوق ورد الشام والياسمين الحريري',
-    titleEn: 'Ward Al-Sham Silk Rose Hatbox',
-    descriptionAr: '٣٦ وردة جوري دمشقي مع أغصان الفل وشريط حريري وبطاقة إهداء.',
-    descriptionEn: '36 fresh Damask roses & Arabian jasmine in a charcoal linen hatbox.',
-    priceUSD: 115,
-    imageUrl: PROD_IMAGES.roses,
-    storeNameSuffixAr: 'دار الهدايا والتحف الدمشقية',
   },
 ];
 
 export function getFlagshipProductsForGovernorate(
-  govId: string,
-  cityFilter?: LocalizedText | null
+  _govId: string,
+  _cityFilter?: LocalizedText | null
 ): StoreProduct[] {
-  const govs = getSyrianGovernorates();
-  const gov = govs.find((g) => g.id === govId) || govs[0];
-  return BASE_CURATED_TEMPLATES.map((tpl, idx) => {
-    const assignedCity =
-      cityFilter ||
-      (gov.cities.length > 0 ? gov.cities[idx % gov.cities.length] : gov.name);
-    const citySlug = assignedCity.en.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    return {
-      productId: `flagship-${gov.id}-${citySlug}-${tpl.slug}`,
-      storeId: `flagship-store-${gov.id}-${tpl.category}`,
-      storeName: `${tpl.storeNameSuffixAr} — ${assignedCity.ar}`,
-      ownerUid: 'syriana-flagship-hub',
-      governorateId: gov.id,
-      city: assignedCity.ar,
-      category: tpl.category,
-      audience: tpl.audience,
-      subType: tpl.subType,
-      sizes: tpl.sizes,
-      titleAr: tpl.titleAr,
-      titleEn: tpl.titleEn,
-      descriptionAr: tpl.descriptionAr,
-      descriptionEn: tpl.descriptionEn,
-      priceUSD: tpl.priceUSD,
-      imageUrl: tpl.imageUrl,
-      active: true,
-      isFlagshipSeed: true,
-    };
-  });
+  return [];
 }
 
 export function getSyrianGovernorates(): Governorate[] {
