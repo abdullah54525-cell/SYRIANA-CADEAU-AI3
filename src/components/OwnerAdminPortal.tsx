@@ -1408,11 +1408,16 @@ export function OwnerAdminPortal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => void removeStoreByStaffOrOwner(st.storeId)}
-                      className="p-2 text-[#CE1126] hover:bg-red-50 rounded-lg cursor-pointer"
-                      aria-label="Delete store"
+                      onClick={() => {
+                        if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
+                          void removeStoreByStaffOrOwner(st.storeId);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#CE1126] bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer"
+                      aria-label={lang === 'ar' ? 'حذف المتجر نهائياً' : 'Delete store permanently'}
                     >
                       <Trash2 className="w-4 h-4" />
+                      <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
                     </button>
                   </div>
                 </div>
