@@ -1,0 +1,115 @@
+import { ImagePlus, MapPin, Plus, Save, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { Governorate, Language, LocalizedText, PlatformCatalogConfig } from '../types';
+
+interface Props {
+  lang: Language;
+  config: PlatformCatalogConfig;
+  onSave: (config: PlatformCatalogConfig) => Promise<void>;
+}
+
+const emptyText = (): LocalizedText => ({ ar: '', en: '' });
+
+export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
+  const [draft, setDraft] = useState<PlatformCatalogConfig>(config);
+  const [selectedGovId, setSelectedGovId] = useState(SYRIAN_GOVERNORATES[0].id);
+  const [newCityAr, setNewCityAr] = useState('');
+  const [newCityEn, setNewCityEn] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    setDraft(config);
+  }, [config]);
+
+  const selectedGov = useMemo<Governorate>(
+    () => SYRIAN_GOVERNORATES.find((item) => item.id === selectedGovId) || SYRIAN_GOVERNORATES[0],
+    [selectedGovId]
+  );
+  const cities = draft.governorateCities[selectedGov.id] || selectedGov.cities;
+
+  const updateDraft = (next: Partial<PlatformCatalogConfig>) => setDraft((prev) => ({ ...prev, ...next }));
+  const save = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      await onSave(draft);
+      setMessage(lang === 'ar' ? 'تم حفظ إعدادات المحافظات والمدن والأقسام.' : 'Catalog settings saved.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر الحفظ.' : 'Save failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addCity = () => {
+    if (!newCityAr.trim()) return;
+    const nextCities = [...cities, { ar: newCityAr.trim(), en: newCityEn.trim() || newCityAr.trim() }];
+    updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } });
+    setNewCityAr('');
+    setNewCityEn('');
+  };
+
+  const removeCity = (index: number) => {
+    const nextCities = cities.filter((_, cityIndex) => cityIndex !== index);
+    updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } });
+  };
+
+  const setGovImage = (image: string) => {
+    updateDraft({ governorateImages: { ...draft.governorateImages, [selectedGov.id]: image.trim() } });
+  };
+
+  const setCategoryImage = (categoryId: string, image: string) => {
+    updateDraft({ categoryImages: { ...draft.categoryImages, [categoryId]: image.trim() } });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-bold text-[#141517]">{lang === 'ar' ? 'إدارة المحافظات والمدن والأقسام' : 'Catalog Governance'}</h2>
+            <p className="text-xs text-[#5B554E] mt-1">{lang === 'ar' ? 'التعديلات تحفظ في Firestore وتظهر للتطبيق بعد المزامنة. يمكن منح هذه الصلاحية للآدمن أو الموظف.' : 'Changes are stored in Firestore and synchronized to the customer app.'}</p>
+          </div>
+          <button type="button" onClick={() => void save()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#007A3D] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer">
+            <Save className="h-4 w-4" />{busy ? (lang === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (lang === 'ar' ? 'حفظ كل التعديلات' : 'Save all changes')}
+          </button>
+        </div>
+        {message && <div className="rounded-lg border border-[#C6DDD1] bg-[#EAF4EE] p-3 text-xs font-semibold text-[#073B21]">{message}</div>}
+
+        <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+          <div className="space-y-2">
+            {SYRIAN_GOVERNORATES.map((gov) => (
+              <button key={gov.id} type="button" onClick={() => setSelectedGovId(gov.id)} className={`w-full rounded-xl border px-3 py-2.5 text-right text-xs font-bold cursor-pointer ${selectedGov.id === gov.id ? 'border-[#007A3D] bg-[#EAF4EE] text-[#073B21]' : 'border-[#DCD7CB] bg-white text-[#4B4E52]'}`}>
+                <span className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />{gov.name[lang]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="space-y-4">
+            <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3">
+              <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'صورة المحافظة' : 'Governorate image URL'}</label>
+              <div className="flex gap-2">
+                <input dir="ltr" value={draft.governorateImages[selectedGov.id] || selectedGov.landmarkImage} onChange={(event) => setGovImage(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
+                <ImagePlus className="mt-2 h-4 w-4 shrink-0 text-[#007A3D]" />
+              </div>
+              <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'مدن المحافظة' : 'Cities'}</label>
+              <div className="flex flex-wrap gap-2">{cities.map((city, index) => <span key={`${city.ar}-${index}`} className="inline-flex items-center gap-1 rounded-full border border-[#DCD7CB] bg-[#F8FAF9] px-2.5 py-1 text-[11px]">{city[lang]}<button type="button" onClick={() => removeCity(index)} className="text-[#CE1126] cursor-pointer"><Trash2 className="h-3 w-3" /></button></span>)}</div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input value={newCityAr} onChange={(event) => setNewCityAr(event.target.value)} placeholder="اسم المدينة بالعربية" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input dir="ltr" value={newCityEn} onChange={(event) => setNewCityEn(event.target.value)} placeholder="City name in English" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><button type="button" onClick={addCity} className="inline-flex items-center justify-center rounded-lg bg-[#141517] px-3 py-2 text-white cursor-pointer"><Plus className="h-4 w-4" /></button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
+        <h3 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'صور أقسام المتاجر' : 'Store category images'}</h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          {CATEGORY_CARDS.map((category) => {
+            const label = draft.categoryLabels[category.id] || STORE_CATEGORY_LABELS[category.id] || category.label;
+            return <div key={category.id} className="rounded-xl border border-[#DCD7CB] bg-white p-3 space-y-2"><div className="text-xs font-bold text-[#16241E]">{label[lang]}</div><input dir="ltr" value={draft.categoryImages[category.id] || category.image} onChange={(event) => setCategoryImage(category.id, event.target.value)} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-[11px]" /></div>;
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -91,8 +91,18 @@ export interface StaffPermission {
   canExecutePayouts?: boolean;
   canManageTeam?: boolean;
   canAccessHighMgmtChat?: boolean;
+  canManageCatalog?: boolean;
   assignedBy: string;
   updatedAt?: unknown;
+}
+
+export interface PlatformCatalogConfig {
+  governorateImages: Record<string, string>;
+  governorateCities: Record<string, LocalizedText[]>;
+  categoryImages: Record<string, string>;
+  categoryLabels: Record<string, LocalizedText>;
+  updatedAt?: unknown;
+  updatedBy?: string;
 }
 
 export interface Store {

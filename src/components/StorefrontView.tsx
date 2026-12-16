@@ -38,6 +38,7 @@ import {
   Governorate,
   Language,
   LocalizedText,
+  PlatformCatalogConfig,
   StoreProduct,
 } from '../types';
 
@@ -59,6 +60,8 @@ interface StorefrontViewProps {
   onSelectDeliveryCity: (city: string | null) => void;
   onAddToBag: (product: StoreProduct, selectedSize?: string) => void;
   onOpenStoreChat?: (storeId: string, storeName: string) => void;
+  platformCatalog?: PlatformCatalogConfig;
+  governorates?: typeof SYRIAN_GOVERNORATES;
 }
 
 type DrillLevel = 'governorates' | 'cities' | 'city_stores';
@@ -183,6 +186,8 @@ export function StorefrontView({
   onSelectDeliveryCity,
   onAddToBag,
   onOpenStoreChat,
+  platformCatalog,
+  governorates = SYRIAN_GOVERNORATES,
 }: StorefrontViewProps) {
   const [drillLevel, setDrillLevel] = useState<DrillLevel>('governorates');
   const [showAll14Grid, setShowAll14Grid] = useState(false);
@@ -295,7 +300,7 @@ export function StorefrontView({
         combined.push(item);
       }
     }
-    for (const gov of SYRIAN_GOVERNORATES) {
+    for (const gov of governorates) {
       for (const item of getFlagshipProductsForGovernorate(gov.id, null)) {
         if (!seen.has(item.productId)) {
           seen.add(item.productId);
@@ -314,7 +319,7 @@ export function StorefrontView({
       .filter((item) => {
         if (item.governorateId !== selectedGovernorate.id) return false;
         if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, item.city)) return false;
-        const gov = SYRIAN_GOVERNORATES.find((g) => g.id === item.governorateId);
+        const gov = governorates.find((g) => g.id === item.governorateId);
         const catAr = STORE_CATEGORY_LABELS[item.category].ar.toLowerCase();
         const catEn = STORE_CATEGORY_LABELS[item.category].en.toLowerCase();
         const hay = [
@@ -375,7 +380,7 @@ export function StorefrontView({
   ]);
 
   const handleEnterGovernorate = (id: string) => {
-    const gov = SYRIAN_GOVERNORATES.find((g) => g.id === id);
+    const gov = governorates.find((g) => g.id === id);
     onSelectGovernorate(id);
     setSelectedCityObj(null);
     setSelectedStoreFilter('all');
@@ -447,7 +452,7 @@ export function StorefrontView({
                 onChange={(e) => handleEnterGovernorate(e.target.value)}
                 className="appearance-none bg-transparent font-bold text-[#0D5D43] pe-5 ps-1 py-0.5 cursor-pointer focus:outline-none"
               >
-                {SYRIAN_GOVERNORATES.map((g) => (
+                {governorates.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name[lang]}
                   </option>
@@ -591,7 +596,7 @@ export function StorefrontView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[520px] overflow-y-auto pe-1">
                     {universalSearchResults.matchingProducts.slice(0, 24).map((product) => {
                       const prodGov =
-                        SYRIAN_GOVERNORATES.find((g) => g.id === product.governorateId) ||
+                        governorates.find((g) => g.id === product.governorateId) ||
                         selectedGovernorate;
                       const hasSizes = Boolean(product.sizes && product.sizes.length > 0);
                       const chosenSize = hasSizes
@@ -761,7 +766,7 @@ export function StorefrontView({
           </section>
 
           {/* Horizontal Scrollable Governorates Strip (Left-to-Right / Right-to-Left + All 14 Toggle) */}
-          <section ref={govSectionRef} id="governorates-step" className="space-y-4 rounded-[28px] border border-white/80 bg-white/55 p-4 sm:p-5 shadow-[0_14px_35px_rgba(13,93,67,0.08)] backdrop-blur-sm">
+          <section ref={govSectionRef} id="governorates-step" style={{ backgroundImage: `linear-gradient(135deg, rgba(255,255,255,0.58), rgba(226,243,234,0.72)), url(${import.meta.env.BASE_URL}icon.svg)`, backgroundSize: 'cover, 260px', backgroundPosition: 'center, 88% 22%', backgroundRepeat: 'no-repeat' }} className="space-y-4 rounded-[28px] border border-white/80 bg-[#DDEFE5]/80 p-4 sm:p-5 shadow-[0_14px_35px_rgba(13,93,67,0.08)] backdrop-blur-sm">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
@@ -815,7 +820,7 @@ export function StorefrontView({
                   : 'flex gap-3.5 overflow-x-auto no-scrollbar scroll-smooth pb-2 snap-x'
               }
             >
-              {SYRIAN_GOVERNORATES.map((gov) => {
+              {governorates.map((gov) => {
                 const isSelected = gov.id === selectedGovernorate.id;
                 return (
                   <button
@@ -1204,7 +1209,7 @@ export function StorefrontView({
                   }`}
                 >
                   <img
-                    src={cat.image}
+                    src={platformCatalog?.categoryImages[cat.id] || cat.image}
                     alt={cat.label[lang]}
                     referrerPolicy="no-referrer"
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

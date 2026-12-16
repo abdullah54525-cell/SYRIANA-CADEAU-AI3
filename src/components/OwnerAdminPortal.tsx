@@ -43,6 +43,7 @@ import {
 } from '../services/firestoreService';
 import { ChatBoardHighManagement } from './ChatBoardHighManagement';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
+import { PlatformCatalogPanel } from './PlatformCatalogPanel';
 import {
   AppUser,
   Currency,
@@ -55,6 +56,7 @@ import {
   StoreCategory,
   SupportIssue,
   UserProfile,
+  PlatformCatalogConfig,
 } from '../types';
 
 interface OwnerAdminPortalProps {
@@ -62,6 +64,8 @@ interface OwnerAdminPortalProps {
   currency: Currency;
   firebaseUser: AppUser | null;
   onGoCustomerAuth: () => void;
+  platformCatalog: PlatformCatalogConfig;
+  onSavePlatformCatalog: (config: PlatformCatalogConfig) => Promise<void>;
 }
 
 type AdminTab =
@@ -73,12 +77,15 @@ type AdminTab =
   | 'orders'
   | 'treasury'
   | 'accounting'
+  | 'catalog'
   | 'security';
 
 export function OwnerAdminPortal({
   lang,
   currency,
   firebaseUser,
+  platformCatalog,
+  onSavePlatformCatalog,
 }: OwnerAdminPortalProps) {
   const isOwner = isOwnerEmail(firebaseUser?.email);
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -119,6 +126,7 @@ export function OwnerAdminPortal({
     canMonitorOrders: true,
     canResolveIssues: true,
     canTrackDeliveries: true,
+    canManageCatalog: false,
   });
 
   // Owner Direct Add & Activate Store Form
@@ -439,6 +447,7 @@ export function OwnerAdminPortal({
       uid: staff.uid,
       email: staff.email,
       fullName: staff.fullName,
+      roleType: staff.roleType,
       active: field === 'active' ? !staff.active : staff.active,
       canAddStores: field === 'canAddStores' ? !staff.canAddStores : staff.canAddStores,
       canRemoveStores: field === 'canRemoveStores' ? !staff.canRemoveStores : staff.canRemoveStores,
@@ -447,6 +456,12 @@ export function OwnerAdminPortal({
       canResolveIssues: field === 'canResolveIssues' ? !staff.canResolveIssues : staff.canResolveIssues,
       canTrackDeliveries:
         field === 'canTrackDeliveries' ? !staff.canTrackDeliveries : staff.canTrackDeliveries,
+      canManageCatalog:
+        field === 'canManageCatalog' ? !staff.canManageCatalog : staff.canManageCatalog,
+      canManageAccounting: staff.canManageAccounting,
+      canExecutePayouts: staff.canExecutePayouts,
+      canManageTeam: staff.canManageTeam,
+      canAccessHighMgmtChat: staff.canAccessHighMgmtChat,
     });
     setStaffList(await fetchAllStaffPermissions());
   };
@@ -527,6 +542,7 @@ export function OwnerAdminPortal({
     { key: 'orders', label: lang === 'ar' ? `الطلبات والمشاكل (${orders.length})` : 'Orders & Issues' },
     { key: 'treasury', label: lang === 'ar' ? 'التحويلات وكشف الحساب' : 'Treasury & Statements' },
     { key: 'accounting', label: lang === 'ar' ? '⚖️ النظام المحاسبي (Part 5)' : 'Accounting' },
+    { key: 'catalog', label: lang === 'ar' ? '🗺️ المحافظات والمدن وصور الأقسام' : 'Catalog & Media' },
     { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
@@ -888,6 +904,7 @@ export function OwnerAdminPortal({
                   ['canMonitorOrders', lang === 'ar' ? 'مراقبة الطلبات' : 'Monitor Orders'],
                   ['canTrackDeliveries', lang === 'ar' ? 'تتبع التسليم' : 'Track Delivery'],
                   ['canResolveIssues', lang === 'ar' ? 'حل المشاكل' : 'Resolve Issues'],
+                  ['canManageCatalog', lang === 'ar' ? 'إدارة المحافظات والأقسام' : 'Manage Catalog'],
                 ] as const
               ).map(([key, label]) => (
                 <label
@@ -1767,6 +1784,14 @@ export function OwnerAdminPortal({
             </div>
           </div>
         </div>
+      )}
+
+      {activeTab === 'catalog' && (
+        <PlatformCatalogPanel
+          lang={lang}
+          config={platformCatalog}
+          onSave={onSavePlatformCatalog}
+        />
       )}
 
       {/* TAB: SECURITY CENTER (PDF PAGE 35 & 38) */}

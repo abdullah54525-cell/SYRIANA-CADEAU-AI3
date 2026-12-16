@@ -76,7 +76,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'email', 'fullName', 'active', 'canAddStores', 'canRemoveStores',
           'canApproveStores', 'canMonitorOrders', 'canResolveIssues', 'canTrackDeliveries',
-          'assignedBy', 'updatedAt'
+          'roleType', 'canManageAccounting', 'canExecutePayouts', 'canManageTeam',
+          'canAccessHighMgmtChat', 'canManageCatalog', 'assignedBy', 'updatedAt'
         ])
         && data.uid is string && data.uid.size() >= 4 && data.uid.size() <= 128
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
@@ -88,6 +89,12 @@ service cloud.firestore {
         && data.canMonitorOrders is bool
         && data.canResolveIssues is bool
         && data.canTrackDeliveries is bool
+        && (!('roleType' in data) || data.roleType in ['employee', 'admin', 'manager', 'accountant'])
+        && (!('canManageAccounting' in data) || data.canManageAccounting is bool)
+        && (!('canExecutePayouts' in data) || data.canExecutePayouts is bool)
+        && (!('canManageTeam' in data) || data.canManageTeam is bool)
+        && (!('canAccessHighMgmtChat' in data) || data.canAccessHighMgmtChat is bool)
+        && (!('canManageCatalog' in data) || data.canManageCatalog is bool)
         && data.assignedBy is string && data.assignedBy.size() >= 3 && data.assignedBy.size() <= 160
         && data.updatedAt is timestamp;
     }
@@ -470,6 +477,29 @@ service cloud.firestore {
           )
         );
       allow delete: if isOwner() && isValidId(issueId);
+    }
+
+    // --- Centralized audited chat ---
+    match /chatChannels/{channelId}/messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(channelId)
+        && isValidId(messageId)
+        && incoming().keys().hasAll(['id', 'channelId', 'senderId', 'senderName', 'senderRole', 'text', 'timestamp'])
+        && incoming().keys().hasOnly(['id', 'channelId', 'senderId', 'senderName', 'senderRole', 'text', 'timestamp', 'customQuote', 'isAnnouncement', 'priority'])
+        && incoming().id == messageId
+        && incoming().channelId == channelId
+        && incoming().senderId == request.auth.uid
+        && incoming().senderRole in ['customer', 'merchant', 'admin', 'owner', 'staff']
+        && incoming().senderName is string && incoming().senderName.size() >= 1 && incoming().senderName.size() <= 120
+        && incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 4000
+        && incoming().timestamp is number;
+      allow update, delete: if false;
+    }
+
+    match /platformConfig/catalog {
+      allow read: if true;
+      allow write: if isOwner() || isStaffWith('canManageCatalog');
     }
   }
 }

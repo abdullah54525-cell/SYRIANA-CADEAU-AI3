@@ -19,6 +19,8 @@ import {
   fetchUserProfile,
   getLocalFallbackSession,
   subscribeAllActiveProducts,
+  savePlatformCatalog,
+  subscribePlatformCatalog,
 } from './services/firestoreService';
 import {
   canonicalDeliveryCity,
@@ -34,6 +36,7 @@ import {
   StaffPermission,
   StoreProduct,
   UserProfile,
+  PlatformCatalogConfig,
 } from './types';
 
 function readStored<T>(key: string, fallback: T): T {
@@ -95,6 +98,12 @@ export default function App() {
   const [staffPerm, setStaffPerm] = useState<StaffPermission | null>(() => initialFallback?.staffPerm || null);
 
   const [liveAllProducts, setLiveAllProducts] = useState<StoreProduct[]>([]);
+  const [platformCatalog, setPlatformCatalog] = useState<PlatformCatalogConfig>({
+    governorateImages: {},
+    governorateCities: {},
+    categoryImages: {},
+    categoryLabels: {},
+  });
   const [cart, setCart] = useState<CartItem[]>(() => readStored<CartItem[]>('sc_cart', []));
   const [bagOpen, setBagOpen] = useState(false);
   const [storeConflictModal, setStoreConflictModal] = useState<{
@@ -210,13 +219,24 @@ export default function App() {
     return () => unsub();
   }, []);
 
+  useEffect(() => subscribePlatformCatalog(setPlatformCatalog), []);
+
   const liveGovProducts = useMemo(
     () => liveAllProducts.filter((p) => p.governorateId === selectedGovId),
     [liveAllProducts, selectedGovId]
   );
 
+  const configuredGovernorates = useMemo(
+    () => SYRIAN_GOVERNORATES.map((governorate) => ({
+      ...governorate,
+      landmarkImage: platformCatalog.governorateImages[governorate.id] || governorate.landmarkImage,
+      cities: platformCatalog.governorateCities[governorate.id] || governorate.cities,
+    })),
+    [platformCatalog]
+  );
+
   const selectedGovernorate =
-    SYRIAN_GOVERNORATES.find((g) => g.id === selectedGovId) || SYRIAN_GOVERNORATES[0];
+    configuredGovernorates.find((g) => g.id === selectedGovId) || configuredGovernorates[0];
 
   const handleSelectGovernorate = (newGovId: string) => {
     if (newGovId !== selectedGovId && cart.length > 0) {
@@ -431,6 +451,8 @@ export default function App() {
               onOpenStoreChat={(storeId, storeName) =>
                 setActiveChatModal({ isOpen: true, storeId, storeName })
               }
+              governorates={configuredGovernorates}
+              platformCatalog={platformCatalog}
             />
           )
         ) : (
@@ -463,6 +485,11 @@ export default function App() {
                 lang={lang}
                 currency={currency}
                 firebaseUser={firebaseUser}
+                platformCatalog={platformCatalog}
+                onSavePlatformCatalog={async (next) => {
+                  setPlatformCatalog(next);
+                  await savePlatformCatalog(next);
+                }}
                 onGoCustomerAuth={() => {
                   setPortalMode('customer');
                   setActiveCustomerTab('account');

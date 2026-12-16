@@ -68,7 +68,7 @@ export function CustomerMerchantChatModal({
         // Seed initial welcome message from the store
         sendChatMessage({
           channelId,
-          senderId: `merchant-${storeId}`,
+          senderId: currentUser?.uid || `merchant-${storeId}`,
           senderName: storeName,
           senderRole: 'merchant',
           text: `مرحباً بك في ${storeName}! يسعدنا خدمتك والاتفاق على أي تفاصيل أو إضافات خاصة لطلبك قبل إتمام الدفع. أرقام الهواتف محجوبة هنا بالكامل لحماية خصوصيتك وسلامة الطلب.`,
@@ -118,7 +118,7 @@ export function CustomerMerchantChatModal({
 
     sendChatMessage({
       channelId,
-      senderId: `merchant-${storeId}`,
+      senderId: currentUser?.uid || `merchant-${storeId}`,
       senderName: storeName,
       senderRole: 'merchant',
       text: `عرض سعر إضافي مخصص متفق عليه: "${quote.title}" بقيمة $${amount.toFixed(2)}. يمكنك إضافته لسلتك الآن.`,

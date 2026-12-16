@@ -45,6 +45,7 @@ import {
   Store,
   StoreProduct,
   SupportIssue,
+  PlatformCatalogConfig,
   UserProfile,
   UserRole,
 } from '../types';
@@ -955,6 +956,34 @@ export function subscribeAllStores(onData: (stores: Store[]) => void): () => voi
   }
 }
 
+const EMPTY_PLATFORM_CATALOG: PlatformCatalogConfig = {
+  governorateImages: {},
+  governorateCities: {},
+  categoryImages: {},
+  categoryLabels: {},
+};
+
+export function subscribePlatformCatalog(onData: (config: PlatformCatalogConfig) => void): () => void {
+  const ref = doc(db, 'platformConfig', 'catalog');
+  return onSnapshot(
+    ref,
+    (snap) => onData(snap.exists() ? ({ ...EMPTY_PLATFORM_CATALOG, ...snap.data() } as PlatformCatalogConfig) : EMPTY_PLATFORM_CATALOG),
+    () => onData(EMPTY_PLATFORM_CATALOG)
+  );
+}
+
+export async function savePlatformCatalog(config: PlatformCatalogConfig): Promise<void> {
+  try {
+    await setDoc(doc(db, 'platformConfig', 'catalog'), {
+      ...config,
+      updatedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'platformConfig/catalog');
+  }
+}
+
 export function subscribeAllOrders(onData: (orders: GiftOrder[]) => void): () => void {
   onData([]);
   try {
@@ -1061,6 +1090,7 @@ export async function createStaffAccountByOwner(params: {
   canMonitorOrders: boolean;
   canResolveIssues: boolean;
   canTrackDeliveries: boolean;
+  canManageCatalog?: boolean;
 }): Promise<StaffPermission> {
   const cleanEmail = params.email.trim().toLowerCase();
   const cleanName = params.fullName.trim();
@@ -1091,6 +1121,7 @@ export async function createStaffAccountByOwner(params: {
     canMonitorOrders: params.canMonitorOrders,
     canResolveIssues: params.canResolveIssues,
     canTrackDeliveries: params.canTrackDeliveries,
+    canManageCatalog: Boolean(params.canManageCatalog),
     assignedBy,
     updatedAt: serverTimestamp(),
   };

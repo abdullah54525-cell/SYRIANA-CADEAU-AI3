@@ -1,4 +1,6 @@
+import { addDoc, collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { ChatMessage, ChatPermissionSettings, ChatRestrictionMode, CustomQuote, StoreProduct } from '../types';
+import { auth, db } from '../firebase';
 
 const CHAT_STORAGE_KEY = 'sc_chat_messages_v2';
 const CHAT_SETTINGS_KEY = 'sc_chat_settings_v2';
@@ -206,6 +208,11 @@ export function sendChatMessage(msg: Omit<ChatMessage, 'id' | 'timestamp'>): Cha
 
   // Dispatch live reactive event across components
   window.dispatchEvent(new CustomEvent('sc_new_chat_message', { detail: newMsg }));
+  if (auth.currentUser && msg.senderId === auth.currentUser.uid) {
+    void addDoc(collection(db, 'chatChannels', msg.channelId, 'messages'), newMsg).catch(() => {
+      // Keep the local message when Firestore is offline or unavailable in preview.
+    });
+  }
   return newMsg;
 }
 
@@ -216,8 +223,31 @@ export function subscribeChannelMessages(channelId: string, callback: (msgs: Cha
     callback(filtered);
   };
 
-  // Initial call
+  // Initial local call keeps the chat responsive while Firestore connects.
   filterAndEmit();
+
+  let firestoreUnsubscribe: (() => void) | undefined;
+  if (auth.currentUser) {
+    try {
+      const messagesQuery = query(
+        collection(db, 'chatChannels', channelId, 'messages'),
+        orderBy('timestamp', 'asc'),
+        limit(200)
+      );
+      firestoreUnsubscribe = onSnapshot(messagesQuery, (snap) => {
+        const remoteMessages = snap.docs.map((item) => item.data() as ChatMessage);
+        const localMessages = getAllChatMessages().filter((item) => item.channelId === channelId);
+        const merged = [...remoteMessages, ...localMessages.filter((local) => !remoteMessages.some((remote) => remote.id === local.id))]
+          .sort((a, b) => a.timestamp - b.timestamp)
+          .slice(-200);
+        callback(merged);
+      }, () => {
+        // Keep the local fallback on permission/network errors.
+      });
+    } catch {
+      // Firestore may be unavailable in preview builds.
+    }
+  }
 
   const handleUpdate = () => {
     filterAndEmit();
@@ -227,6 +257,7 @@ export function subscribeChannelMessages(channelId: string, callback: (msgs: Cha
   window.addEventListener('storage', handleUpdate);
 
   return () => {
+    firestoreUnsubscribe?.();
     window.removeEventListener('sc_new_chat_message', handleUpdate);
     window.removeEventListener('storage', handleUpdate);
   };

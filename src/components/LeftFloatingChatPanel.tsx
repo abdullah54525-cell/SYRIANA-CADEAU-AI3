@@ -35,6 +35,7 @@ export function LeftFloatingChatPanel({
   const [targetStoreId, setTargetStoreId] = useState('store-damascus-roses');
   const [targetStoreName, setTargetStoreName] = useState('متجر الورد الدمشقي');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesLengthRef = useRef(0);
 
   const channelId =
     activeChannel === 'high_mgmt'
@@ -48,13 +49,14 @@ export function LeftFloatingChatPanel({
     if (!isOpen) return;
     const unsub = subscribeChannelMessages(channelId, (msgs) => {
       // Play chime if new message arrived
-      if (msgs.length > messages.length && messages.length > 0) {
+      if (msgs.length > messagesLengthRef.current && messagesLengthRef.current > 0) {
         playChatChimeSound();
       }
+      messagesLengthRef.current = msgs.length;
       setMessages(msgs);
     });
     return () => unsub();
-  }, [isOpen, channelId, messages.length]);
+  }, [isOpen, channelId]);
 
   // Scroll to bottom
   useEffect(() => {
