@@ -124,16 +124,16 @@ export function OwnerAdminPortal({
   const [staffErrorMsg, setStaffErrorMsg] = useState('');
   const [permFlags, setPermFlags] = useState({
     canAddStores: true,
-    canRemoveStores: false,
+    canRemoveStores: true,
     canApproveStores: true,
     canMonitorOrders: true,
     canResolveIssues: true,
     canTrackDeliveries: true,
-    canManageCatalog: false,
-    canManageAccounting: false,
-    canExecutePayouts: false,
-    canManageTeam: false,
-    canAccessHighMgmtChat: false,
+    canManageCatalog: true,
+    canManageAccounting: true,
+    canExecutePayouts: true,
+    canManageTeam: true,
+    canAccessHighMgmtChat: true,
   });
 
   // Owner Direct Add & Activate Store Form
@@ -785,8 +785,8 @@ export function OwnerAdminPortal({
                 </h2>
                 <p className="text-xs text-[#4B4E52] mt-1">
                   {lang === 'ar'
-                    ? 'أنشئ حساب الموظف مباشرة بإيميله وكلمة سره، أو اختر حساباً مسجلاً وحدد الصلاحيات التي تمنحها له.'
-                    : 'Create a staff login directly with email & password, or select any registered account and assign granular permissions.'}
+                    ? 'تظهر كل صلاحيات التطبيق أمامك مفعلة افتراضياً؛ أوقف ما لا تريد منحه قبل الحفظ. لا يستطيع الموظف الدخول إلى ما لم تحفظه له.'
+                    : 'Every application permission starts enabled so you can turn off anything before saving. Staff can only access permissions you save.'}
                 </p>
               </div>
 

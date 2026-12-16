@@ -698,9 +698,10 @@ export function StorefrontView({
 
       {/* LEVEL 1: EXACT DESIGN HOMEPAGE — Emerald Gift Box Hero + Horizontal 14 Governorates Strip + Clean Gift Divisions */}
       {drillLevel === 'governorates' && (
-        <div className="relative max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-8 overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_8%_16%,rgba(72,150,108,0.28),transparent_30%),radial-gradient(circle_at_92%_58%,rgba(126,183,145,0.30),transparent_34%),linear-gradient(145deg,#c8dfd0_0%,#e3efe6_48%,#b9d5c2_100%)]">
-          <div className="absolute -top-24 -end-24 w-72 h-72 rounded-full border-[24px] border-white/35 pointer-events-none" />
+        <div className="relative max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-8 overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_8%_12%,rgba(229,190,80,0.26),transparent_25%),radial-gradient(circle_at_92%_56%,rgba(46,142,102,0.30),transparent_34%),linear-gradient(145deg,#123f31_0%,#0d5d43_40%,#d9e9dc_40.5%,#f5f0dc_100%)]">
+          <div className="absolute -top-24 -end-24 w-72 h-72 rounded-full border-[24px] border-[#f5d77a]/25 pointer-events-none" />
           <div className="absolute top-[38%] -start-28 w-64 h-64 rounded-full border-[18px] border-[#b9dfc8]/30 pointer-events-none" />
+          <div className="absolute top-[28%] end-[18%] w-3 h-3 rounded-full bg-[#e2b448]/80 shadow-[0_0_0_8px_rgba(226,180,72,0.12)] pointer-events-none" />
           <div className="relative z-10">
           {/* Studio Emerald Hero Banner Card */}
           <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#177A59] via-[#0D5D43] to-[#083E2C] text-white shadow-[0_14px_38px_rgba(13,93,67,0.20)]">
@@ -766,7 +767,7 @@ export function StorefrontView({
           </section>
 
           {/* Horizontal Scrollable Governorates Strip (Left-to-Right / Right-to-Left + All 14 Toggle) */}
-          <section ref={govSectionRef} id="governorates-step" className="space-y-4 rounded-[28px] border border-white/70 bg-[#BFDAC9]/95 p-4 sm:p-5 shadow-[0_14px_35px_rgba(13,93,67,0.12)]">
+          <section ref={govSectionRef} id="governorates-step" className="space-y-4 rounded-[28px] border border-[#e4c66b]/45 bg-[linear-gradient(135deg,rgba(249,244,222,0.98),rgba(199,226,208,0.96))] p-4 sm:p-5 shadow-[0_18px_42px_rgba(13,93,67,0.18)]">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
@@ -833,14 +834,14 @@ export function StorefrontView({
                     type="button"
                     onClick={() => handleEnterGovernorate(gov.id)}
                     className={`group bg-white rounded-3xl border p-2 text-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shadow-[0_4px_14px_rgba(13,93,67,0.08)] ${
-                      showAll14Grid ? 'w-full' : 'shrink-0 w-[162px] sm:w-[196px] snap-start'
+                      showAll14Grid ? 'w-full' : 'shrink-0 w-[138px] sm:w-[168px] snap-start'
                     } ${
                       isSelected
                         ? 'border-[#0D5D43] ring-1 ring-[#0D5D43]/40'
                         : 'border-[#E2EAE5] hover:border-[#0D5D43]/60'
                     }`}
                   >
-                    <div className="aspect-square rounded-full bg-[#E3EDE7] overflow-hidden border-4 border-[#EAF3ED]">
+                    <div className="aspect-square rounded-full bg-[#E3EDE7] overflow-hidden border-4 border-[#f4dda0] shadow-[0_7px_18px_rgba(83,62,14,0.16)]">
                       <img
                         src={gov.landmarkImage}
                         alt={gov.name[lang]}
@@ -849,7 +850,7 @@ export function StorefrontView({
                       />
                     </div>
                     <div className="px-1.5 py-2 flex items-center justify-center gap-1.5 bg-white min-h-[48px]">
-                      <span className="text-sm sm:text-base font-bold text-[#16241E] group-hover:text-[#0D5D43] leading-tight line-clamp-2">
+                      <span className="text-xs sm:text-sm font-bold text-[#16241E] group-hover:text-[#0D5D43] leading-tight line-clamp-2">
                         {gov.name[lang]}
                       </span>
                       <CardChevron
@@ -875,7 +876,7 @@ export function StorefrontView({
           </div>
 
           {/* Gift divisions appear only after a delivery destination has been selected. */}
-          <section className="rounded-[28px] bg-[#D0E4D6]/95 border border-white/70 p-4 sm:p-6 space-y-4 shadow-[0_12px_32px_rgba(13,93,67,0.12)]">
+          <section className="rounded-[28px] bg-[linear-gradient(135deg,rgba(244,239,214,0.98),rgba(205,231,214,0.98))] border border-[#e4c66b]/45 p-4 sm:p-6 space-y-4 shadow-[0_16px_38px_rgba(13,93,67,0.16)]">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#E4F2E9] px-3 py-1 text-[11px] font-bold text-[#0D5D43]">
@@ -898,7 +899,7 @@ export function StorefrontView({
             </div>
 
             {/* Clean Minimalist Square Gift & Division Tiles */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-4 sm:gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-3 sm:gap-4">
               {HOMEPAGE_DIVISION_TILES.map((tile) => (
                 <button
                   key={tile.id}
@@ -906,7 +907,7 @@ export function StorefrontView({
                   onClick={() => handleQuickOpenDivision(tile.category)}
                   className="group text-center space-y-2 cursor-pointer"
                 >
-                  <div className="mx-auto aspect-square w-full max-w-[150px] rounded-full overflow-hidden bg-[#E3EDE7] border-4 border-[#EAF3ED] group-hover:border-[#0D5D43] transition-all duration-200 group-hover:-translate-y-0.5 shadow-[0_5px_16px_rgba(13,93,67,0.10)]">
+                  <div className="mx-auto aspect-square w-full max-w-[124px] rounded-full overflow-hidden bg-[#E3EDE7] border-4 border-[#f4dda0] group-hover:border-[#0D5D43] transition-all duration-200 group-hover:-translate-y-0.5 shadow-[0_7px_18px_rgba(83,62,14,0.15)]">
                     <img
                       src={tile.image}
                       alt={tile.label[lang]}
@@ -914,7 +915,7 @@ export function StorefrontView({
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
-                  <div className="mx-auto mt-2 min-h-[42px] max-w-[170px] rounded-2xl bg-white/90 px-2 py-2 text-xs sm:text-sm font-semibold text-[#16241E] group-hover:text-[#0D5D43] leading-snug flex items-center justify-center shadow-sm">
+                  <div className="mx-auto mt-2 min-h-[38px] max-w-[150px] rounded-2xl bg-white/90 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-[#16241E] group-hover:text-[#0D5D43] leading-snug flex items-center justify-center shadow-sm">
                     {tile.label[lang]}
                   </div>
                 </button>

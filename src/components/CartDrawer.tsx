@@ -1,4 +1,4 @@
-import { Info, MessageSquare, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { CreditCard, Info, LockKeyhole, MessageSquare, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { CURRENCIES, formatMoney } from '../data/translations';
 import { AppUser, CartItem, Currency, Governorate, Language, UserProfile } from '../types';
 import { deliveryCityLabel, isDeliveryCityMatch } from '../utils/deliveryArea';
@@ -167,6 +167,27 @@ export function CartDrawer({
                 <select value={currency} onChange={(event) => onChangeCurrency(event.target.value as Currency)} className="w-full px-3 py-2.5 text-sm font-medium bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg focus:outline-none focus:border-[#007A3D]">
                   {CURRENCIES.map((entry) => <option key={entry.code} value={entry.code}>{isArabic ? entry.nameAr : entry.nameEn}</option>)}
                 </select>
+              </section>
+
+              <section className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#16241E]"><CreditCard className="w-4 h-4 text-[#0D5D43]" />{isArabic ? 'طريقة الدفع عند التفعيل' : 'Payment method when enabled'}</div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F5EFD7] px-2 py-1 text-[10px] font-bold text-[#8A6817]"><LockKeyhole className="w-3 h-3" />{isArabic ? 'غير مفعّل' : 'Disabled'}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { label: 'Visa Credit', ar: 'فيزا كريدت' },
+                    { label: 'Visa Debit', ar: 'فيزا ديبت' },
+                    { label: 'Mastercard Credit', ar: 'ماستر كارد كريدت' },
+                    { label: 'Mastercard Debit', ar: 'ماستر كارد ديبت' },
+                  ].map((method) => (
+                    <div key={method.label} className="flex items-center gap-2 rounded-lg border border-[#E1DDD2] bg-[#F4F2EC] px-2.5 py-2 text-[11px] font-semibold text-[#7D756C] opacity-75">
+                      <span className="h-3.5 w-3.5 rounded-full border border-[#9BA9A1]" />
+                      <span>{isArabic ? method.ar : method.label}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[10px] leading-relaxed text-[#6A706C]">{isArabic ? 'ستظهر هذه الخيارات بعد التعاقد مع وسيط دفع وربط التحقق الخادمي. لن يتم حفظ أو طلب بيانات البطاقة الآن.' : 'These options will activate after a payment provider and server-side verification are connected. Card details are not collected now.'}</p>
               </section>
 
               {!firebaseUser ? (
