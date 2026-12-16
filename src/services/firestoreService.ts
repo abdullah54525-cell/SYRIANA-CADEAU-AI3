@@ -184,6 +184,17 @@ export async function loginUserWithEmail(email: string, password: string): Promi
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+      } else if (existing.role !== 'owner') {
+        // Repair an older owner profile that was incorrectly created as a customer.
+        await setDoc(
+          doc(db, 'users', cred.user.uid),
+          {
+            role: 'owner',
+            email: (cred.user.email || OWNER_DISPLAY_EMAIL).toLowerCase(),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
       }
     }
   } catch (error) {

@@ -408,6 +408,9 @@ export function StorefrontView({
   const handleEnterGovernorate = (id: string) => {
     const gov = governorates.find((g) => g.id === id);
     onSelectGovernorate(id);
+    // A governorate change must never keep a city from the previous governorate.
+    // Start at the governorate-wide view; the customer can then choose a city.
+    onSelectDeliveryCity(getDefaultDeliveryCity(id));
     setSelectedCityObj(null);
     setSelectedStoreFilter('all');
     setSelectedCategory('all');

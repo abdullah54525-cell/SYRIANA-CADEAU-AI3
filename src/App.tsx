@@ -169,7 +169,13 @@ export default function App() {
             fetchUserProfile(user.uid),
             fetchStaffPermission(user.uid),
           ]);
-          setProfile(prof);
+          // Owner identity is determined by the authenticated Firebase email,
+          // not by a stale legacy users document.
+          setProfile(
+            isOwnerEmail(user.email) && prof
+              ? { ...prof, role: 'owner', email: user.email?.toLowerCase() || prof.email }
+              : prof
+          );
           setStaffPerm(sPerm);
         } catch {
           setProfile(null);
