@@ -79,7 +79,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-perfumes',
     category: 'perfumes',
     label: { ar: 'العطور والبخور', en: 'Perfumes & Oud' },
-    image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.perfumes,
   },
   {
     id: 'tile-gifts',
@@ -91,7 +91,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-restaurants',
     category: 'restaurants_cafes',
     label: { ar: 'المطاعم والكافيهات', en: 'Restaurants & Cafes' },
-    image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.restaurants,
   },
   {
     id: 'tile-fashion',
@@ -104,12 +104,6 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     category: 'electronics_telecom',
     label: { ar: 'الإلكترونيات والاتصالات', en: 'Electronics & Telecom' },
     image: PROD_IMAGES.electronicsDevices,
-  },
-  {
-    id: 'tile-mobile-bundles',
-    category: 'mobile_bundles',
-    label: { ar: 'باقات الجوال والشرائح', en: 'Mobile Bundles & SIM' },
-    image: PROD_IMAGES.mobileBundles,
   },
   {
     id: 'tile-airport-taxi',
@@ -139,13 +133,13 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-home',
     category: 'home_supplies',
     label: { ar: 'مستلزمات المنزل', en: 'Home Supplies' },
-    image: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.home_appliances,
   },
   {
     id: 'tile-supermarket',
     category: 'supermarket',
     label: { ar: 'السوبرماركت والمؤونة', en: 'Supermarket & Pantry' },
-    image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.supermarket,
   },
   {
     id: 'tile-clearance',
@@ -157,7 +151,7 @@ const HOMEPAGE_DIVISION_TILES: Array<{
     id: 'tile-cleaning',
     category: 'cleaning_companies',
     label: { ar: 'شركات النظافة', en: 'Cleaning Companies' },
-    image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&q=80',
+    image: PROD_IMAGES.cleaning,
   },
 ];
 
