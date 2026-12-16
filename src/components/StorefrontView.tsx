@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BadgePercent,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -39,6 +40,7 @@ import {
   Language,
   LocalizedText,
   PlatformCatalogConfig,
+  PromoBanner,
   StoreProduct,
 } from '../types';
 
@@ -188,6 +190,7 @@ export function StorefrontView({
   const [selectedCategory, setSelectedCategory] = useState<GiftCategoryFilter>('all');
   const [selectedAudience, setAudience] = useState<AudienceFilter>('all');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
+  const [bannerIndex, setBannerIndex] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const stripRef = useRef<HTMLDivElement | null>(null);
   const govSectionRef = useRef<HTMLElement | null>(null);
@@ -235,8 +238,7 @@ export function StorefrontView({
       }, 60);
     } else if (drillShortcut.type === 'gifts') {
       if (!hasSelectedDestination) {
-        setDrillLevel('governorates');
-        return;
+        onSelectDeliveryCity(getDefaultDeliveryCity(selectedGovernorate.id));
       }
       setSelectedStoreFilter('all');
       setSelectedCategory('all');
@@ -244,7 +246,7 @@ export function StorefrontView({
       setDrillLevel('city_stores');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [drillShortcut, hasSelectedDestination]);
+  }, [drillShortcut, hasSelectedDestination, onSelectDeliveryCity, selectedGovernorate.id]);
 
   const allProductsInSelection = useMemo(() => {
     const flagship = getFlagshipProductsForGovernorate(selectedGovernorate.id, selectedCityObj);
@@ -281,6 +283,38 @@ export function StorefrontView({
   }, [allProductsInSelection, selectedGovernorate.name, lang]);
 
   const showAudienceTabs = selectedCategory === 'fashion_shoes_accessories';
+
+  // Owner / admin / staff managed storefront content
+  const activeBanners = useMemo<PromoBanner[]>(
+    () => (platformCatalog?.banners || []).filter((banner) => banner.active && Boolean(banner.image)),
+    [platformCatalog?.banners]
+  );
+  const activeOffers = useMemo(
+    () => (platformCatalog?.offers || []).filter((offer) => offer.active),
+    [platformCatalog?.offers]
+  );
+  const activeFeaturedStores = useMemo(
+    () => (platformCatalog?.featuredStores || []).filter((item) => item.active),
+    [platformCatalog?.featuredStores]
+  );
+  const currentBanner = activeBanners.length > 0 ? activeBanners[bannerIndex % activeBanners.length] : null;
+
+  useEffect(() => {
+    if (activeBanners.length < 2) return;
+    const timer = window.setInterval(() => {
+      setBannerIndex((prev) => (prev + 1) % activeBanners.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [activeBanners.length]);
+
+  // How many products each division actually has in the chosen governorate / city
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const product of allProductsInSelection) {
+      counts[product.category] = (counts[product.category] || 0) + 1;
+    }
+    return counts;
+  }, [allProductsInSelection]);
 
   // Universal all-Syria searchable index (live Firestore products + all 14 governorates flagship)
   const allSyriaSearchableProducts = useMemo(() => {
@@ -397,11 +431,27 @@ export function StorefrontView({
     setAudience('all');
   };
 
+  const handleOpenStoreArea = (storeId: string, governorateId?: string, city?: string) => {
+    if (governorateId && governorateId !== selectedGovernorate.id) {
+      onSelectGovernorate(governorateId);
+    }
+    if (city) {
+      onSelectDeliveryCity(city);
+    } else if (!hasSelectedDestination) {
+      onSelectDeliveryCity(getDefaultDeliveryCity(governorateId || selectedGovernorate.id));
+    }
+    setSelectedCategory('all');
+    setAudience('all');
+    setSelectedStoreFilter(storeId || 'all');
+    setDrillLevel('city_stores');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleQuickOpenDivision = (cat: GiftCategoryFilter) => {
+    // Divisions must always open. When no destination is confirmed yet we lock the
+    // current governorate's default city instead of doing nothing.
     if (!hasSelectedDestination) {
-      setDrillLevel('governorates');
-      govSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
+      onSelectDeliveryCity(getDefaultDeliveryCity(selectedGovernorate.id));
     }
     setSelectedStoreFilter('all');
     setSelectedCategory(cat);
@@ -747,16 +797,203 @@ export function StorefrontView({
               <div className="lg:col-span-5">
                 <div className="relative rounded-2xl overflow-hidden bg-[#0A4A35] border border-white/15 shadow-2xl aspect-[4/3] lg:aspect-[16/11]">
                   <img
-                    src={HERO_IMAGE}
+                    src={currentBanner ? currentBanner.image : HERO_IMAGE}
                     alt={t.brand}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-opacity duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#083E2C]/45 via-transparent to-transparent pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#083E2C]/70 via-[#083E2C]/10 to-transparent pointer-events-none" />
+                  {currentBanner && (currentBanner.titleAr || currentBanner.titleEn) && (
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                      <div className="text-sm sm:text-base font-bold drop-shadow">
+                        {lang === 'ar'
+                          ? currentBanner.titleAr || currentBanner.titleEn
+                          : currentBanner.titleEn || currentBanner.titleAr}
+                      </div>
+                      {(currentBanner.subtitleAr || currentBanner.subtitleEn) && (
+                        <div className="mt-1 text-[11px] sm:text-xs text-[#DCEDE4] line-clamp-2">
+                          {lang === 'ar'
+                            ? currentBanner.subtitleAr || currentBanner.subtitleEn
+                            : currentBanner.subtitleEn || currentBanner.subtitleAr}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {activeBanners.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={lang === 'ar' ? 'البنر السابق' : 'Previous banner'}
+                        onClick={() =>
+                          setBannerIndex((prev) => (prev - 1 + activeBanners.length) % activeBanners.length)
+                        }
+                        className="absolute start-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/35 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/55 cursor-pointer"
+                      >
+                        <BackArrow className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={lang === 'ar' ? 'البنر التالي' : 'Next banner'}
+                        onClick={() => setBannerIndex((prev) => (prev + 1) % activeBanners.length)}
+                        className="absolute end-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/35 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/55 cursor-pointer"
+                      >
+                        <ForwardArrow className="w-4 h-4" />
+                      </button>
+                      <div className="absolute bottom-2 end-3 flex items-center gap-1.5">
+                        {activeBanners.map((banner, index) => (
+                          <button
+                            key={banner.id}
+                            type="button"
+                            aria-label={`${lang === 'ar' ? 'بنر' : 'Banner'} ${index + 1}`}
+                            onClick={() => setBannerIndex(index)}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              index === bannerIndex % activeBanners.length ? 'w-5 bg-white' : 'w-1.5 bg-white/50'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
           </section>
+
+          {/* Offers published by the owner / admin / staff from the dashboard */}
+          {activeOffers.length > 0 && (
+            <section className="rounded-[28px] border border-[#e4c66b]/50 bg-[linear-gradient(135deg,rgba(255,250,235,0.98),rgba(214,235,222,0.96))] p-4 sm:p-6 space-y-4 shadow-[0_16px_38px_rgba(13,93,67,0.16)]">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+                    <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{lang === 'ar' ? 'عروض الأسبوع' : 'Weekly offers'}</span>
+                  </div>
+                  <h2 className="mt-2 font-display text-xl sm:text-2xl font-bold text-[#16241E]">
+                    {lang === 'ar' ? 'قبل وبعد — عروض مختارة من متاجرنا' : 'Before & after — picked offers from our stores'}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#5A6B63]">
+                    {lang === 'ar'
+                      ? 'العروض ينزّلها المالك والآدمن والموظفون فقط، وكل عرض مرتبط بالمتجر الذي قدّمه.'
+                      : 'Published by the owner, admins and staff only, each offer tied to the store that made it.'}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {activeOffers.slice(0, 4).map((offer) => {
+                  const discount =
+                    offer.compareAtUSD && offer.compareAtUSD > offer.priceUSD
+                      ? Math.round(((offer.compareAtUSD - offer.priceUSD) / offer.compareAtUSD) * 100)
+                      : 0;
+                  return (
+                    <article
+                      key={offer.id}
+                      className="overflow-hidden rounded-2xl border border-[#e4d9b6] bg-white shadow-sm flex flex-col"
+                    >
+                      <div className="grid grid-cols-2 gap-0.5 bg-[#EFEAD8]">
+                        <div className="relative aspect-square bg-[#E3EDE7]">
+                          {offer.beforeImage ? (
+                            <img src={offer.beforeImage} alt={`${offer.titleAr} قبل`} className="w-full h-full object-cover" />
+                          ) : null}
+                          <span className="absolute top-1.5 start-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {lang === 'ar' ? 'قبل' : 'Before'}
+                          </span>
+                        </div>
+                        <div className="relative aspect-square bg-[#E3EDE7]">
+                          {offer.afterImage ? (
+                            <img src={offer.afterImage} alt={`${offer.titleAr} بعد`} className="w-full h-full object-cover" />
+                          ) : null}
+                          <span className="absolute top-1.5 start-1.5 rounded-full bg-[#0D5D43] px-2 py-0.5 text-[10px] font-bold text-white">
+                            {lang === 'ar' ? 'بعد' : 'After'}
+                          </span>
+                          {discount > 0 && (
+                            <span className="absolute top-1.5 end-1.5 rounded-full bg-[#CE1126] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                              -{discount}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-1 flex-col gap-2 p-3.5">
+                        <h3 className="text-sm font-bold text-[#16241E] line-clamp-2">
+                          {lang === 'ar' ? offer.titleAr || offer.titleEn : offer.titleEn || offer.titleAr}
+                        </h3>
+                        <p className="text-[11px] text-[#5A6B63] line-clamp-1">{offer.storeName}</p>
+                        <div className="mt-auto flex items-end justify-between gap-2">
+                          <div className="flex items-baseline gap-2">
+                            <strong className="text-lg font-bold text-[#0D5D43] tabular-nums">
+                              {formatMoney(offer.priceUSD, currency, lang)}
+                            </strong>
+                            {offer.compareAtUSD && offer.compareAtUSD > offer.priceUSD ? (
+                              <span className="text-xs text-[#9AA6A0] line-through tabular-nums">
+                                {formatMoney(offer.compareAtUSD, currency, lang)}
+                              </span>
+                            ) : null}
+                          </div>
+                          {offer.storeId && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenStoreArea(offer.storeId, offer.governorateId, offer.city)}
+                              className="rounded-full bg-[#0D5D43] px-3 py-1.5 text-[10px] font-bold text-white cursor-pointer"
+                            >
+                              {lang === 'ar' ? 'شوف العرض' : 'View offer'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Featured stores chosen by the owner / admin / staff */}
+          {activeFeaturedStores.length > 0 && (
+            <section className="rounded-[28px] border border-[#DCE5DF] bg-white p-4 sm:p-6 space-y-4 shadow-[0_16px_38px_rgba(13,93,67,0.10)]">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#EAF4EE] px-3 py-1 text-[11px] font-bold text-[#0D5D43]">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{lang === 'ar' ? 'متاجر مميزة' : 'Featured stores'}</span>
+                  </div>
+                  <h2 className="mt-2 font-display text-xl sm:text-2xl font-bold text-[#16241E]">
+                    {lang === 'ar' ? 'محلات مختارة بعناية' : 'Hand-picked shops'}
+                  </h2>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                {activeFeaturedStores.slice(0, 4).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => item.storeId && handleOpenStoreArea(item.storeId)}
+                    className="group overflow-hidden rounded-2xl border border-[#DCE5DF] bg-[#F8FBF9] text-start transition-all cursor-pointer hover:border-[#0D5D43] hover:-translate-y-0.5"
+                  >
+                    <div className="aspect-[4/3] bg-[#E3EDE7] overflow-hidden">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={lang === 'ar' ? item.nameAr : item.nameEn}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[#0D5D43]">
+                          <StoreIcon className="w-7 h-7" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <div className="text-sm font-bold text-[#16241E] line-clamp-1">
+                        {lang === 'ar' ? item.nameAr || item.nameEn : item.nameEn || item.nameAr}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[#5A6B63] line-clamp-1">
+                        {lang === 'ar' ? item.noteAr || item.noteEn || '' : item.noteEn || item.noteAr || ''}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Horizontal Scrollable Governorates Strip (Left-to-Right / Right-to-Left + All 14 Toggle) */}
           <section ref={govSectionRef} id="governorates-step" className="space-y-4 rounded-[28px] border border-[#e4c66b]/45 bg-[linear-gradient(135deg,rgba(249,244,222,0.98),rgba(199,226,208,0.96))] p-4 sm:p-5 shadow-[0_18px_42px_rgba(13,93,67,0.18)]">
@@ -1170,7 +1407,11 @@ export function StorefrontView({
                     selectedCategory === 'all' ? 'text-[#D6EDE2]' : 'text-[#5A6B63]'
                   }`}
                 >
-                  {lang === 'ar' ? '٩ أقسام' : '9 Divisions'}
+                  {(() => {
+                    const totalDivisions = [...CATEGORY_CARDS, ...(platformCatalog?.customCategories || [])]
+                      .filter((cat) => !(platformCatalog?.hiddenCategoryIds || []).includes(cat.id)).length;
+                    return lang === 'ar' ? `${totalDivisions} أقسام` : `${totalDivisions} divisions`;
+                  })()}
                 </div>
               </div>
             </button>
@@ -1179,29 +1420,37 @@ export function StorefrontView({
               .filter((cat) => !(platformCatalog?.hiddenCategoryIds || []).includes(cat.id))
               .map((cat) => {
               const active = selectedCategory === cat.id;
+              const count = categoryCounts[cat.id] || 0;
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => handleChooseCategory(cat.id)}
-                className={`group rounded-3xl bg-white p-2.5 text-center min-h-[170px] flex flex-col justify-between border transition-all cursor-pointer ${
+                className={`group relative rounded-3xl bg-white p-2.5 text-center min-h-[170px] flex flex-col justify-between border transition-all cursor-pointer ${
                     active
                       ? 'ring-2 ring-[#0D5D43] border-[#0D5D43] shadow-md'
                       : 'border-[#DCE5DF] hover:border-[#0D5D43]'
                   }`}
                 >
+                  <span
+                    className={`absolute top-2 end-2 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                      count > 0 ? 'bg-[#EAF4EE] text-[#0D5D43]' : 'bg-[#F1F0EC] text-[#9AA6A0]'
+                    }`}
+                  >
+                    {count > 0 ? count : lang === 'ar' ? 'فارغ' : 'empty'}
+                  </span>
                   <div className={`mx-auto w-full aspect-square rounded-full overflow-hidden border-4 ${active ? 'border-[#0D5D43]' : 'border-[#EAF3ED]'} bg-[#E3EDE7]`}>
                     <img
                       src={platformCatalog?.categoryImages[cat.id] || cat.image}
                       alt={cat.label[lang]}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${count === 0 ? 'opacity-70' : ''}`}
                     />
                   </div>
                   <div className="px-1 pb-1">
                     <div className={`text-xs font-bold leading-tight line-clamp-2 ${active ? 'text-[#0D5D43]' : 'text-[#16241E]'}`}>{cat.label[lang]}</div>
                     <div className="text-[10px] text-[#5A6B63] line-clamp-1 mt-0.5">
-                      {cat.subLabel[lang]}
+                      {count > 0 ? cat.subLabel[lang] : lang === 'ar' ? 'ينتظر متاجر هذه المحافظة' : 'Waiting for stores here'}
                     </div>
                   </div>
                 </button>
@@ -1333,11 +1582,26 @@ export function StorefrontView({
           {/* Product Grid */}
           {filteredProducts.length === 0 ? (
             <div className="bg-white border border-[#DCE5DF] rounded-2xl p-12 text-center space-y-3">
-              <p className="text-sm text-[#5A6B63]">
+              <StoreIcon className="w-9 h-9 text-[#C6D6CD] mx-auto" aria-hidden="true" />
+              <p className="text-sm font-bold text-[#16241E]">
                 {lang === 'ar'
-                  ? 'لا توجد هدايا مطابقة في هذا القسم حالياً.'
-                  : 'No gifts match this selection yet.'}
+                  ? 'لا يوجد متاجر في هذا القسم بعد.'
+                  : 'No stores in this division yet.'}
               </p>
+              <p className="text-xs text-[#5A6B63]">
+                {lang === 'ar'
+                  ? `${selectedCategory !== 'all' ? (CATEGORY_CARDS.find((c) => c.id === selectedCategory)?.label.ar || 'هذا القسم') : 'هذا القسم'} في ${selectedCityObj ? selectedCityObj.ar : selectedGovernorate.name.ar} فارغ حالياً، وسيظهر تلقائياً عند انضمام متجر من نفس المحافظة أو المدينة.`
+                  : `This division is empty in ${selectedCityObj ? selectedCityObj.en : selectedGovernorate.name.en} right now. It appears automatically once a store from the same governorate or city joins.`}
+              </p>
+              {selectedCategory !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => handleChooseCategory('all')}
+                  className="mt-1 inline-flex items-center gap-2 rounded-xl bg-[#0D5D43] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                >
+                  {lang === 'ar' ? 'عرض كل أقسام هذه المحافظة' : 'Show every division here'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

@@ -5,6 +5,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -47,6 +48,8 @@ import {
   StoreProduct,
   SupportIssue,
   PlatformCatalogConfig,
+  PlatformContentConfig,
+  StaffActivationRequest,
   UserProfile,
   UserRole,
 } from '../types';
@@ -648,11 +651,15 @@ export function subscribePlatformCatalog(onData: (config: PlatformCatalogConfig)
 
 export async function savePlatformCatalog(config: PlatformCatalogConfig): Promise<void> {
   try {
-    await setDoc(doc(db, 'platformConfig', 'catalog'), {
-      ...config,
-      updatedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
-      updatedAt: serverTimestamp(),
-    });
+    await setDoc(
+      doc(db, 'platformConfig', 'catalog'),
+      {
+        ...config,
+        updatedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'platformConfig/catalog');
   }
@@ -1021,4 +1028,177 @@ export async function fetchScaleCounts(): Promise<{
   } catch {
     return { totalUsers: 0, totalStores: 0, totalOrders: 0 };
   }
+}
+
+// --- Platform content: banners, featured stores, offers (owner / admin / staff managed) ---
+
+export const EMPTY_PLATFORM_CONTENT: PlatformContentConfig = {
+  banners: [],
+  featuredStores: [],
+  offers: [],
+};
+
+export function subscribePlatformContent(onData: (config: PlatformContentConfig) => void): () => void {
+  // Stored inside the existing platformConfig/catalog document so no extra security
+  // rules are required for the owner, admin and staff dashboards to save it.
+  const ref = doc(db, 'platformConfig', 'catalog');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      const data = snap.exists() ? (snap.data() as Partial<PlatformContentConfig>) : {};
+      onData({
+        banners: Array.isArray(data.banners) ? data.banners : [],
+        featuredStores: Array.isArray(data.featuredStores) ? data.featuredStores : [],
+        offers: Array.isArray(data.offers) ? data.offers : [],
+        updatedAt: data.updatedAt,
+        updatedBy: data.updatedBy,
+      });
+    },
+    () => onData(EMPTY_PLATFORM_CONTENT)
+  );
+}
+
+export async function savePlatformContent(config: PlatformContentConfig): Promise<void> {
+  try {
+    await setDoc(
+      doc(db, 'platformConfig', 'catalog'),
+      {
+        banners: config.banners.slice(0, 3),
+        featuredStores: config.featuredStores.slice(0, 8),
+        offers: config.offers.slice(0, 12),
+        updatedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'platformConfig/catalog');
+  }
+}
+
+// --- Staff self-activation: an employee signs up, then the owner/admin/staff approves ---
+
+function requestKeyForEmail(email: string): string {
+  return sanitizeId(email.trim().toLowerCase().replace(/[.@]/g, '-'));
+}
+
+export async function createStaffActivationRequest(params: {
+  email: string;
+  fullName: string;
+  phone?: string;
+  requestedRole?: TeamMemberRole;
+}): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sign in first.');
+  const cleanEmail = params.email.trim().toLowerCase();
+  const key = requestKeyForEmail(cleanEmail);
+  try {
+    await setDoc(
+      doc(db, 'staffRequests', key),
+      {
+        email: cleanEmail,
+        fullName: params.fullName.trim(),
+        phone: params.phone?.trim() || '',
+        uid: user.uid,
+        requestedRole: params.requestedRole || 'employee',
+        status: 'pending',
+        requestedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `staffRequests/${key}`);
+  }
+}
+
+export function subscribeStaffActivationRequests(
+  onData: (requests: StaffActivationRequest[]) => void
+): () => void {
+  try {
+    const q = query(collection(db, 'staffRequests'), limit(100));
+    return onSnapshot(
+      q,
+      (snap) => onData(snap.docs.map((d) => d.data() as StaffActivationRequest)),
+      () => onData([])
+    );
+  } catch {
+    onData([]);
+    return () => {};
+  }
+}
+
+export async function fetchMyStaffActivationRequest(email: string): Promise<StaffActivationRequest | null> {
+  if (!email) return null;
+  try {
+    const snap = await getDoc(doc(db, 'staffRequests', requestKeyForEmail(email)));
+    return snap.exists() ? (snap.data() as StaffActivationRequest) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function approveStaffActivationRequest(
+  request: StaffActivationRequest,
+  roleType: TeamMemberRole = 'employee'
+): Promise<void> {
+  const uid = sanitizeId(request.uid);
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'staffPermissions', uid), {
+    uid,
+    email: request.email.toLowerCase(),
+    fullName: request.fullName || request.email,
+    roleType,
+    active: true,
+    canAddStores: true,
+    canRemoveStores: false,
+    canApproveStores: true,
+    canMonitorOrders: true,
+    canResolveIssues: true,
+    canTrackDeliveries: true,
+    canManageCatalog: roleType !== 'employee',
+    canManageAccounting: roleType === 'accountant' || roleType === 'manager' || roleType === 'admin',
+    canExecutePayouts: roleType === 'manager' || roleType === 'admin',
+    canManageTeam: roleType === 'manager' || roleType === 'admin',
+    canAccessHighMgmtChat: roleType !== 'employee',
+    assignedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(doc(db, 'users', uid), {
+    uid,
+    role: 'staff',
+    fullName: request.fullName || request.email,
+    email: request.email.toLowerCase(),
+    phone: request.phone || '',
+    residenceLocation: '',
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
+  if (roleType === 'admin') {
+    batch.set(doc(db, 'admins', uid), { uid, email: request.email.toLowerCase(), updatedAt: serverTimestamp() }, { merge: true });
+  }
+  batch.set(
+    doc(db, 'staffRequests', requestKeyForEmail(request.email)),
+    { status: 'approved', reviewedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL, reviewedAt: serverTimestamp() },
+    { merge: true }
+  );
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `staffPermissions/${uid}`);
+  }
+}
+
+export async function rejectStaffActivationRequest(request: StaffActivationRequest): Promise<void> {
+  try {
+    await setDoc(
+      doc(db, 'staffRequests', requestKeyForEmail(request.email)),
+      { status: 'rejected', reviewedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL, reviewedAt: serverTimestamp() },
+      { merge: true }
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'staffRequests');
+  }
+}
+
+export async function sendAccountPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email.trim());
 }

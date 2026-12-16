@@ -1,5 +1,6 @@
-import { AlertCircle, CheckCircle2, LogOut, Mail, MapPin, Package, Phone, User } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  Fingerprint, AlertCircle, CheckCircle2, LogOut, Mail, MapPin, Package, Phone, User } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
@@ -12,6 +13,13 @@ import {
   subscribeCustomerOrders,
   updateUserProfileDetails,
 } from '../services/firestoreService';
+import {
+  disableBiometric,
+  enableBiometric,
+  getSavedBiometric,
+  isPlatformAuthenticatorAvailable,
+  unlockWithBiometric,
+} from '../utils/biometric';
 import { AppUser, Currency, GiftOrder, Language, OrderStatus, UserProfile } from '../types';
 import { OrderTrackingBar } from './OrderTrackingBar';
 
@@ -68,6 +76,9 @@ export function CustomerPortal({
   const [phone, setPhone] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [bioAvailable, setBioAvailable] = useState(false);
+  const [bioBusy, setBioBusy] = useState(false);
+  const [bioMsg, setBioMsg] = useState('');
 
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -79,6 +90,12 @@ export function CustomerPortal({
   const [issueSubject, setIssueSubject] = useState('');
   const [issueDetails, setIssueDetails] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
+
+  useEffect(() => {
+    void isPlatformAuthenticatorAvailable().then(setBioAvailable);
+  }, []);
+
+  const savedBiometric = useMemo(() => getSavedBiometric(), [firebaseUser]);
 
   useEffect(() => {
     if (!firebaseUser) {
@@ -135,6 +152,54 @@ export function CustomerPortal({
       setAuthError(err instanceof Error ? err.message : 'Authentication failed');
     } finally {
       setAuthLoading(false);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    setAuthError('');
+    setBioMsg('');
+    setBioBusy(true);
+    try {
+      const unlocked = await unlockWithBiometric();
+      await loginUserWithEmail(unlocked.email, unlocked.password);
+      setBioMsg(lang === 'ar' ? 'تم الدخول بالبصمة.' : 'Signed in with biometrics.');
+    } catch (error) {
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : lang === 'ar'
+            ? 'تعذر الدخول بالبصمة.'
+            : 'Biometric sign-in failed.'
+      );
+    } finally {
+      setBioBusy(false);
+    }
+  };
+
+  const handleEnableBiometric = async () => {
+    if (!firebaseUser?.email) return;
+    setAuthError('');
+    setBioMsg('');
+    if (!password) {
+      setAuthError(
+        lang === 'ar'
+          ? 'اكتب كلمة المرور في الحقل أعلاه ثم اضغط تفعيل البصمة.'
+          : 'Type your password above, then enable biometrics.'
+      );
+      return;
+    }
+    setBioBusy(true);
+    try {
+      await enableBiometric({ uid: firebaseUser.uid, email: firebaseUser.email, password });
+      setBioMsg(
+        lang === 'ar'
+          ? 'تم تفعيل الدخول السريع بالبصمة/الوجه على هذا الجهاز.'
+          : 'Biometric quick sign-in enabled on this device.'
+      );
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Biometric setup failed');
+    } finally {
+      setBioBusy(false);
     }
   };
 
@@ -371,7 +436,25 @@ export function CustomerPortal({
           </form>
 
           <div className="pt-4 border-t border-[#E6DFD3] space-y-2">
-
+            {savedBiometric && bioAvailable && (
+              <button
+                type="button"
+                onClick={() => void handleBiometricLogin()}
+                disabled={bioBusy || authLoading}
+                className="w-full py-2.5 text-sm font-semibold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] disabled:opacity-60 cursor-pointer inline-flex items-center justify-center gap-2"
+              >
+                <Fingerprint className="w-4 h-4" aria-hidden="true" />
+                {lang === 'ar' ? 'الدخول بالبصمة أو الوجه' : 'Sign in with fingerprint / face'}
+              </button>
+            )}
+            {savedBiometric && (
+              <p className="text-[11px] text-center text-[#5A6B63]" dir="ltr">
+                {savedBiometric.email}
+              </p>
+            )}
+            {bioMsg && (
+              <p className="text-[11px] text-center font-semibold text-[#0D5D43]">{bioMsg}</p>
+            )}
 
             <button
               type="button"
@@ -389,6 +472,75 @@ export function CustomerPortal({
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
+      {/* Biometric quick sign-in */}
+      {bioAvailable && (
+        <div className="bg-white border border-[#DCE5DF] rounded-2xl p-5 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Fingerprint className="w-5 h-5 text-[#0D5D43]" aria-hidden="true" />
+              <div>
+                <div className="text-sm font-bold text-[#16241E]">
+                  {lang === 'ar' ? 'الدخول السريع بالبصمة أو الوجه' : 'Biometric quick sign-in'}
+                </div>
+                <p className="text-[11px] text-[#5A6B63]">
+                  {lang === 'ar'
+                    ? 'يُخزَّن مشفّراً على هذا الجهاز فقط، ويمكن إلغاؤه في أي وقت.'
+                    : 'Stored encrypted on this device only, and can be revoked anytime.'}
+                </p>
+              </div>
+            </div>
+            <span
+              className={`text-[10px] font-bold rounded-full px-2.5 py-1 ${
+                savedBiometric ? 'bg-[#E4F2E9] text-[#0D5D43]' : 'bg-[#F3EFE4] text-[#8A6A1F]'
+              }`}
+            >
+              {savedBiometric
+                ? lang === 'ar'
+                  ? 'مفعّل'
+                  : 'Enabled'
+                : lang === 'ar'
+                  ? 'غير مفعّل'
+                  : 'Not enabled'}
+            </span>
+          </div>
+
+          {savedBiometric ? (
+            <button
+              type="button"
+              onClick={() => {
+                disableBiometric();
+                setBioMsg(lang === 'ar' ? 'تم إلغاء الدخول بالبصمة على هذا الجهاز.' : 'Biometric sign-in removed from this device.');
+                window.location.reload();
+              }}
+              className="px-4 py-2 text-xs font-semibold bg-white border border-[#D8CFC0] rounded-lg hover:border-[#CE1126] hover:text-[#CE1126] cursor-pointer"
+            >
+              {lang === 'ar' ? 'إلغاء التفعيل' : 'Disable'}
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="password"
+                dir="ltr"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={lang === 'ar' ? 'كلمة المرور للتأكيد' : 'Password to confirm'}
+                className="flex-1 min-w-[200px] px-3 py-2 text-sm bg-[#F8FBF9] border border-[#DCE5DF] rounded-lg focus:outline-none focus:border-[#0D5D43]"
+              />
+              <button
+                type="button"
+                onClick={() => void handleEnableBiometric()}
+                disabled={bioBusy}
+                className="px-4 py-2 text-xs font-semibold bg-[#0D5D43] text-white rounded-lg hover:bg-[#094733] disabled:opacity-60 cursor-pointer"
+              >
+                {lang === 'ar' ? 'تفعيل البصمة' : 'Enable biometrics'}
+              </button>
+            </div>
+          )}
+          {bioMsg && <p className="text-[11px] font-semibold text-[#0D5D43]">{bioMsg}</p>}
+          {authError && <p className="text-[11px] font-semibold text-[#CE1126]">{authError}</p>}
+        </div>
+      )}
+
       {/* Header Profile Card */}
       <div className="bg-white border border-[#DCE5DF] rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xs">
         <div className="space-y-1.5">

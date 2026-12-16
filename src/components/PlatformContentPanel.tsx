@@ -1,0 +1,527 @@
+import { BadgePercent, ImagePlus, LayoutTemplate, Plus, Save, Store as StoreIcon, Trash2, Upload, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  FeaturedStoreCard,
+  Language,
+  PlatformContentConfig,
+  PromoBanner,
+  Store,
+  StoreOffer,
+} from '../types';
+
+interface Props {
+  lang: Language;
+  content: PlatformContentConfig;
+  stores: Store[];
+  onSave: (content: PlatformContentConfig) => Promise<void>;
+}
+
+const MAX_BANNERS = 3;
+const MAX_FEATURED = 8;
+const MAX_OFFERS = 12;
+
+function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('ملف الصورة غير صالح'));
+      image.onload = () => {
+        const maxSide = 1400;
+        const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * ratio));
+        canvas.height = Math.max(1, Math.round(image.height * ratio));
+        const context = canvas.getContext('2d');
+        if (!context) {
+          reject(new Error('تعذر تجهيز الصورة'));
+          return;
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const inputClass =
+  'w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs text-[#16241E] focus:outline-none focus:border-[#007A3D]';
+const labelClass = 'block text-[11px] font-bold text-[#33463E] mb-1';
+
+export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
+  const ar = lang === 'ar';
+  const [draft, setDraft] = useState<PlatformContentConfig>(content);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    setDraft({
+      banners: content.banners || [],
+      featuredStores: content.featuredStores || [],
+      offers: content.offers || [],
+    });
+  }, [content]);
+
+  const approvedStores = useMemo(
+    () => stores.filter((store) => store.status === 'approved'),
+    [stores]
+  );
+
+  const save = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      await onSave(draft);
+      setMessage(ar ? 'تم حفظ البنرات والمتاجر المميزة والعروض.' : 'Banners, featured stores and offers saved.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : ar ? 'تعذر الحفظ.' : 'Save failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const upload = async (file: File | undefined, apply: (image: string) => void) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setMessage(ar ? 'يرجى اختيار ملف صورة فقط.' : 'Please choose an image file.');
+      return;
+    }
+    try {
+      apply(await compressImageFile(file));
+      setMessage(ar ? 'تم تحميل الصورة. اضغط حفظ لتثبيتها.' : 'Image uploaded. Press Save to apply.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : ar ? 'تعذر تحميل الصورة.' : 'Upload failed.');
+    }
+  };
+
+  const updateBanner = (id: string, patch: Partial<PromoBanner>) =>
+    setDraft((prev) => ({
+      ...prev,
+      banners: prev.banners.map((banner) => (banner.id === id ? { ...banner, ...patch } : banner)),
+    }));
+
+  const updateFeatured = (id: string, patch: Partial<FeaturedStoreCard>) =>
+    setDraft((prev) => ({
+      ...prev,
+      featuredStores: prev.featuredStores.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    }));
+
+  const updateOffer = (id: string, patch: Partial<StoreOffer>) =>
+    setDraft((prev) => ({
+      ...prev,
+      offers: prev.offers.map((offer) => (offer.id === id ? { ...offer, ...patch } : offer)),
+    }));
+
+  const imageField = (
+    label: string,
+    value: string,
+    onChange: (image: string) => void
+  ) => (
+    <div>
+      <span className={labelClass}>{label}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-[#DCD7CB] bg-[#EFEDE6]">
+          {value ? (
+            <img src={value} alt={label} className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-[#A39C8C]">
+              <ImagePlus className="h-4 w-4" />
+            </div>
+          )}
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#007A3D] px-3 py-2 text-[11px] font-bold text-white">
+          <Upload className="h-3.5 w-3.5" />
+          {ar ? 'رفع من الجهاز' : 'Upload'}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => void upload(event.target.files?.[0], onChange)}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 px-2.5 py-2 text-[11px] font-bold text-red-700"
+        >
+          <X className="h-3.5 w-3.5" />
+          {ar ? 'إزالة' : 'Remove'}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-[#141517]">
+            {ar ? 'البنرات والمتاجر المميزة والعروض' : 'Banners, Featured Stores & Offers'}
+          </h2>
+          <p className="mt-1 text-xs text-[#5B554E]">
+            {ar
+              ? 'كل ما تحفظه هنا يظهر فوراً في الشاشة الرئيسية للتطبيق، ويمكن للمالك والآدمن والموظف المخوّل تعديله.'
+              : 'Everything saved here appears on the app home screen immediately. Owner, admins and permitted staff can edit it.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={busy}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#007A3D] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+        >
+          <Save className="h-4 w-4" />
+          {busy ? (ar ? 'جاري الحفظ...' : 'Saving...') : ar ? 'حفظ التعديلات' : 'Save changes'}
+        </button>
+      </div>
+
+      {message && (
+        <div className="rounded-lg border border-[#C6DDD1] bg-[#EAF4EE] p-3 text-xs font-semibold text-[#073B21]">
+          {message}
+        </div>
+      )}
+
+      {/* Banners */}
+      <section className="space-y-3 rounded-2xl border border-[#DCD7CB] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[#141517]">
+            <LayoutTemplate className="h-4 w-4 text-[#007A3D]" />
+            {ar ? `بنرات أعلى الشاشة (${draft.banners.length}/${MAX_BANNERS})` : `Top banners (${draft.banners.length}/${MAX_BANNERS})`}
+          </h3>
+          <button
+            type="button"
+            disabled={draft.banners.length >= MAX_BANNERS}
+            onClick={() =>
+              setDraft((prev) => ({
+                ...prev,
+                banners: [
+                  ...prev.banners,
+                  { id: newId('banner'), image: '', titleAr: '', titleEn: '', subtitleAr: '', subtitleEn: '', active: true },
+                ],
+              }))
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#007A3D] px-3 py-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {ar ? 'إضافة بنر' : 'Add banner'}
+          </button>
+        </div>
+        <p className="text-[11px] text-[#5B554E]">
+          {ar
+            ? 'حتى 3 بنرات تتبدّل بالسهم في أعلى الصفحة تحت الشعار. أول بنر مفعّل يظهر أولاً.'
+            : 'Up to 3 banners rotate with arrows under the logo. The first active banner shows first.'}
+        </p>
+        {draft.banners.length === 0 && (
+          <div className="rounded-xl border border-dashed border-[#DCD7CB] bg-[#F8FAF9] p-4 text-center text-xs text-[#5B554E]">
+            {ar ? 'لا يوجد بنرات بعد — البنر الافتراضي يظهر حالياً.' : 'No banners yet — the default banner is shown.'}
+          </div>
+        )}
+        {draft.banners.map((banner, index) => (
+          <div key={banner.id} className="space-y-3 rounded-xl border border-[#E4E0D5] bg-[#FCFBF8] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[#007A3D]">
+                {ar ? `بنر ${index + 1}` : `Banner ${index + 1}`}
+              </span>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-[#33463E]">
+                  <input
+                    type="checkbox"
+                    checked={banner.active}
+                    onChange={(event) => updateBanner(banner.id, { active: event.target.checked })}
+                  />
+                  {ar ? 'مفعّل' : 'Active'}
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, banners: prev.banners.filter((item) => item.id !== banner.id) }))
+                  }
+                  className="cursor-pointer text-[#CE1126]"
+                  aria-label={ar ? 'حذف البنر' : 'Delete banner'}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            {imageField(ar ? 'صورة البنر' : 'Banner image', banner.image, (image) => updateBanner(banner.id, { image }))}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <span className={labelClass}>{ar ? 'العنوان (عربي)' : 'Title (Arabic)'}</span>
+                <input className={inputClass} value={banner.titleAr} onChange={(event) => updateBanner(banner.id, { titleAr: event.target.value })} />
+              </div>
+              <div>
+                <span className={labelClass}>{ar ? 'العنوان (إنجليزي)' : 'Title (English)'}</span>
+                <input dir="ltr" className={inputClass} value={banner.titleEn} onChange={(event) => updateBanner(banner.id, { titleEn: event.target.value })} />
+              </div>
+              <div>
+                <span className={labelClass}>{ar ? 'وصف قصير (عربي)' : 'Subtitle (Arabic)'}</span>
+                <input className={inputClass} value={banner.subtitleAr || ''} onChange={(event) => updateBanner(banner.id, { subtitleAr: event.target.value })} />
+              </div>
+              <div>
+                <span className={labelClass}>{ar ? 'وصف قصير (إنجليزي)' : 'Subtitle (English)'}</span>
+                <input dir="ltr" className={inputClass} value={banner.subtitleEn || ''} onChange={(event) => updateBanner(banner.id, { subtitleEn: event.target.value })} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Featured stores */}
+      <section className="space-y-3 rounded-2xl border border-[#DCD7CB] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[#141517]">
+            <StoreIcon className="h-4 w-4 text-[#007A3D]" />
+            {ar ? `المتاجر المميزة (${draft.featuredStores.length})` : `Featured stores (${draft.featuredStores.length})`}
+          </h3>
+          <button
+            type="button"
+            disabled={draft.featuredStores.length >= MAX_FEATURED}
+            onClick={() =>
+              setDraft((prev) => ({
+                ...prev,
+                featuredStores: [
+                  ...prev.featuredStores,
+                  { id: newId('featured'), storeId: '', nameAr: '', nameEn: '', image: '', noteAr: '', noteEn: '', active: true },
+                ],
+              }))
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#007A3D] px-3 py-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {ar ? 'إضافة متجر مميز' : 'Add featured store'}
+          </button>
+        </div>
+        <p className="text-[11px] text-[#5B554E]">
+          {ar
+            ? 'أربعة متاجر تظهر بالشاشة الرئيسية بصورها وأسمائها. اربطها بمتجر مسجّل ليصل العميل إلى منتجاته.'
+            : 'Four stores show on the home screen with their images and names. Link one to a registered store so customers reach its products.'}
+        </p>
+        {draft.featuredStores.length === 0 && (
+          <div className="rounded-xl border border-dashed border-[#DCD7CB] bg-[#F8FAF9] p-4 text-center text-xs text-[#5B554E]">
+            {ar ? 'لم تضف متاجر مميزة بعد.' : 'No featured stores yet.'}
+          </div>
+        )}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {draft.featuredStores.map((item, index) => (
+            <div key={item.id} className="space-y-3 rounded-xl border border-[#E4E0D5] bg-[#FCFBF8] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#007A3D]">
+                  {ar ? `متجر ${index + 1}` : `Store ${index + 1}`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-[#33463E]">
+                    <input
+                      type="checkbox"
+                      checked={item.active}
+                      onChange={(event) => updateFeatured(item.id, { active: event.target.checked })}
+                    />
+                    {ar ? 'مفعّل' : 'Active'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        featuredStores: prev.featuredStores.filter((entry) => entry.id !== item.id),
+                      }))
+                    }
+                    className="cursor-pointer text-[#CE1126]"
+                    aria-label={ar ? 'حذف المتجر' : 'Delete store'}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              {imageField(ar ? 'صورة المتجر أو البضاعة' : 'Store or goods image', item.image, (image) => updateFeatured(item.id, { image }))}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <span className={labelClass}>{ar ? 'اسم المتجر (عربي)' : 'Store name (Arabic)'}</span>
+                  <input className={inputClass} value={item.nameAr} onChange={(event) => updateFeatured(item.id, { nameAr: event.target.value })} />
+                </div>
+                <div>
+                  <span className={labelClass}>{ar ? 'اسم المتجر (إنجليزي)' : 'Store name (English)'}</span>
+                  <input dir="ltr" className={inputClass} value={item.nameEn} onChange={(event) => updateFeatured(item.id, { nameEn: event.target.value })} />
+                </div>
+              </div>
+              <div>
+                <span className={labelClass}>{ar ? 'ربط بمتجر مسجّل' : 'Link to registered store'}</span>
+                <select
+                  className={inputClass}
+                  value={item.storeId || ''}
+                  onChange={(event) => {
+                    const storeId = event.target.value;
+                    const linked = approvedStores.find((store) => store.storeId === storeId);
+                    updateFeatured(item.id, {
+                      storeId,
+                      ...(linked
+                        ? {
+                            nameAr: item.nameAr || linked.storeName,
+                            nameEn: item.nameEn || linked.storeName,
+                          }
+                        : {}),
+                    });
+                  }}
+                >
+                  <option value="">{ar ? 'بدون ربط (بطاقة عرض فقط)' : 'Not linked (display card only)'}</option>
+                  {approvedStores.map((store) => (
+                    <option key={store.storeId} value={store.storeId}>
+                      {store.storeName} — {store.city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Offers */}
+      <section className="space-y-3 rounded-2xl border border-[#DCD7CB] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[#141517]">
+            <BadgePercent className="h-4 w-4 text-[#007A3D]" />
+            {ar ? `العروض (${draft.offers.length})` : `Offers (${draft.offers.length})`}
+          </h3>
+          <button
+            type="button"
+            disabled={draft.offers.length >= MAX_OFFERS}
+            onClick={() =>
+              setDraft((prev) => ({
+                ...prev,
+                offers: [
+                  ...prev.offers,
+                  {
+                    id: newId('offer'),
+                    storeId: '',
+                    storeName: '',
+                    titleAr: '',
+                    titleEn: '',
+                    priceUSD: 0,
+                    compareAtUSD: 0,
+                    beforeImage: '',
+                    afterImage: '',
+                    active: true,
+                    createdByEmail: '',
+                    createdAt: Date.now(),
+                  },
+                ],
+              }))
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#007A3D] px-3 py-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {ar ? 'إضافة عرض' : 'Add offer'}
+          </button>
+        </div>
+        <p className="text-[11px] text-[#5B554E]">
+          {ar
+            ? 'العروض ينزّلها المالك أو الآدمن أو الموظف فقط، ويختار المتجر صاحب العرض مع صورة قبل وبعد والسعر.'
+            : 'Only the owner, admins and staff publish offers, choosing the store, before/after images and price.'}
+        </p>
+        {draft.offers.length === 0 && (
+          <div className="rounded-xl border border-dashed border-[#DCD7CB] bg-[#F8FAF9] p-4 text-center text-xs text-[#5B554E]">
+            {ar ? 'لا يوجد عروض بعد. أضف 4 عروض على الأقل لتظهر في الرئيسية.' : 'No offers yet. Add at least 4 to show them on the home screen.'}
+          </div>
+        )}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {draft.offers.map((offer, index) => (
+            <div key={offer.id} className="space-y-3 rounded-xl border border-[#E4E0D5] bg-[#FCFBF8] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#007A3D]">
+                  {ar ? `عرض ${index + 1}` : `Offer ${index + 1}`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-[#33463E]">
+                    <input
+                      type="checkbox"
+                      checked={offer.active}
+                      onChange={(event) => updateOffer(offer.id, { active: event.target.checked })}
+                    />
+                    {ar ? 'مفعّل' : 'Active'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((prev) => ({ ...prev, offers: prev.offers.filter((entry) => entry.id !== offer.id) }))
+                    }
+                    className="cursor-pointer text-[#CE1126]"
+                    aria-label={ar ? 'حذف العرض' : 'Delete offer'}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <div>
+                <span className={labelClass}>{ar ? 'المتجر صاحب العرض' : 'Offering store'}</span>
+                <select
+                  className={inputClass}
+                  value={offer.storeId}
+                  onChange={(event) => {
+                    const storeId = event.target.value;
+                    const linked = approvedStores.find((store) => store.storeId === storeId);
+                    updateOffer(offer.id, {
+                      storeId,
+                      storeName: linked?.storeName || '',
+                      governorateId: linked?.governorateId,
+                      city: linked?.city,
+                    });
+                  }}
+                >
+                  <option value="">{ar ? 'اختر المتجر...' : 'Choose a store...'}</option>
+                  {approvedStores.map((store) => (
+                    <option key={store.storeId} value={store.storeId}>
+                      {store.storeName} — {store.city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <span className={labelClass}>{ar ? 'عنوان العرض (عربي)' : 'Offer title (Arabic)'}</span>
+                  <input className={inputClass} value={offer.titleAr} onChange={(event) => updateOffer(offer.id, { titleAr: event.target.value })} />
+                </div>
+                <div>
+                  <span className={labelClass}>{ar ? 'عنوان العرض (إنجليزي)' : 'Offer title (English)'}</span>
+                  <input dir="ltr" className={inputClass} value={offer.titleEn} onChange={(event) => updateOffer(offer.id, { titleEn: event.target.value })} />
+                </div>
+                <div>
+                  <span className={labelClass}>{ar ? 'السعر بعد العرض (USD)' : 'Offer price (USD)'}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    dir="ltr"
+                    className={inputClass}
+                    value={Number.isFinite(offer.priceUSD) ? offer.priceUSD : 0}
+                    onChange={(event) => updateOffer(offer.id, { priceUSD: Number(event.target.value) })}
+                  />
+                </div>
+                <div>
+                  <span className={labelClass}>{ar ? 'السعر قبل العرض (USD)' : 'Price before (USD)'}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    dir="ltr"
+                    className={inputClass}
+                    value={Number.isFinite(offer.compareAtUSD || 0) ? offer.compareAtUSD || 0 : 0}
+                    onChange={(event) => updateOffer(offer.id, { compareAtUSD: Number(event.target.value) })}
+                  />
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {imageField(ar ? 'صورة قبل' : 'Before image', offer.beforeImage, (image) => updateOffer(offer.id, { beforeImage: image }))}
+                {imageField(ar ? 'صورة بعد' : 'After image', offer.afterImage, (image) => updateOffer(offer.id, { afterImage: image }))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

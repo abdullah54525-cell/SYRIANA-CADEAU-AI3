@@ -20,7 +20,11 @@ import { STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail, OWNER_DISPLAY_EMAIL } from '../firebase';
 import {
+  approveStaffActivationRequest,
   createStaffAccountByOwner,
+  rejectStaffActivationRequest,
+  sendAccountPasswordReset,
+  subscribeStaffActivationRequests,
   executeOwnerPayoutTransfer,
   fetchAllAdminRecords,
   fetchAllStaffPermissions,
@@ -46,6 +50,7 @@ import { ChatBoardHighManagement } from './ChatBoardHighManagement';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
 import { CustomerChatMonitor } from './CustomerChatMonitor';
 import { PlatformCatalogPanel } from './PlatformCatalogPanel';
+import { PlatformContentPanel } from './PlatformContentPanel';
 import {
   AppUser,
   Currency,
@@ -59,6 +64,8 @@ import {
   SupportIssue,
   UserProfile,
   PlatformCatalogConfig,
+  PlatformContentConfig,
+  StaffActivationRequest,
 } from '../types';
 
 interface OwnerAdminPortalProps {
@@ -80,6 +87,7 @@ type AdminTab =
   | 'treasury'
   | 'accounting'
   | 'catalog'
+  | 'content'
   | 'security';
 
 export function OwnerAdminPortal({
@@ -106,6 +114,7 @@ export function OwnerAdminPortal({
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [staffList, setStaffList] = useState<StaffPermission[]>([]);
   const [adminRecords, setAdminRecords] = useState<Array<{ uid: string; email: string }>>([]);
+  const [activationRequests, setActivationRequests] = useState<StaffActivationRequest[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
@@ -181,11 +190,13 @@ export function OwnerAdminPortal({
     void fetchAllStaffPermissions().then(setStaffList);
     void fetchAllAdminRecords().then(setAdminRecords);
 
+    const unsubRequests = subscribeStaffActivationRequests(setActivationRequests);
     const u1 = subscribeAllStores(setStores);
     const u2 = subscribeAllOrders(setOrders);
     const u3 = subscribeAllPayouts(setPayouts);
     const u4 = subscribeIssuesForStaffOrOwner(setIssues);
     return () => {
+      unsubRequests();
       u1();
       u2();
       u3();
@@ -341,6 +352,34 @@ export function OwnerAdminPortal({
                   : 'Sign In with Email'}
             </button>
           </form>
+
+          <div className="space-y-2 rounded-lg border border-[#E4E0D5] bg-[#F8F6EF] p-3 text-[11px] leading-relaxed text-[#4B4E52]">
+            <p>
+              {lang === 'ar'
+                ? 'إذا كان حساب المالك مسجلاً عبر Google فقط فلن يعمل الدخول بالرقم السري. استخدم زر «الدخول السريع بحساب Google» بالأعلى، أو اطلب رابط تعيين كلمة مرور الآن.'
+                : 'If the owner account was created with Google only, the password field will not work. Use the Google button above, or request a password setup link below.'}
+            </p>
+            <button
+              type="button"
+              onClick={async () => {
+                setAuthError('');
+                try {
+                  await sendAccountPasswordReset(ownerEmail || OWNER_DISPLAY_EMAIL);
+                  setAuthError(
+                    lang === 'ar'
+                      ? `تم إرسال رابط تعيين كلمة المرور إلى ${ownerEmail || OWNER_DISPLAY_EMAIL}. افتحه من بريدك ثم عد وسجّل الدخول.`
+                      : `Password setup link sent to ${ownerEmail || OWNER_DISPLAY_EMAIL}.`
+                  );
+                } catch (error) {
+                  setAuthError(error instanceof Error ? error.message : 'Reset failed');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#141517] px-3 py-2 text-[11px] font-bold text-white cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              {lang === 'ar' ? 'إرسال رابط تعيين كلمة المرور للمالك' : 'Send owner password link'}
+            </button>
+          </div>
         </div>
       </section>
     );
@@ -546,6 +585,10 @@ export function OwnerAdminPortal({
     { key: 'treasury', label: lang === 'ar' ? 'التحويلات وكشف الحساب' : 'Treasury & Statements' },
     { key: 'accounting', label: lang === 'ar' ? '⚖️ النظام المحاسبي (Part 5)' : 'Accounting' },
     { key: 'catalog', label: lang === 'ar' ? '🗺️ المحافظات والمدن وصور الأقسام' : 'Catalog & Media' },
+    {
+      key: 'content',
+      label: lang === 'ar' ? '🖼️ البنرات والمتاجر المميزة والعروض' : 'Banners, Featured & Offers',
+    },
     { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
@@ -955,6 +998,84 @@ export function OwnerAdminPortal({
           </form>
 
           <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-xl font-bold text-[#141517]">
+                  {lang === 'ar' ? 'طلبات تفعيل حسابات الموظفين' : 'Staff activation requests'}
+                </h3>
+                <p className="text-xs text-[#5B554E] mt-1">
+                  {lang === 'ar'
+                    ? 'الموظف ينشئ حسابه بنفسه من التطبيق ثم يرسل طلب تفعيل، وبموافقتك هنا يستطيع الدخول بالبريد وكلمة المرور.'
+                    : 'An employee creates their own account in the app, sends an activation request, and can sign in with email and password once you approve it here.'}
+                </p>
+              </div>
+              <span className="rounded-full bg-[#EAF4EE] px-3 py-1 text-[11px] font-bold text-[#007A3D] tabular-nums">
+                {activationRequests.filter((request) => request.status === 'pending').length}{' '}
+                {lang === 'ar' ? 'بانتظار الموافقة' : 'pending'}
+              </span>
+            </div>
+            {activationRequests.filter((request) => request.status === 'pending').length === 0 ? (
+              <p className="text-xs text-[#5B554E]">
+                {lang === 'ar' ? 'لا توجد طلبات تفعيل جديدة.' : 'No new activation requests.'}
+              </p>
+            ) : (
+              <div className="divide-y divide-[#EAE7DF]">
+                {activationRequests
+                  .filter((request) => request.status === 'pending')
+                  .map((request) => (
+                    <div
+                      key={request.email}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3"
+                    >
+                      <div className="text-xs">
+                        <div className="font-semibold text-sm text-[#141517]">
+                          {request.fullName || request.email}
+                        </div>
+                        <div className="text-[#5B554E]" dir="ltr">
+                          {request.email} {request.phone ? `· ${request.phone}` : ''}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await approveStaffActivationRequest(request, request.requestedRole || 'employee');
+                              setStaffList(await fetchAllStaffPermissions());
+                              setStaffStatusMsg(
+                                lang === 'ar'
+                                  ? `تم تفعيل حساب ${request.email}. يمكنه الدخول الآن بالبريد وكلمة المرور.`
+                                  : `${request.email} activated and can sign in now.`
+                              );
+                            } catch (error) {
+                              setStaffErrorMsg(error instanceof Error ? error.message : 'Approval failed');
+                            }
+                          }}
+                          className="rounded bg-[#007A3D] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                        >
+                          {lang === 'ar' ? 'تفعيل' : 'Activate'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await rejectStaffActivationRequest(request);
+                            } catch (error) {
+                              setStaffErrorMsg(error instanceof Error ? error.message : 'Rejection failed');
+                            }
+                          }}
+                          className="rounded bg-red-50 px-3 py-1.5 text-xs font-bold text-[#CE1126] cursor-pointer"
+                        >
+                          {lang === 'ar' ? 'رفض' : 'Reject'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
             {adminRecords.filter((record) => !isOwnerEmail(record.email)).length > 0 && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2">
                 <h3 className="font-bold text-sm text-amber-900">{lang === 'ar' ? 'سجلات أدمن قديمة قابلة للإزالة' : 'Legacy admin records'}</h3>
@@ -1003,6 +1124,25 @@ export function OwnerAdminPortal({
                             : lang === 'ar'
                               ? 'معطل'
                               : 'Disabled'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await sendAccountPasswordReset(st.email);
+                              setStaffStatusMsg(
+                                lang === 'ar'
+                                  ? `تم إرسال رابط تعيين كلمة المرور إلى ${st.email}.`
+                                  : `Password reset link sent to ${st.email}.`
+                              );
+                            } catch (error) {
+                              setStaffErrorMsg(error instanceof Error ? error.message : 'Reset failed');
+                            }
+                          }}
+                          className="px-2.5 py-1 text-xs font-semibold rounded bg-[#F1F0EC] text-[#33463E] cursor-pointer"
+                          title={lang === 'ar' ? 'إرسال رابط كلمة مرور للموظف' : 'Send password reset'}
+                        >
+                          {lang === 'ar' ? 'كلمة المرور' : 'Password'}
                         </button>
                         <button
                           type="button"
@@ -1816,6 +1956,28 @@ export function OwnerAdminPortal({
           lang={lang}
           config={platformCatalog}
           onSave={onSavePlatformCatalog}
+        />
+      )}
+
+      {activeTab === 'content' && (
+        <PlatformContentPanel
+          lang={lang}
+          stores={stores}
+          content={
+            {
+              banners: platformCatalog.banners || [],
+              featuredStores: platformCatalog.featuredStores || [],
+              offers: platformCatalog.offers || [],
+            } as PlatformContentConfig
+          }
+          onSave={async (next) => {
+            await onSavePlatformCatalog({
+              ...platformCatalog,
+              banners: next.banners,
+              featuredStores: next.featuredStores,
+              offers: next.offers,
+            });
+          }}
         />
       )}
 

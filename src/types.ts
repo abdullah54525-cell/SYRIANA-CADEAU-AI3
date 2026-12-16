@@ -108,6 +108,10 @@ export interface PlatformCatalogConfig {
     subLabel: LocalizedText;
     image: string;
   }>;
+  // Owner / admin / staff managed storefront content (kept in the same catalog document)
+  banners?: PromoBanner[];
+  featuredStores?: FeaturedStoreCard[];
+  offers?: StoreOffer[];
   updatedAt?: unknown;
   updatedBy?: string;
 }
@@ -283,4 +287,64 @@ export interface ChatPermissionSettings {
   assignedStaffPerStore: Record<string, string>;
   lastUpdatedBy?: string;
   lastUpdatedAt?: number;
+}
+
+// --- Owner/Staff managed platform content (banners, featured stores, offers) ---
+
+export interface PromoBanner {
+  id: string;
+  image: string;
+  titleAr: string;
+  titleEn: string;
+  subtitleAr?: string;
+  subtitleEn?: string;
+  active: boolean;
+}
+
+export interface FeaturedStoreCard {
+  id: string;
+  storeId?: string;
+  nameAr: string;
+  nameEn: string;
+  image: string;
+  noteAr?: string;
+  noteEn?: string;
+  active: boolean;
+}
+
+export interface StoreOffer {
+  id: string;
+  storeId: string;
+  storeName: string;
+  governorateId?: string;
+  city?: string;
+  titleAr: string;
+  titleEn: string;
+  priceUSD: number;
+  compareAtUSD?: number;
+  beforeImage: string;
+  afterImage: string;
+  active: boolean;
+  createdByEmail: string;
+  createdAt?: number;
+}
+
+export interface PlatformContentConfig {
+  banners: PromoBanner[];
+  featuredStores: FeaturedStoreCard[];
+  offers: StoreOffer[];
+  updatedAt?: unknown;
+  updatedBy?: string;
+}
+
+export interface StaffActivationRequest {
+  email: string;
+  fullName: string;
+  phone?: string;
+  uid: string;
+  requestedRole?: TeamMemberRole;
+  status: 'pending' | 'approved' | 'rejected';
+  requestedAt?: unknown;
+  reviewedBy?: string;
+  reviewedAt?: unknown;
 }

@@ -12,7 +12,7 @@ import { StaffPortal } from './components/StaffPortal';
 import { StorefrontView } from './components/StorefrontView';
 import { SYRIAN_GOVERNORATES } from './data/catalog';
 import { UI_COPY } from './data/translations';
-import { auth } from './firebase';
+import { auth, isOwnerEmail } from './firebase';
 import {
   fetchStaffPermission,
   fetchUserProfile,
@@ -345,6 +345,10 @@ export default function App() {
   };
 
   const bagCount = cart.reduce((sum, i) => sum + i.quantity, 0);
+  const isOwnerAccount = isOwnerEmail(firebaseUser?.email);
+  const isStaffAccount = Boolean(staffPerm?.active);
+  const showConsoleShortcut =
+    portalMode === 'customer' && (isOwnerAccount || isStaffAccount);
   const t = UI_COPY[lang];
   const showTopHomeBtn =
     portalMode === 'customer' && (activeCustomerTab === 'account' || !isStorefrontRoot);
@@ -451,6 +455,11 @@ export default function App() {
                 onGoCustomerAuth={() => {
                   setPortalMode('customer');
                   setActiveCustomerTab('account');
+                }}
+                platformCatalog={platformCatalog}
+                onSavePlatformCatalog={async (next) => {
+                  setPlatformCatalog(next);
+                  await savePlatformCatalog(next);
                 }}
               />
             )}
@@ -678,6 +687,24 @@ export default function App() {
       )}
 
       {/* Left Floating Chat Center */}
+      {showConsoleShortcut && (
+        <button
+          type="button"
+          onClick={() => handleOpenPartnerPortal(isOwnerAccount ? 'owner' : 'staff')}
+          className="fixed bottom-24 end-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-4 py-3 text-xs font-bold text-white shadow-[0_10px_28px_rgba(13,93,67,0.35)] hover:bg-[#094733] cursor-pointer"
+        >
+          <ShieldCheck className="w-4 h-4 text-[#D4AF37]" aria-hidden="true" />
+          <span>
+            {isOwnerAccount
+              ? lang === 'ar'
+                ? 'لوحة تحكم المالك'
+                : 'Owner console'
+              : lang === 'ar'
+                ? 'لوحة الموظف'
+                : 'Staff console'}
+          </span>
+        </button>
+      )}
     </div>
   );
 }

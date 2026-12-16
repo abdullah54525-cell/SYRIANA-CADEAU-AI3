@@ -17,6 +17,10 @@ service cloud.firestore {
       return staff()
         && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data[p] == true;
     }
+    function isAdminStaff() {
+      return staff()
+        && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin';
+    }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
     function ownsStore(storeId) {
       return signedIn()
@@ -127,7 +131,24 @@ service cloud.firestore {
     }
     match /platformConfig/catalog {
       allow read: if true;
-      allow write: if owner() || perm('canManageCatalog');
+      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
+    }
+    match /platformConfig/content {
+      allow read: if true;
+      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
+    }
+    // Employee self-activation: the employee files a pending request with their own uid,
+    // then the owner / admin / team manager approves it.
+    match /staffRequests/{requestId} {
+      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
+        || (signedIn() && resource.data.uid == request.auth.uid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.uid == resource.data.uid);
+      allow delete: if owner();
     }
   }
 }

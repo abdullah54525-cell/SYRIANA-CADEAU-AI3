@@ -13,6 +13,8 @@ import { STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
 import {
+  createStaffActivationRequest,
+  fetchMyStaffActivationRequest,
   loginUserWithEmail,
   loginWithGoogle,
   logoutUser,
@@ -35,9 +37,13 @@ import {
   Store,
   StoreCategory,
   SupportIssue,
+  PlatformCatalogConfig,
+  StaffActivationRequest,
 } from '../types';
 import { ChatBoardHighManagement } from './ChatBoardHighManagement';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
+import { PlatformCatalogPanel } from './PlatformCatalogPanel';
+import { PlatformContentPanel } from './PlatformContentPanel';
 import { CustomerChatMonitor } from './CustomerChatMonitor';
 
 
@@ -47,6 +53,8 @@ interface StaffPortalProps {
   firebaseUser: AppUser | null;
   staffPerm: StaffPermission | null;
   onGoCustomerAuth: () => void;
+  platformCatalog?: PlatformCatalogConfig;
+  onSavePlatformCatalog?: (config: PlatformCatalogConfig) => Promise<void>;
 }
 
 export function StaffPortal({
@@ -54,6 +62,8 @@ export function StaffPortal({
   currency,
   firebaseUser,
   staffPerm,
+  platformCatalog,
+  onSavePlatformCatalog,
 }: StaffPortalProps) {
   const isOwner = isOwnerEmail(firebaseUser?.email);
   const hasAccess = isOwner || Boolean(staffPerm?.active);
@@ -64,6 +74,8 @@ export function StaffPortal({
   const canMonitorOrders = isOwner || Boolean(staffPerm?.canMonitorOrders);
   const canTrackDeliveries = isOwner || Boolean(staffPerm?.canTrackDeliveries);
   const canResolveIssues = isOwner || Boolean(staffPerm?.canResolveIssues);
+  const canManageCatalog =
+    isOwner || Boolean(staffPerm?.canManageCatalog) || staffPerm?.roleType === 'admin';
 
   // Direct Staff Auth Form
   const [staffEmail, setStaffEmail] = useState('');
@@ -71,6 +83,10 @@ export function StaffPortal({
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
+  const [activationRequest, setActivationRequest] = useState<StaffActivationRequest | null>(null);
+  const [activationBusy, setActivationBusy] = useState(false);
+  const [activationMsg, setActivationMsg] = useState('');
+  const [showContentPanel, setShowContentPanel] = useState(false);
   const [stores, setStores] = useState<Store[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [issues, setIssues] = useState<SupportIssue[]>([]);
@@ -101,6 +117,9 @@ export function StaffPortal({
   }, [newGov, lang, selectedGov]);
 
   useEffect(() => {
+    if (firebaseUser?.email) {
+      void fetchMyStaffActivationRequest(firebaseUser.email).then(setActivationRequest);
+    }
     if (!firebaseUser || !hasAccess) return;
     const u1 = subscribeAllStores(setStores);
     const u2 =
@@ -214,6 +233,59 @@ export function StaffPortal({
               : 'Only the sole owner grants staff permissions. Current account:'}{' '}
             <strong dir="ltr">{firebaseUser.email}</strong>
           </p>
+          <div className="rounded-xl border border-[#DCD7CB] bg-[#F8F6EF] p-4 space-y-2 text-start">
+            <p className="text-xs text-[#4B4E52]">
+              {lang === 'ar'
+                ? 'هل أضافك المالك كموظف؟ أرسل طلب تفعيل بحسابك الحالي ليظهر للمالك والآدمن بضغطة واحدة.'
+                : 'Did the owner add you as staff? Send an activation request from this account so the owner or an admin can approve it in one click.'}
+            </p>
+            {activationRequest && (
+              <p className="text-[11px] font-semibold text-[#007A3D]">
+                {activationRequest.status === 'pending'
+                  ? lang === 'ar'
+                    ? 'طلبك بانتظار موافقة الإدارة.'
+                    : 'Your request is waiting for approval.'
+                  : activationRequest.status === 'approved'
+                    ? lang === 'ar'
+                      ? 'تمت الموافقة على طلبك، حدّث الصفحة للدخول.'
+                      : 'Approved. Refresh to enter.'
+                    : lang === 'ar'
+                      ? 'تم رفض الطلب. تواصل مع المالك.'
+                      : 'Request rejected. Contact the owner.'}
+              </p>
+            )}
+            {activationMsg && <p className="text-[11px] text-[#4B4E52]">{activationMsg}</p>}
+            <button
+              type="button"
+              disabled={activationBusy}
+              onClick={async () => {
+                if (!firebaseUser?.email) return;
+                setActivationBusy(true);
+                setActivationMsg('');
+                try {
+                  await createStaffActivationRequest({
+                    email: firebaseUser.email,
+                    fullName: firebaseUser.displayName || firebaseUser.email.split('@')[0],
+                    phone: firebaseUser.phoneNumber || '',
+                  });
+                  setActivationRequest(await fetchMyStaffActivationRequest(firebaseUser.email));
+                  setActivationMsg(
+                    lang === 'ar' ? 'تم إرسال طلب التفعيل.' : 'Activation request sent.'
+                  );
+                } catch (error) {
+                  setActivationMsg(
+                    error instanceof Error ? error.message : lang === 'ar' ? 'تعذر إرسال الطلب.' : 'Could not send request.'
+                  );
+                } finally {
+                  setActivationBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#007A3D] px-4 py-2 text-xs font-bold text-white disabled:opacity-60 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {lang === 'ar' ? 'إرسال طلب تفعيل للمالك' : 'Send activation request'}
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => void logoutUser()}
@@ -824,6 +896,62 @@ export function StaffPortal({
                   )}
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {canManageCatalog && platformCatalog && onSavePlatformCatalog && (
+        <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#141517]">
+                {lang === 'ar' ? 'إدارة محتوى الواجهة' : 'Storefront content control'}
+              </h2>
+              <p className="text-xs text-[#5B554E] mt-1">
+                {lang === 'ar'
+                  ? 'البنرات والمتاجر المميزة والعروض وأقسام المتاجر وصور المحافظات — كلها بصلاحيتك.'
+                  : 'Banners, featured stores, offers, divisions and governorate images, all under your permission.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowContentPanel((prev) => !prev)}
+              className="rounded-lg bg-[#007A3D] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            >
+              {showContentPanel
+                ? lang === 'ar'
+                  ? 'إخفاء'
+                  : 'Hide'
+                : lang === 'ar'
+                  ? 'فتح لوحة المحتوى'
+                  : 'Open content panel'}
+            </button>
+          </div>
+          {showContentPanel && (
+            <div className="space-y-8">
+              <PlatformContentPanel
+                lang={lang}
+                stores={stores}
+                content={{
+                  banners: platformCatalog.banners || [],
+                  featuredStores: platformCatalog.featuredStores || [],
+                  offers: platformCatalog.offers || [],
+                }}
+                onSave={async (next) => {
+                  await onSavePlatformCatalog({
+                    ...platformCatalog,
+                    banners: next.banners,
+                    featuredStores: next.featuredStores,
+                    offers: next.offers,
+                  });
+                }}
+              />
+              <PlatformCatalogPanel
+                lang={lang}
+                config={platformCatalog}
+                onSave={onSavePlatformCatalog}
+              />
             </div>
           )}
         </div>
