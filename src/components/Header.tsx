@@ -56,7 +56,7 @@ export function Header({
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#DDE6E0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
-            <BrandEmblem className="w-9 h-9 shrink-0 drop-shadow-[0_2px_6px_rgba(166,119,30,0.28)]" />
+            <BrandEmblem className="w-11 h-11 shrink-0 drop-shadow-[0_2px_8px_rgba(166,119,30,0.34)]" />
             <div>
               <div className="font-display text-lg font-bold bg-gradient-to-l from-[#7F5810] via-[#BC8B26] to-[#78520E] bg-clip-text text-transparent leading-tight">
                 {lang === 'ar' ? 'سريانا كادو · لوحة الإدارة والشركاء' : 'SYRIANA CADEAU · Control Console'}
@@ -142,9 +142,9 @@ export function Header({
           onClick={onGoHome}
           className="inline-flex items-center gap-2.5 text-start whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C89D3C]"
         >
-          <BrandEmblem className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 drop-shadow-[0_2px_8px_rgba(166,119,30,0.3)]" />
+          <BrandEmblem className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 drop-shadow-[0_2px_10px_rgba(166,119,30,0.36)]" />
           <div className="flex flex-col leading-none">
-            <span className="font-display text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-l from-[#7F5810] via-[#C4922A] to-[#7A530E] bg-clip-text text-transparent">
+            <span className="font-display text-xl sm:text-[1.7rem] font-bold tracking-tight bg-gradient-to-l from-[#7F5810] via-[#C4922A] to-[#7A530E] bg-clip-text text-transparent">
               {t.brand}
             </span>
             <span className="text-[9px] tracking-[0.22em] font-semibold text-[#0D5D43] mt-0.5">
