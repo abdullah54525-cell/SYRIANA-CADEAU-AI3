@@ -698,7 +698,7 @@ export function StorefrontView({
 
       {/* LEVEL 1: EXACT DESIGN HOMEPAGE — Emerald Gift Box Hero + Horizontal 14 Governorates Strip + Clean Gift Divisions */}
       {drillLevel === 'governorates' && (
-        <div className="relative max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-8 overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_8%_16%,rgba(116,202,155,0.34),transparent_30%),radial-gradient(circle_at_92%_58%,rgba(177,224,191,0.38),transparent_34%),linear-gradient(145deg,#e9f7ef_0%,#f8fcf9_48%,#dcefe4_100%)]">
+        <div className="relative max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-8 overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_8%_16%,rgba(72,150,108,0.28),transparent_30%),radial-gradient(circle_at_92%_58%,rgba(126,183,145,0.30),transparent_34%),linear-gradient(145deg,#c8dfd0_0%,#e3efe6_48%,#b9d5c2_100%)]">
           <div className="absolute -top-24 -end-24 w-72 h-72 rounded-full border-[24px] border-white/35 pointer-events-none" />
           <div className="absolute top-[38%] -start-28 w-64 h-64 rounded-full border-[18px] border-[#b9dfc8]/30 pointer-events-none" />
           <div className="relative z-10">
@@ -766,7 +766,7 @@ export function StorefrontView({
           </section>
 
           {/* Horizontal Scrollable Governorates Strip (Left-to-Right / Right-to-Left + All 14 Toggle) */}
-          <section ref={govSectionRef} id="governorates-step" style={{ backgroundImage: `linear-gradient(135deg, rgba(255,255,255,0.58), rgba(226,243,234,0.72)), url(${import.meta.env.BASE_URL}icon.svg)`, backgroundSize: 'cover, 260px', backgroundPosition: 'center, 88% 22%', backgroundRepeat: 'no-repeat' }} className="space-y-4 rounded-[28px] border border-white/80 bg-[#DDEFE5]/80 p-4 sm:p-5 shadow-[0_14px_35px_rgba(13,93,67,0.08)] backdrop-blur-sm">
+          <section ref={govSectionRef} id="governorates-step" className="space-y-4 rounded-[28px] border border-white/70 bg-[#BFDAC9]/95 p-4 sm:p-5 shadow-[0_14px_35px_rgba(13,93,67,0.12)]">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
@@ -777,6 +777,11 @@ export function StorefrontView({
                   {t.steps.step1}
                 </h2>
                 <p className="mt-1 text-xs text-[#5A6B63]">{lang === 'ar' ? 'اختر مكان التسليم لتظهر لك المتاجر المتاحة بدقة.' : 'Choose a delivery destination to see the right stores.'}</p>
+              </div>
+
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#0D5D43]/20 bg-[#E5F0E8] px-3 py-2 text-xs font-bold text-[#0D5D43] shadow-sm">
+                <Clock3 className="w-4 h-4" aria-hidden="true" />
+                <span>{lang === 'ar' ? 'التوصيل خلال ساعة' : 'Delivery within 1 hour'}</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -858,11 +863,7 @@ export function StorefrontView({
             </div>
           </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 -mt-4">
-            <div className="flex items-center gap-2 rounded-2xl bg-white/80 border border-white px-3 py-2.5 shadow-sm">
-              <Clock3 className="w-4 h-4 text-[#0D5D43]" aria-hidden="true" />
-              <span className="text-xs font-semibold text-[#42544C]">{lang === 'ar' ? `توصيل خلال ${selectedGovernorate.etaMinutes} دقيقة` : `${selectedGovernorate.etaMinutes} min delivery`}</span>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 -mt-4">
             <div className="flex items-center gap-2 rounded-2xl bg-white/80 border border-white px-3 py-2.5 shadow-sm">
               <ShieldCheck className="w-4 h-4 text-[#0D5D43]" aria-hidden="true" />
               <span className="text-xs font-semibold text-[#42544C]">{lang === 'ar' ? 'متاجر موثوقة ومراجعة' : 'Verified stores'}</span>
@@ -874,7 +875,7 @@ export function StorefrontView({
           </div>
 
           {/* Gift divisions appear only after a delivery destination has been selected. */}
-          <section className="rounded-[28px] bg-white/72 border border-white p-4 sm:p-6 space-y-4 shadow-[0_12px_32px_rgba(13,93,67,0.10)] backdrop-blur-sm">
+          <section className="rounded-[28px] bg-[#D0E4D6]/95 border border-white/70 p-4 sm:p-6 space-y-4 shadow-[0_12px_32px_rgba(13,93,67,0.12)]">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#E4F2E9] px-3 py-1 text-[11px] font-bold text-[#0D5D43]">
