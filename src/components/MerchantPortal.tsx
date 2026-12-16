@@ -53,7 +53,6 @@ import {
   UserProfile,
 } from '../types';
 import { playOrderAlertSound } from '../utils/soundAlert';
-import { subscribeAllChannels } from '../services/chatService';
 
 interface MerchantPortalProps {
   lang: Language;
@@ -112,7 +111,6 @@ export function MerchantPortal({
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
-  const [customerChatMessages, setCustomerChatMessages] = useState<import('../types').ChatMessage[]>([]);
   const [adminChatOpen, setAdminChatOpen] = useState(false);
   const [customerConversations, setCustomerConversations] = useState<MerchantChatConversation[]>([]);
   const [activeCustomerChat, setActiveCustomerChat] = useState<MerchantChatConversation | null>(null);
@@ -206,16 +204,6 @@ export function MerchantPortal({
   const activeStore = stores.find((s) => s.storeId === selectedStoreId) || stores[0] || null;
 
   useEffect(() => {
-    if (!firebaseUser || !activeStore) {
-      setCustomerChatMessages([]);
-      return;
-    }
-    return subscribeAllChannels((messages) => {
-      setCustomerChatMessages(messages.filter((message) => message.channelId.startsWith(`chat_cust_${activeStore.storeId}_`)));
-    });
-  }, [firebaseUser, activeStore?.storeId]);
-
-  useEffect(() => {
     if (!activeStore) return;
     setEditStoreName(activeStore.storeName);
     setEditOwnerName(activeStore.ownerName);
@@ -239,22 +227,6 @@ export function MerchantPortal({
     if (!activeStore) return payouts;
     return payouts.filter((p) => p.storeId === activeStore.storeId);
   }, [payouts, activeStore]);
-
-  const customerChatThreads = useMemo(() => {
-    const threads = new Map<string, { customerId: string; customerName: string; lastMessage: string }>();
-    customerChatMessages.forEach((message) => {
-      const prefix = `chat_cust_${activeStore?.storeId || ''}_`;
-      if (!message.channelId.startsWith(prefix)) return;
-      const customerId = message.channelId.slice(prefix.length);
-      const current = threads.get(customerId);
-      threads.set(customerId, {
-        customerId,
-        customerName: message.senderRole === 'customer' ? message.senderName : current?.customerName || 'العميل',
-        lastMessage: message.text,
-      });
-    });
-    return Array.from(threads.values());
-  }, [customerChatMessages, activeStore?.storeId]);
 
   const financialSummary = useMemo(() => {
     const validSalesOrders = storeOrders.filter((o) =>
@@ -1042,16 +1014,16 @@ export function MerchantPortal({
                   : `Incoming Orders & Fulfillment (${storeOrders.length})`}
               </h2>
 
-              {customerChatThreads.length > 0 && (
+              {customerConversations.filter((conversation) => !activeStore || conversation.storeId === activeStore.storeId).length > 0 && (
                 <div className="rounded-xl border border-[#EADBB6] bg-[#FAF3E0] p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-bold text-[#7A530E]">{lang === 'ar' ? 'محادثات العملاء قبل الطلب' : 'Pre-order customer chats'}</h3>
                     <span className="text-[10px] text-[#A6771E]">{lang === 'ar' ? 'الأرقام محجوبة والسجل مراقب' : 'Masked numbers · monitored history'}</span>
                   </div>
-                  {customerChatThreads.map((thread) => (
-                    <div key={thread.customerId} className="flex items-center justify-between gap-2 rounded-lg bg-white/70 px-3 py-2">
-                      <div className="min-w-0"><p className="text-xs font-bold text-[#33463E]">{thread.customerName}</p><p className="truncate text-[10px] text-[#6A706C]">{thread.lastMessage}</p></div>
-                      <button type="button" onClick={() => setActiveCustomerChat({ isOpen: true, customerId: thread.customerId, customerName: thread.customerName })} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0D5D43] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><MessageSquare className="h-3 w-3" />{lang === 'ar' ? 'فتح' : 'Open'}</button>
+                  {customerConversations.filter((conversation) => !activeStore || conversation.storeId === activeStore.storeId).map((conversation) => (
+                    <div key={conversation.channelId} className="flex items-center justify-between gap-2 rounded-lg bg-white/70 px-3 py-2">
+                      <div className="min-w-0"><p className="text-xs font-bold text-[#33463E]">{conversation.customerName}</p><p className="truncate text-[10px] text-[#6A706C]">{conversation.lastMessage}</p></div>
+                      <button type="button" onClick={() => setActiveCustomerChat(conversation)} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0D5D43] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><MessageSquare className="h-3 w-3" />{lang === 'ar' ? 'فتح' : 'Open'}</button>
                     </div>
                   ))}
                 </div>
@@ -1092,7 +1064,10 @@ export function MerchantPortal({
                           </div>
                           <button
                             type="button"
-                            onClick={() => setActiveCustomerChat({ isOpen: true, customerId: ord.customerUid, customerName: ord.customerName })}
+                            onClick={() => {
+                              const conversation = customerConversations.find((item) => item.customerUid === ord.customerUid && item.storeId === ord.storeId);
+                              if (conversation) setActiveCustomerChat(conversation);
+                            }}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D5D43]/25 bg-[#EAF4EE] px-2.5 py-1.5 text-[11px] font-bold text-[#0D5D43] cursor-pointer hover:bg-[#DCEEE3]"
                           >
                             <MessageSquare className="h-3.5 w-3.5" />
