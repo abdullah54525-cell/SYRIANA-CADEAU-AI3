@@ -4,13 +4,16 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   Gift,
   Heart,
   Mail,
   MapPin,
   MessageSquare,
+  ShieldCheck,
   Search,
   ShoppingBag,
+  Sparkles,
   Store as StoreIcon,
   Tag,
   X,
@@ -262,19 +265,27 @@ export function StorefrontView({
   }, [liveGovernorateProducts, selectedGovernorate.id, selectedCityObj]);
 
   const storesInCurrentCity = useMemo(() => {
-    const map = new Map<string, { storeName: string; city: string }>();
+    const map = new Map<string, { storeName: string; city: string; productCount: number; categories: Set<string> }>();
     allProductsInSelection.forEach((p) => {
-      if (!map.has(p.storeId)) {
-        map.set(p.storeId, {
-          storeName: p.storeName,
-          city: p.city || selectedGovernorate.name[lang],
-        });
+      const existing = map.get(p.storeId);
+      if (existing) {
+        existing.productCount += 1;
+        existing.categories.add(p.category);
+        return;
       }
+      map.set(p.storeId, {
+        storeName: p.storeName,
+        city: p.city || selectedGovernorate.name[lang],
+        productCount: 1,
+        categories: new Set([p.category]),
+      });
     });
     return Array.from(map.entries()).map(([storeId, meta]) => ({
       storeId,
       storeName: meta.storeName,
       city: meta.city,
+      productCount: meta.productCount,
+      categoryCount: meta.categories.size,
     }));
   }, [allProductsInSelection, selectedGovernorate.name, lang]);
 
@@ -688,7 +699,10 @@ export function StorefrontView({
 
       {/* LEVEL 1: EXACT DESIGN HOMEPAGE — Emerald Gift Box Hero + Horizontal 14 Governorates Strip + Clean Gift Divisions */}
       {drillLevel === 'governorates' && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8 pt-2">
+        <div className="relative max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-8 overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_8%_16%,rgba(116,202,155,0.34),transparent_30%),radial-gradient(circle_at_92%_58%,rgba(177,224,191,0.38),transparent_34%),linear-gradient(145deg,#e9f7ef_0%,#f8fcf9_48%,#dcefe4_100%)]">
+          <div className="absolute -top-24 -end-24 w-72 h-72 rounded-full border-[24px] border-white/35 pointer-events-none" />
+          <div className="absolute top-[38%] -start-28 w-64 h-64 rounded-full border-[18px] border-[#b9dfc8]/30 pointer-events-none" />
+          <div className="relative z-10">
           {/* Studio Emerald Hero Banner Card */}
           <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#177A59] via-[#0D5D43] to-[#083E2C] text-white shadow-[0_14px_38px_rgba(13,93,67,0.20)]">
             <div
@@ -753,11 +767,18 @@ export function StorefrontView({
           </section>
 
           {/* Horizontal Scrollable Governorates Strip (Left-to-Right / Right-to-Left + All 14 Toggle) */}
-          <section ref={govSectionRef} id="governorates-step" className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#16241E]">
-                {t.steps.step1}
-              </h2>
+          <section ref={govSectionRef} id="governorates-step" className="space-y-4 rounded-[28px] border border-white/80 bg-white/55 p-4 sm:p-5 shadow-[0_14px_35px_rgba(13,93,67,0.08)] backdrop-blur-sm">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'الخطوة الأولى' : 'Step 1'}</span>
+                </div>
+                <h2 className="mt-2 font-display text-xl sm:text-2xl font-bold text-[#16241E]">
+                  {t.steps.step1}
+                </h2>
+                <p className="mt-1 text-xs text-[#5A6B63]">{lang === 'ar' ? 'اختر مكان التسليم لتظهر لك المتاجر المتاحة بدقة.' : 'Choose a delivery destination to see the right stores.'}</p>
+              </div>
 
               <div className="flex items-center gap-2">
                 {!showAll14Grid && (
@@ -838,12 +859,33 @@ export function StorefrontView({
             </div>
           </section>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 -mt-4">
+            <div className="flex items-center gap-2 rounded-2xl bg-white/80 border border-white px-3 py-2.5 shadow-sm">
+              <Clock3 className="w-4 h-4 text-[#0D5D43]" aria-hidden="true" />
+              <span className="text-xs font-semibold text-[#42544C]">{lang === 'ar' ? `توصيل خلال ${selectedGovernorate.etaMinutes} دقيقة` : `${selectedGovernorate.etaMinutes} min delivery`}</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl bg-white/80 border border-white px-3 py-2.5 shadow-sm">
+              <ShieldCheck className="w-4 h-4 text-[#0D5D43]" aria-hidden="true" />
+              <span className="text-xs font-semibold text-[#42544C]">{lang === 'ar' ? 'متاجر موثوقة ومراجعة' : 'Verified stores'}</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl bg-white/80 border border-white px-3 py-2.5 shadow-sm">
+              <Sparkles className="w-4 h-4 text-[#C59628]" aria-hidden="true" />
+              <span className="text-xs font-semibold text-[#42544C]">{lang === 'ar' ? 'اختيارات هدايا مميزة' : 'Curated gift picks'}</span>
+            </div>
+          </div>
+
           {/* Gift divisions appear only after a delivery destination has been selected. */}
-          <section className="rounded-[28px] bg-gradient-to-br from-[#eaf7f0] via-[#f7fbf8] to-[#d8eee2] border border-[#cfe5d7] p-4 sm:p-6 space-y-4 shadow-[0_12px_32px_rgba(13,93,67,0.08)]">
+          <section className="rounded-[28px] bg-white/72 border border-white p-4 sm:p-6 space-y-4 shadow-[0_12px_32px_rgba(13,93,67,0.10)] backdrop-blur-sm">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#16241E]">
-                {t.steps.giftsHeading}
-              </h2>
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#E4F2E9] px-3 py-1 text-[11px] font-bold text-[#0D5D43]">
+                  <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'الخطوة الثانية' : 'Step 2'}</span>
+                </div>
+                <h2 className="mt-2 font-display text-xl sm:text-2xl font-bold text-[#16241E]">
+                  {t.steps.giftsHeading}
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => handleQuickOpenDivision('all')}
@@ -856,7 +898,7 @@ export function StorefrontView({
             </div>
 
             {/* Clean Minimalist Square Gift & Division Tiles */}
-            <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-12 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-3 sm:gap-4">
               {HOMEPAGE_DIVISION_TILES.map((tile) => (
                 <button
                   key={tile.id}
@@ -925,6 +967,7 @@ export function StorefrontView({
           <div className="pt-2 flex items-center justify-center gap-2 text-xs sm:text-sm text-[#42544C] font-medium">
             <Mail className="w-4 h-4 text-[#0D5D43]" aria-hidden="true" />
             <span>{t.steps.cardNote}</span>
+          </div>
           </div>
         </div>
       )}
@@ -1231,37 +1274,54 @@ export function StorefrontView({
               </span>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <button
                 type="button"
                 onClick={() => setSelectedStoreFilter('all')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                className={`rounded-2xl border p-4 text-start transition-all cursor-pointer ${
                   selectedStoreFilter === 'all'
-                    ? 'bg-[#0D5D43] text-white'
-                    : 'bg-[#F3F6F4] text-[#42544C]'
+                    ? 'bg-[#0D5D43] text-white border-[#0D5D43] shadow-md'
+                    : 'bg-[#F8FBF9] text-[#16241E] border-[#DCE5DF] hover:border-[#0D5D43]'
                 }`}
               >
-                {lang === 'ar' ? 'جميع المتاجر' : 'All Stores'}
+                <div className="flex items-center justify-between gap-3">
+                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${selectedStoreFilter === 'all' ? 'bg-white/15' : 'bg-[#E4F2E9]'}`}>
+                    <StoreIcon className={`w-5 h-5 ${selectedStoreFilter === 'all' ? 'text-white' : 'text-[#0D5D43]'}`} />
+                  </span>
+                  <span className={`text-[10px] font-bold rounded-full px-2 py-1 ${selectedStoreFilter === 'all' ? 'bg-white/15 text-[#D6EDE2]' : 'bg-white text-[#0D5D43]'}`}>
+                    {storesInCurrentCity.length} {lang === 'ar' ? 'متجر' : 'stores'}
+                  </span>
+                </div>
+                <div className="mt-3 text-sm font-bold">{lang === 'ar' ? 'جميع المتاجر' : 'All Stores'}</div>
+                <div className={`mt-1 text-[11px] ${selectedStoreFilter === 'all' ? 'text-[#D6EDE2]' : 'text-[#5A6B63]'}`}>
+                  {lang === 'ar' ? 'تصفح كل الأقسام في وجهتك' : 'Browse every division in your area'}
+                </div>
               </button>
               {storesInCurrentCity.map((st) => (
                 <button
                   key={st.storeId}
                   type="button"
                   onClick={() => setSelectedStoreFilter(st.storeId)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 ${
+                  className={`rounded-2xl border p-4 text-start transition-all cursor-pointer ${
                     selectedStoreFilter === st.storeId
-                      ? 'bg-[#0D5D43] text-white'
-                      : 'bg-[#F3F6F4] text-[#42544C] hover:bg-[#E4EFE9]'
+                      ? 'bg-[#0D5D43] text-white border-[#0D5D43] shadow-md'
+                      : 'bg-white text-[#16241E] border-[#DCE5DF] hover:border-[#0D5D43] hover:-translate-y-0.5'
                   }`}
                 >
-                  <span>{st.storeName}</span>
-                  <span
-                    className={`text-[10px] ${
-                      selectedStoreFilter === st.storeId ? 'text-[#D6EDE2]' : 'text-[#0D5D43]'
-                    }`}
-                  >
-                    · {st.city}
-                  </span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${selectedStoreFilter === st.storeId ? 'bg-white/15' : 'bg-[#E4F2E9]'}`}>
+                      <StoreIcon className={`w-5 h-5 ${selectedStoreFilter === st.storeId ? 'text-white' : 'text-[#0D5D43]'}`} />
+                    </span>
+                    <span className={`text-[10px] font-bold rounded-full px-2 py-1 ${selectedStoreFilter === st.storeId ? 'bg-white/15 text-[#D6EDE2]' : 'bg-[#EAF4EE] text-[#0D5D43]'}`}>
+                      {st.productCount} {lang === 'ar' ? 'منتج' : 'items'}
+                    </span>
+                  </div>
+                  <div className="mt-3 text-sm font-bold line-clamp-1">{st.storeName}</div>
+                  <div className={`mt-1 flex items-center gap-1 text-[11px] ${selectedStoreFilter === st.storeId ? 'text-[#D6EDE2]' : 'text-[#5A6B63]'}`}>
+                    <MapPin className="w-3 h-3" aria-hidden="true" />
+                    <span className="truncate">{st.city}</span>
+                    <span className="ms-auto shrink-0">· {st.categoryCount} {lang === 'ar' ? 'أقسام' : 'divisions'}</span>
+                  </div>
                 </button>
               ))}
             </div>
