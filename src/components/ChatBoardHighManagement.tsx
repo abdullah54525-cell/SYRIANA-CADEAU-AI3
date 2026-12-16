@@ -7,6 +7,7 @@ import {
   saveChatPermissionSettings,
   sendChatMessage,
   setChatAudioMuted,
+  subscribeChatPermissionSettings,
   subscribeChannelMessages,
 } from '../services/chatService';
 import { AppUser, ChatMessage, ChatPermissionSettings, ChatRestrictionMode, StaffPermission, UserProfile } from '../types';
@@ -42,6 +43,8 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
     return () => unsub();
   }, [activeChannelId]);
 
+  useEffect(() => subscribeChatPermissionSettings(setSettings), []);
+
   // Listen to settings changes
   useEffect(() => {
     const handleSettingsChange = (e: Event) => {
@@ -57,13 +60,16 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const permission = canUserPostInChannel(
+  const basePermission = canUserPostInChannel(
     isOwner ? 'owner' : isAdmin ? 'admin' : 'staff',
     currentUser?.uid || 'guest-staff',
     currentUser?.email || null,
     'high_management',
     settings
   );
+  const permission = userRole === 'owner' || staffPerm?.canAccessHighMgmtChat
+    ? basePermission
+    : { allowed: false, reasonAr: 'لم يمنحك المالك صلاحية دردشة الإدارة العليا' };
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();

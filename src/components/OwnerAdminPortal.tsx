@@ -22,6 +22,7 @@ import { isOwnerEmail, OWNER_DISPLAY_EMAIL } from '../firebase';
 import {
   createStaffAccountByOwner,
   executeOwnerPayoutTransfer,
+  fetchAllAdminRecords,
   fetchAllStaffPermissions,
   fetchAllUsersForOwner,
   fetchScaleCounts,
@@ -31,6 +32,7 @@ import {
   quickLoginFallback,
   registerMerchantStore,
   removeStaffPermission,
+  removeAdminRecord,
   removeStoreByStaffOrOwner,
   resolveIssueTicket,
   staffUpdateDeliveryTracking,
@@ -103,6 +105,7 @@ export function OwnerAdminPortal({
   });
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [staffList, setStaffList] = useState<StaffPermission[]>([]);
+  const [adminRecords, setAdminRecords] = useState<Array<{ uid: string; email: string }>>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
@@ -127,6 +130,10 @@ export function OwnerAdminPortal({
     canResolveIssues: true,
     canTrackDeliveries: true,
     canManageCatalog: false,
+    canManageAccounting: false,
+    canExecutePayouts: false,
+    canManageTeam: false,
+    canAccessHighMgmtChat: false,
   });
 
   // Owner Direct Add & Activate Store Form
@@ -172,6 +179,7 @@ export function OwnerAdminPortal({
     void fetchScaleCounts().then(setScaleCounts);
     void fetchAllUsersForOwner().then(setUsers);
     void fetchAllStaffPermissions().then(setStaffList);
+    void fetchAllAdminRecords().then(setAdminRecords);
 
     const u1 = subscribeAllStores(setStores);
     const u2 = subscribeAllOrders(setOrders);
@@ -230,10 +238,13 @@ export function OwnerAdminPortal({
     setAuthError('');
     setAuthLoading(true);
     try {
-      await loginWithGoogle('customer');
-    } catch {
-      // In preview if popup is blocked or domain not allowed, auto fallback to owner
-      quickLoginFallback('owner', 'abdullah54525@gmail.com');
+      const profile = await loginWithGoogle('customer');
+      if (!isOwnerEmail(profile.email)) {
+        await logoutUser();
+        throw new Error(lang === 'ar' ? 'يجب الدخول بحساب المالك الأساسي فقط.' : 'Only the primary owner account may enter this console.');
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر التحقق من حساب المالك.' : 'Owner verification failed.');
     } finally {
       setAuthLoading(false);
     }
@@ -245,8 +256,8 @@ export function OwnerAdminPortal({
     setAuthLoading(true);
     try {
       await loginUserWithEmail(ownerEmail || OWNER_DISPLAY_EMAIL, ownerPassword);
-    } catch {
-      quickLoginFallback('owner', ownerEmail || OWNER_DISPLAY_EMAIL);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : lang === 'ar' ? 'بيانات الدخول غير صحيحة.' : 'Invalid owner credentials.');
     } finally {
       setAuthLoading(false);
     }
@@ -469,6 +480,11 @@ export function OwnerAdminPortal({
   const handleDeleteStaff = async (uid: string) => {
     await removeStaffPermission(uid);
     setStaffList(await fetchAllStaffPermissions());
+  };
+
+  const handleDeleteAdminRecord = async (uid: string) => {
+    await removeAdminRecord(uid);
+    setAdminRecords(await fetchAllAdminRecords());
   };
 
   const handleOwnerCreateStore = async (e: React.FormEvent) => {
@@ -904,7 +920,11 @@ export function OwnerAdminPortal({
                   ['canMonitorOrders', lang === 'ar' ? 'مراقبة الطلبات' : 'Monitor Orders'],
                   ['canTrackDeliveries', lang === 'ar' ? 'تتبع التسليم' : 'Track Delivery'],
                   ['canResolveIssues', lang === 'ar' ? 'حل المشاكل' : 'Resolve Issues'],
-                  ['canManageCatalog', lang === 'ar' ? 'إدارة المحافظات والأقسام' : 'Manage Catalog'],
+                          ['canManageCatalog', lang === 'ar' ? 'إدارة المحافظات والأقسام' : 'Manage Catalog'],
+                          ['canManageAccounting', lang === 'ar' ? 'إدارة الحسابات' : 'Accounting'],
+                          ['canExecutePayouts', lang === 'ar' ? 'تنفيذ التحويلات' : 'Payouts'],
+                          ['canManageTeam', lang === 'ar' ? 'إدارة الفريق' : 'Manage Team'],
+                          ['canAccessHighMgmtChat', lang === 'ar' ? 'دردشة الإدارة العليا' : 'High Mgmt Chat'],
                 ] as const
               ).map(([key, label]) => (
                 <label
@@ -948,6 +968,17 @@ export function OwnerAdminPortal({
           </form>
 
           <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            {adminRecords.filter((record) => !isOwnerEmail(record.email)).length > 0 && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2">
+                <h3 className="font-bold text-sm text-amber-900">{lang === 'ar' ? 'سجلات أدمن قديمة قابلة للإزالة' : 'Legacy admin records'}</h3>
+                {adminRecords.filter((record) => !isOwnerEmail(record.email)).map((record) => (
+                  <div key={record.uid} className="flex items-center justify-between gap-3 text-xs">
+                    <span dir="ltr">{record.email || record.uid}</span>
+                    <button type="button" onClick={() => void handleDeleteAdminRecord(record.uid)} className="px-2.5 py-1 rounded bg-red-100 text-red-800 font-semibold cursor-pointer">{lang === 'ar' ? 'إزالة' : 'Remove'}</button>
+                  </div>
+                ))}
+              </div>
+            )}
             <h3 className="font-display text-xl font-bold text-[#141517]">
               {lang === 'ar' ? 'الموظفون الحاليون وصلاحياتهم' : 'Active Staff Matrix'}
             </h3>
@@ -1005,6 +1036,11 @@ export function OwnerAdminPortal({
                           ['canMonitorOrders', lang === 'ar' ? 'مراقبة الطلبات' : 'Monitor Orders'],
                           ['canTrackDeliveries', lang === 'ar' ? 'تتبع التسليم' : 'Track Delivery'],
                           ['canResolveIssues', lang === 'ar' ? 'حل المشاكل' : 'Resolve Issues'],
+                          ['canManageCatalog', lang === 'ar' ? 'إدارة الكتالوج' : 'Catalog'],
+                          ['canManageAccounting', lang === 'ar' ? 'الحسابات' : 'Accounting'],
+                          ['canExecutePayouts', lang === 'ar' ? 'التحويلات' : 'Payouts'],
+                          ['canManageTeam', lang === 'ar' ? 'إدارة الفريق' : 'Manage Team'],
+                          ['canAccessHighMgmtChat', lang === 'ar' ? 'دردشة الإدارة العليا' : 'High Chat'],
                         ] as const
                       ).map(([field, label]) => (
                         <button
@@ -1648,6 +1684,7 @@ export function OwnerAdminPortal({
             profile={null}
             staffPerm={null}
             userRole="owner"
+            stores={stores}
           />
         </div>
       )}

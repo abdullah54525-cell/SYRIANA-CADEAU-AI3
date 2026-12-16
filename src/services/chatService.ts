@@ -1,4 +1,4 @@
-import { addDoc, collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ChatMessage, ChatPermissionSettings, ChatRestrictionMode, CustomQuote, StoreProduct } from '../types';
 import { auth, db } from '../firebase';
 
@@ -173,6 +173,25 @@ export function saveChatPermissionSettings(settings: ChatPermissionSettings): vo
   } catch {
     // LocalStorage error
   }
+  void setDoc(doc(db, 'platformConfig', 'chat'), {
+    ...settings,
+    updatedBy: auth.currentUser?.email || 'owner',
+    updatedAt: serverTimestamp(),
+  }, { merge: true }).catch(() => {
+    // Local settings remain available if Firestore is temporarily offline.
+  });
+}
+
+export function subscribeChatPermissionSettings(callback: (settings: ChatPermissionSettings) => void): () => void {
+  const ref = doc(db, 'platformConfig', 'chat');
+  try {
+    return onSnapshot(ref, (snap) => {
+      if (!snap.exists()) return;
+      callback({ ...DEFAULT_SETTINGS, ...snap.data() } as ChatPermissionSettings);
+    }, () => undefined);
+  } catch {
+    return () => undefined;
+  }
 }
 
 export function getAllChatMessages(): ChatMessage[] {
@@ -209,7 +228,9 @@ export function sendChatMessage(msg: Omit<ChatMessage, 'id' | 'timestamp'>): Cha
   // Dispatch live reactive event across components
   window.dispatchEvent(new CustomEvent('sc_new_chat_message', { detail: newMsg }));
   if (auth.currentUser && msg.senderId === auth.currentUser.uid) {
-    void addDoc(collection(db, 'chatChannels', msg.channelId, 'messages'), newMsg).catch(() => {
+    // The Firestore rule intentionally requires messageId === payload.id so a
+    // message can be safely de-duplicated across local and remote listeners.
+    void setDoc(doc(db, 'chatChannels', msg.channelId, 'messages', newMsg.id), newMsg).catch(() => {
       // Keep the local message when Firestore is offline or unavailable in preview.
     });
   }

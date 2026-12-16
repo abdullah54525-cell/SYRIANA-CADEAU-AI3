@@ -1196,7 +1196,9 @@ export function StorefrontView({
               </div>
             </button>
 
-            {CATEGORY_CARDS.map((cat) => {
+            {[...CATEGORY_CARDS, ...(platformCatalog?.customCategories || [])]
+              .filter((cat) => !(platformCatalog?.hiddenCategoryIds || []).includes(cat.id))
+              .map((cat) => {
               const active = selectedCategory === cat.id;
               return (
                 <button
@@ -1225,7 +1227,7 @@ export function StorefrontView({
                   </div>
                 </button>
               );
-            })}
+              })}
           </div>
 
           {/* Subcategories Bar if a category is selected */}

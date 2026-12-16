@@ -7,9 +7,10 @@ import {
   saveChatPermissionSettings,
   sendChatMessage,
   setChatAudioMuted,
+  subscribeChatPermissionSettings,
   subscribeChannelMessages,
 } from '../services/chatService';
-import { AppUser, ChatMessage, ChatPermissionSettings, StaffPermission, UserProfile } from '../types';
+import { AppUser, ChatMessage, ChatPermissionSettings, StaffPermission, Store as StoreRecord, UserProfile } from '../types';
 
 interface Props {
   currentUser: AppUser | null;
@@ -17,9 +18,8 @@ interface Props {
   staffPerm: StaffPermission | null;
   userRole: 'owner' | 'admin' | 'staff' | 'merchant';
   selectedStoreIdOverride?: string;
+  stores?: StoreRecord[];
 }
-
-const REGISTERED_STORES: Array<{ id: string; nameAr: string; gov: string; unread: number; lastActive: string }> = [];
 
 const STAFF_MEMBERS: Array<{ uid: string; name: string }> = [];
 
@@ -29,15 +29,27 @@ export function ChatBoardStoreManagement({
   staffPerm,
   userRole,
   selectedStoreIdOverride,
+  stores = [],
 }: Props) {
+  const registeredStores = stores.map((store) => ({
+    id: store.storeId,
+    nameAr: store.storeName,
+    gov: store.governorateId,
+    unread: 0,
+    lastActive: 'متصل',
+  }));
   const [selectedStoreId, setSelectedStoreId] = useState(
-    selectedStoreIdOverride || REGISTERED_STORES[0]?.id || ''
+    selectedStoreIdOverride || registeredStores[0]?.id || ''
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [audioMuted, setAudioMuted] = useState(isChatAudioMuted);
   const [settings, setSettings] = useState<ChatPermissionSettings>(getChatPermissionSettings);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!selectedStoreId && registeredStores[0]?.id) setSelectedStoreId(registeredStores[0].id);
+  }, [registeredStores, selectedStoreId]);
 
   const isOwner = currentUser?.email === 'abdullah54525@gmail.com' || userRole === 'owner';
   const isAdmin = isOwner || settings.assignedAdmins.includes(currentUser?.uid || '') || userRole === 'admin';
@@ -48,6 +60,8 @@ export function ChatBoardStoreManagement({
     const unsub = subscribeChannelMessages(channelId, setMessages);
     return () => unsub();
   }, [channelId]);
+
+  useEffect(() => subscribeChatPermissionSettings(setSettings), []);
 
   // Scroll to bottom
   useEffect(() => {
@@ -71,7 +85,7 @@ export function ChatBoardStoreManagement({
     if (!inputText.trim()) return;
     if (!permission.allowed) return;
 
-    const currentStore = REGISTERED_STORES.find((s) => s.id === selectedStoreId);
+    const currentStore = registeredStores.find((s) => s.id === selectedStoreId);
     const senderName =
       userRole === 'merchant'
         ? currentStore?.nameAr || 'صاحب المتجر'
@@ -111,9 +125,9 @@ export function ChatBoardStoreManagement({
     saveChatPermissionSettings(updated);
   };
 
-  const activeStore = REGISTERED_STORES.find((s) => s.id === selectedStoreId);
+  const activeStore = registeredStores.find((s) => s.id === selectedStoreId);
 
-  if (REGISTERED_STORES.length === 0) {
+  if (registeredStores.length === 0) {
     return (
       <div className="rounded-xl border border-[#DCD7CB] bg-[#FCFBF8] p-6 text-sm text-[#5B554E]">
         {userRole === 'owner' ? 'لا توجد متاجر مسجلة بعد. أضف متجرًا من لوحة إدارة المتاجر.' : 'لا توجد متاجر متاحة للدردشة حاليًا.'}
@@ -184,7 +198,7 @@ export function ChatBoardStoreManagement({
           <div className="text-[11px] font-bold text-[#5A6B63] px-2 py-1 uppercase tracking-wider">
             المتاجر المشتركة
           </div>
-          {REGISTERED_STORES.map((s) => {
+          {registeredStores.map((s) => {
             const active = selectedStoreId === s.id;
             const assigned = settings.assignedStaffPerStore[s.id];
             return (

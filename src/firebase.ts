@@ -8,10 +8,10 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export const OWNER_DISPLAY_EMAIL = 'abdullah54525@gmail.com';
-export const OWNER_EMAILS = [
-  'abdullah54525@gmail.com',
-  'ispaceqa88@gmail.com',
-];
+// The platform has one owner account. Team members receive explicit permissions
+// in staffPermissions; they must never become owners merely because an old
+// admins document exists.
+export const OWNER_EMAILS = [OWNER_DISPLAY_EMAIL];
 
 export function isOwnerEmail(email?: string | null): boolean {
   if (!email) return false;

@@ -16,6 +16,10 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
   const [selectedGovId, setSelectedGovId] = useState(SYRIAN_GOVERNORATES[0].id);
   const [newCityAr, setNewCityAr] = useState('');
   const [newCityEn, setNewCityEn] = useState('');
+  const [newCategoryId, setNewCategoryId] = useState('');
+  const [newCategoryAr, setNewCategoryAr] = useState('');
+  const [newCategoryEn, setNewCategoryEn] = useState('');
+  const [newCategoryImage, setNewCategoryImage] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -64,6 +68,31 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
     updateDraft({ categoryImages: { ...draft.categoryImages, [categoryId]: image.trim() } });
   };
 
+  const toggleCategory = (categoryId: string) => {
+    const hidden = draft.hiddenCategoryIds || [];
+    updateDraft({ hiddenCategoryIds: hidden.includes(categoryId) ? hidden.filter((id) => id !== categoryId) : [...hidden, categoryId] });
+  };
+
+  const addCategory = () => {
+    const id = newCategoryId.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+    if (!id || !newCategoryAr.trim()) return;
+    const next = [...(draft.customCategories || []), {
+      id,
+      label: { ar: newCategoryAr.trim(), en: newCategoryEn.trim() || newCategoryAr.trim() },
+      subLabel: { ar: 'قسم جديد', en: 'New division' },
+      image: newCategoryImage.trim(),
+    }];
+    updateDraft({ customCategories: next });
+    setNewCategoryId('');
+    setNewCategoryAr('');
+    setNewCategoryEn('');
+    setNewCategoryImage('');
+  };
+
+  const removeCustomCategory = (categoryId: string) => {
+    updateDraft({ customCategories: (draft.customCategories || []).filter((category) => category.id !== categoryId) });
+  };
+
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-4">
@@ -103,11 +132,23 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
 
       <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
         <h3 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'صور أقسام المتاجر' : 'Store category images'}</h3>
+        <div className="rounded-xl border border-[#C6DDD1] bg-[#EAF4EE] p-3 space-y-2">
+          <div className="text-xs font-bold text-[#073B21]">{lang === 'ar' ? 'إضافة قسم جديد أو إخفاء قسم' : 'Add or hide a division'}</div>
+          <div className="grid gap-2 sm:grid-cols-4">
+            <input value={newCategoryId} onChange={(event) => setNewCategoryId(event.target.value)} placeholder="category-id" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+            <input value={newCategoryAr} onChange={(event) => setNewCategoryAr(event.target.value)} placeholder="اسم القسم بالعربية" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+            <input dir="ltr" value={newCategoryEn} onChange={(event) => setNewCategoryEn(event.target.value)} placeholder="English name" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+            <input dir="ltr" value={newCategoryImage} onChange={(event) => setNewCategoryImage(event.target.value)} placeholder="Image URL (optional)" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+          </div>
+          <button type="button" onClick={addCategory} className="inline-flex items-center gap-1 rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white cursor-pointer"><Plus className="h-3.5 w-3.5" />{lang === 'ar' ? 'إضافة القسم إلى الكتالوج' : 'Add division'}</button>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           {CATEGORY_CARDS.map((category) => {
             const label = draft.categoryLabels[category.id] || STORE_CATEGORY_LABELS[category.id] || category.label;
-            return <div key={category.id} className="rounded-xl border border-[#DCD7CB] bg-white p-3 space-y-2"><div className="text-xs font-bold text-[#16241E]">{label[lang]}</div><input dir="ltr" value={draft.categoryImages[category.id] || category.image} onChange={(event) => setCategoryImage(category.id, event.target.value)} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-[11px]" /></div>;
+            const hidden = (draft.hiddenCategoryIds || []).includes(category.id);
+            return <div key={category.id} className={`rounded-xl border bg-white p-3 space-y-2 ${hidden ? 'border-red-200 opacity-60' : 'border-[#DCD7CB]'}`}><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#16241E]">{label[lang]}</div><button type="button" onClick={() => toggleCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{hidden ? 'إظهار' : 'إخفاء'}</button></div><input dir="ltr" value={draft.categoryImages[category.id] || category.image} onChange={(event) => setCategoryImage(category.id, event.target.value)} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-[11px]" /></div>;
           })}
+          {(draft.customCategories || []).map((category) => <div key={category.id} className="rounded-xl border border-[#007A3D] bg-white p-3 space-y-2"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#16241E]">{category.label[lang]}</div><button type="button" onClick={() => removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button></div><input dir="ltr" value={draft.categoryImages[category.id] || category.image} onChange={(event) => setCategoryImage(category.id, event.target.value)} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-[11px]" /></div>)}
         </div>
       </div>
     </div>

@@ -529,6 +529,7 @@ export function StaffPortal({
             profile={null}
             staffPerm={staffPerm}
             userRole={isOwner ? 'owner' : 'staff'}
+            stores={stores}
           />
         </div>
       )}

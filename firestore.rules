@@ -25,11 +25,7 @@ service cloud.firestore {
 
     function isOwner() {
       return isSignedIn() && (
-        request.auth.token.email.lower() in [
-          'abdullah54525@gmail.com',
-          'ispaceqa88@gmail.com'
-        ] ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        request.auth.token.email.lower() == 'abdullah54525@gmail.com'
       );
     }
 
@@ -495,6 +491,11 @@ service cloud.firestore {
         && incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 4000
         && incoming().timestamp is number;
       allow update, delete: if false;
+    }
+
+    match /platformConfig/chat {
+      allow read: if isSignedIn();
+      allow write: if isOwner() || isStaffWith('canAccessHighMgmtChat');
     }
 
     match /platformConfig/catalog {

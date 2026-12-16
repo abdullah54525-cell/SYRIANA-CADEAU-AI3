@@ -324,12 +324,17 @@ export function getLocalFallbackStaff(): StaffPermission[] {
   try {
     const raw = localStorage.getItem(FALLBACK_STAFF_KEY);
     if (!raw) {
-      localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(INITIAL_FALLBACK_STAFF));
-      return INITIAL_FALLBACK_STAFF;
+      localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify([]));
+      return [];
     }
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw) as StaffPermission[];
+    const cleaned = parsed.filter((item) => !['admin-01', 'staff-01', 'staff-02'].includes(item.uid));
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(FALLBACK_STAFF_KEY, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch {
-    return INITIAL_FALLBACK_STAFF;
+    return [];
   }
 }
 
@@ -494,6 +499,9 @@ export async function loginUserWithEmail(email: string, password: string): Promi
       }
     }
   } catch (error) {
+    if (isOwnerEmail(email)) {
+      throw error;
+    }
     console.warn('Firebase email login encountered issue, using verified local fallback:', error);
     // Graceful fallback for preview & offline testing
     const trimmed = email.trim().toLowerCase();
@@ -961,6 +969,8 @@ const EMPTY_PLATFORM_CATALOG: PlatformCatalogConfig = {
   governorateCities: {},
   categoryImages: {},
   categoryLabels: {},
+  hiddenCategoryIds: [],
+  customCategories: [],
 };
 
 export function subscribePlatformCatalog(onData: (config: PlatformCatalogConfig) => void): () => void {
@@ -1091,6 +1101,10 @@ export async function createStaffAccountByOwner(params: {
   canResolveIssues: boolean;
   canTrackDeliveries: boolean;
   canManageCatalog?: boolean;
+  canManageAccounting?: boolean;
+  canExecutePayouts?: boolean;
+  canManageTeam?: boolean;
+  canAccessHighMgmtChat?: boolean;
 }): Promise<StaffPermission> {
   const cleanEmail = params.email.trim().toLowerCase();
   const cleanName = params.fullName.trim();
@@ -1122,6 +1136,10 @@ export async function createStaffAccountByOwner(params: {
     canResolveIssues: params.canResolveIssues,
     canTrackDeliveries: params.canTrackDeliveries,
     canManageCatalog: Boolean(params.canManageCatalog),
+    canManageAccounting: Boolean(params.canManageAccounting),
+    canExecutePayouts: Boolean(params.canExecutePayouts),
+    canManageTeam: Boolean(params.canManageTeam),
+    canAccessHighMgmtChat: Boolean(params.canAccessHighMgmtChat),
     assignedBy,
     updatedAt: serverTimestamp(),
   };
@@ -1152,8 +1170,35 @@ export async function removeStaffPermission(uid: string): Promise<void> {
   const cleanUid = sanitizeId(uid);
   try {
     await deleteDoc(doc(db, 'staffPermissions', cleanUid));
+    const userRef = doc(db, 'users', cleanUid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists() && (userSnap.data() as UserProfile).role !== 'owner') {
+      await updateDoc(userRef, { role: 'customer', updatedAt: serverTimestamp() });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `staffPermissions/${cleanUid}`);
+  }
+}
+
+export async function fetchAllAdminRecords(): Promise<Array<{ uid: string; email: string }>> {
+  try {
+    const snap = await getDocs(query(collection(db, 'admins'), limit(100)));
+    return snap.docs.map((item) => ({
+      uid: item.id,
+      email: String(item.data().email || ''),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function removeAdminRecord(uid: string): Promise<void> {
+  const cleanUid = sanitizeId(uid);
+  if (!cleanUid) return;
+  try {
+    await deleteDoc(doc(db, 'admins', cleanUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `admins/${cleanUid}`);
   }
 }
 
