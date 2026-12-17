@@ -101,6 +101,32 @@ export interface PlatformCatalogConfig {
   governorateCities: Record<string, LocalizedText[]>;
   categoryImages: Record<string, string>;
   categoryLabels: Record<string, LocalizedText>;
+  heroSlides?: Array<{
+    id: string;
+    image: string;
+    title: LocalizedText;
+    subtitle: LocalizedText;
+    cta: LocalizedText;
+    link?: string;
+    visible: boolean;
+    order: number;
+  }>;
+  occasionItems?: Array<{
+    id: string;
+    label: LocalizedText;
+    link?: string;
+    visible: boolean;
+    order: number;
+  }>;
+  categoryRows?: Array<{
+    id: string;
+    title: LocalizedText;
+    categoryIds: string[];
+    visible: boolean;
+    order: number;
+  }>;
+  featuredStoreIds?: string[];
+  featuredProductIds?: string[];
   hiddenCategoryIds?: string[];
   customCategories?: Array<{
     id: string;

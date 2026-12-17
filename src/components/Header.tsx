@@ -134,7 +134,7 @@ export function Header({
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-[#F3F6F4]/95 backdrop-blur-md border-b border-[#E3EAE5]">
+    <header className="sticky top-0 z-40 bg-[#fbf1dc]/95 backdrop-blur-md border-b border-[#ead9b8]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         {/* Royal Gold Brand Wordmark & Gift Box Emblem (1-click always returns to Home) */}
         <button

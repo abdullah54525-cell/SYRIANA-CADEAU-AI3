@@ -1,0 +1,76 @@
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, MapPin, ShoppingBag, Store as StoreIcon } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { CURATED_GIFT_GALLERY, HERO_IMAGE, PROD_IMAGES, STORE_CATEGORY_LABELS } from '../data/catalog';
+import { formatMoney } from '../data/translations';
+import { Governorate, Language, PlatformCatalogConfig, StoreProduct } from '../types';
+
+interface Props {
+  lang: Language;
+  currency: Parameters<typeof formatMoney>[1];
+  selectedGovernorate: Governorate;
+  governorates: Governorate[];
+  hasSelectedDestination: boolean;
+  liveProducts: StoreProduct[];
+  platformCatalog?: PlatformCatalogConfig;
+  onSelectGovernorate: (id: string) => void;
+  onChooseCategory: (id: string) => void;
+  onAddToBag: (product: StoreProduct) => void;
+}
+
+type Tile = { id: string; label: string; image: string; category: string };
+const occasionLabels = ['هدايا التخرج', 'أعياد الزواج', 'هدايا المواليد', 'هدايا العروس', 'هدايا الأهل والأحباب', 'لكل المناسبات'];
+const tileRows: Array<{ id: string; title: string; icon: string; tiles: Tile[] }> = [
+  { id: 'fashion', title: 'الأزياء والهدايا', icon: '🎁', tiles: [
+    { id: 'cake', label: 'محلات الكيك', image: PROD_IMAGES.flowersCakes, category: 'flowers_cakes_sweets' },
+    { id: 'newborn', label: 'محلات المواليد', image: PROD_IMAGES.toys, category: 'kids_toys' },
+    { id: 'women', label: 'ملابس نسائية', image: `${import.meta.env.BASE_URL}src/assets/images/cat_luxury_fashion_1796689510852.jpg`, category: 'fashion_shoes_accessories' },
+    { id: 'men', label: 'ملابس رجالية', image: `${import.meta.env.BASE_URL}src/assets/images/div_fashion_atelier_1796692278230.jpg`, category: 'fashion_shoes_accessories' },
+    { id: 'kids', label: 'ملابس أطفال', image: `${import.meta.env.BASE_URL}src/assets/images/div_beauty_baby_1796692279915.jpg`, category: 'kids_toys' },
+    { id: 'lingerie', label: 'محلات لانجري', image: `${import.meta.env.BASE_URL}src/assets/images/gift_fashion_watches.jpg`, category: 'fashion_shoes_accessories' },
+    { id: 'shoes', label: 'محلات الأحذية', image: `${import.meta.env.BASE_URL}src/assets/images/cat_luxury_fashion_1796689510852.jpg`, category: 'fashion_shoes_accessories' },
+  ] },
+  { id: 'shopping', title: 'الإلكترونيات والتسوق', icon: '▣', tiles: [
+    { id: 'appliances', label: 'أجهزة كهربائية', image: PROD_IMAGES.home_appliances, category: 'home_supplies' },
+    { id: 'electronics', label: 'إلكترونيات', image: PROD_IMAGES.electronics, category: 'electronics_telecom' },
+    { id: 'phones', label: 'اتصالات وهواتف', image: PROD_IMAGES.electronicsDevices, category: 'electronics_telecom' },
+    { id: 'recharge', label: 'تعبئة رصيد', image: PROD_IMAGES.mobileBundles, category: 'electronics_telecom' },
+    { id: 'watches', label: 'إكسسوارات وساعات', image: PROD_IMAGES.accessories, category: 'electronics_telecom' },
+    { id: 'antiques', label: 'تحف وهدايا', image: PROD_IMAGES.pearl, category: 'gift_stores' },
+  ] },
+  { id: 'food', title: 'المطاعم والمناسبات', icon: '🍴', tiles: [
+    { id: 'restaurants', label: 'مطاعم', image: `${import.meta.env.BASE_URL}src/assets/images/div_dining_gourmet_1796692279409.jpg`, category: 'restaurants_cafes' },
+    { id: 'cafes', label: 'كافيهات', image: `${import.meta.env.BASE_URL}src/assets/images/cat_brass_coffee_1796689511056.jpg`, category: 'restaurants_cafes' },
+    { id: 'halls', label: 'صالات أفراح', image: `${import.meta.env.BASE_URL}src/assets/images/occasion_gift_celebration.jpg`, category: 'restaurants_cafes' },
+    { id: 'sweets', label: 'حلويات شرقية', image: PROD_IMAGES.sweetsCoffret, category: 'flowers_cakes_sweets' },
+    { id: 'kitchen', label: 'أدوات المطبخ', image: PROD_IMAGES.home_appliances, category: 'home_supplies' },
+    { id: 'cleaning', label: 'أدوات التنظيف', image: PROD_IMAGES.cleaning, category: 'cleaning_companies' },
+  ] },
+];
+
+function Rail({ children, className = '', step = 280 }: { children: ReactNode; className?: string; step?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return <div className={`relative ${className}`}><button type="button" aria-label="السابق" onClick={() => ref.current?.scrollBy({ left: -step, behavior: 'smooth' })} className="absolute start-0 top-1/2 z-10 -translate-y-1/2 rounded-full bg-[#fffdf7] p-1.5 text-[#087443] shadow-md"><ChevronLeft className="h-5 w-5" /></button><div ref={ref} className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-7 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</div><button type="button" aria-label="التالي" onClick={() => ref.current?.scrollBy({ left: step, behavior: 'smooth' })} className="absolute end-0 top-1/2 z-10 -translate-y-1/2 rounded-full bg-[#fffdf7] p-1.5 text-[#087443] shadow-md"><ChevronRight className="h-5 w-5" /></button></div>;
+}
+
+export function SyrianRedesignedHome({ lang, currency, selectedGovernorate, governorates, hasSelectedDestination, liveProducts, platformCatalog, onSelectGovernorate, onChooseCategory, onAddToBag }: Props) {
+  const configuredSlides = (platformCatalog?.heroSlides || []).filter((item) => item.visible).sort((a, b) => a.order - b.order);
+  const slides = configuredSlides.length ? configuredSlides : [{ id: 'reference-hero', image: HERO_IMAGE, title: { ar: 'هدّيتك توصل', en: 'Your gift arrives' }, subtitle: { ar: 'لقلب كل سوري', en: 'For every Syrian heart' }, cta: { ar: 'اختر محافظتك', en: 'Choose your governorate' }, visible: true, order: 0 }];
+  const [activeSlide, setActiveSlide] = useState(0);
+  const active = slides[activeSlide % slides.length];
+  useEffect(() => { if (slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; const timer = window.setInterval(() => setActiveSlide((value) => value + 1), 5000); return () => window.clearInterval(timer); }, [slides.length]);
+  const currentOccasions = (platformCatalog?.occasionItems || []).filter((item) => item.visible).sort((a, b) => a.order - b.order).map((item) => item.label[lang]);
+  const stores = useMemo(() => Array.from(new Map(liveProducts.filter((p) => p.governorateId === selectedGovernorate.id && p.active).map((p) => [p.storeId, p])).values()).slice(0, 8), [liveProducts, selectedGovernorate.id]);
+  const products = useMemo(() => liveProducts.filter((p) => p.governorateId === selectedGovernorate.id && p.active).slice(0, 8), [liveProducts, selectedGovernorate.id]);
+  const offerCards = products.length ? products.map((product) => ({ id: product.productId, image: product.imageUrl, title: lang === 'ar' ? product.titleAr : product.titleEn, price: formatMoney(product.priceUSD, currency, lang), product })) : CURATED_GIFT_GALLERY.slice(0, 5).map((item) => ({ id: item.id, image: item.image, title: item.title[lang], price: formatMoney(item.startingPriceUSD, currency, lang), product: null }));
+  return <main className="bg-[#fbf1dc] text-[#173c29]">
+    <section className="relative h-[230px] overflow-hidden sm:h-[330px]"><img src={active.image} alt={active.title[lang]} className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-l from-[#075b3b]/45 via-transparent to-transparent" /><div className="absolute inset-y-0 right-[8%] flex max-w-[48%] flex-col items-start justify-center text-right text-white drop-shadow-lg"><h1 className="font-display text-3xl font-bold sm:text-6xl">{active.title[lang]}</h1><p className="mt-2 text-xl font-bold sm:text-3xl">{active.subtitle[lang]}</p></div><button type="button" aria-label="البانر السابق" onClick={() => setActiveSlide((value) => (value - 1 + slides.length) % slides.length)} className="absolute left-3 top-1/2 rounded-full bg-white/95 p-2 text-[#087443] shadow"><ArrowRight className="h-5 w-5" /></button><button type="button" aria-label="البانر التالي" onClick={() => setActiveSlide((value) => (value + 1) % slides.length)} className="absolute right-3 top-1/2 rounded-full bg-white/95 p-2 text-[#087443] shadow"><ArrowLeft className="h-5 w-5" /></button><div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">{slides.map((item, index) => <button key={item.id} type="button" aria-label={`البانر ${index + 1}`} onClick={() => setActiveSlide(index)} className={`h-2 w-2 rounded-full ${index === activeSlide % slides.length ? 'bg-white' : 'bg-white/50'}`} />)}</div></section>
+    <section className="occasion-advertising-board overflow-hidden border-y border-[#ead9b8] bg-[#fff8e9] py-2" aria-label="شريط المناسبات المتحرك"><div className="occasion-track flex min-w-max gap-2 px-3 hover:[animation-play-state:paused]">{(currentOccasions.length ? currentOccasions : occasionLabels).concat(currentOccasions.length ? currentOccasions : occasionLabels).map((text, index) => <button key={`${text}-${index}`} type="button" onClick={() => document.getElementById('governorates')?.scrollIntoView({ behavior: 'smooth' })} className="inline-flex min-w-[150px] items-center justify-center gap-1.5 rounded-full border border-[#ead9b8] bg-[#fffdf7] px-4 py-2 text-xs font-bold text-[#1d5137] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#f7efd9] sm:min-w-[190px] sm:text-sm"><span className="text-base">🎁</span>{text}</button>)}</div></section>
+    <section className="bg-[#06613b] px-3 py-3 text-white sm:mx-3 sm:rounded-b-3xl"><div className="mx-auto max-w-6xl"><h2 className="mx-auto mb-3 w-fit rounded-full bg-[#087b49] px-8 py-1.5 text-lg font-bold shadow-sm">اختر محافظتك <MapPin className="inline h-5 w-5" /></h2><Rail step={220}><>{governorates.map((gov) => <button key={gov.id} type="button" onClick={() => onSelectGovernorate(gov.id)} className="w-[82px] shrink-0 snap-start text-center"><img src={platformCatalog?.governorateImages?.[gov.id] || gov.landmarkImage} alt={gov.name[lang]} className={`mx-auto h-[66px] w-[66px] rounded-2xl object-cover ring-2 ${hasSelectedDestination && gov.id === selectedGovernorate.id ? 'ring-[#f5d88f]' : 'ring-white/60'}`} /><span className="mt-1 block text-[11px] font-bold">{gov.name[lang]}</span></button>)}</></Rail><p className="text-center text-[11px] font-semibold text-white/80">شريط أفقي قابل للسحب لعرض المحافظات السورية</p></div></section>
+    <section className="mx-auto max-w-6xl space-y-4 px-2 py-5 sm:px-4">{tileRows.map((row) => <div key={row.id}><h2 className="mb-2 ms-auto w-fit rounded-full bg-[#087443] px-5 py-1 text-base font-bold text-white shadow">{row.title} <span>{row.icon}</span></h2><Rail step={300}>{row.tiles.map((tile) => <button key={tile.id} type="button" onClick={() => onChooseCategory(tile.category)} className="w-[92px] shrink-0 snap-start overflow-hidden rounded-xl bg-[#fffaf0] shadow-[0_2px_8px_rgba(74,49,17,.16)] ring-1 ring-[#ebd8b5]"><img src={tile.image} alt={tile.label} className="h-[74px] w-full object-cover" /><span className="block min-h-[31px] p-1 text-[11px] font-bold leading-4">{tile.label}</span></button>)}</Rail></div>)}
+      <section><h2 className="mb-3 ms-auto w-fit rounded-full bg-[#087443] px-5 py-1 text-base font-bold text-white shadow">محلات مميزة ⭐</h2>{hasSelectedDestination && stores.length ? <Rail step={330}>{stores.map((store) => <article key={store.storeId} className="w-[190px] shrink-0 overflow-hidden rounded-xl bg-[#fffaf0] text-center shadow-[0_2px_8px_rgba(74,49,17,.18)]"><img src={store.imageUrl} alt={store.storeName} className="h-24 w-full object-cover" /><div className="p-2"><h3 className="text-sm font-bold">{store.storeName}</h3><p className="mt-1 text-[10px] text-[#6f6b5f]">{STORE_CATEGORY_LABELS[store.category]?.[lang] || store.category}</p><p className="text-[10px] text-[#6f6b5f]">{store.city || selectedGovernorate.name[lang]}</p><button type="button" onClick={() => onChooseCategory(store.category)} className="mt-2 rounded-full bg-[#087443] px-4 py-1 text-[10px] font-bold text-white">عرض المتجر</button></div></article>)}</Rail> : <div className="rounded-xl bg-[#fff8e9] p-5 text-center text-sm font-semibold">{hasSelectedDestination ? 'لا توجد متاجر منشورة لهذه المحافظة حاليًا.' : 'اختر المحافظة أولًا لعرض المتاجر المتاحة فيها.'}</div>}</section>
+      <section><h2 className="mb-3 ms-auto w-fit rounded-full bg-[#087443] px-5 py-1 text-base font-bold text-white shadow">عروض مميزة ⭐</h2>{hasSelectedDestination ? <Rail step={300}>{offerCards.map((offer) => <article key={offer.id} className="w-[145px] shrink-0 overflow-hidden rounded-xl bg-[#fffaf0] text-center shadow-[0_2px_8px_rgba(74,49,17,.18)]"><div className="relative"><img src={offer.image} alt={offer.title} className="h-28 w-full object-cover" /><span className="absolute start-1 top-1 rounded-full bg-[#e84b43] px-2 py-0.5 text-[10px] font-bold text-white">عرض</span></div><div className="p-2"><h3 className="line-clamp-2 min-h-8 text-xs font-bold">{offer.title}</h3><strong className="mt-1 block text-sm text-[#087443]">{offer.price}</strong>{offer.product ? <button type="button" onClick={() => onAddToBag(offer.product)} className="mt-2 flex w-full items-center justify-center gap-1 rounded-full bg-[#087443] py-1 text-[10px] font-bold text-white"><ShoppingBag className="h-3 w-3" /> أضف للسلة</button> : <span className="mt-2 block rounded-full bg-[#087443] py-1 text-[10px] font-bold text-white">استكشف الهدية</span>}</div></article>)}</Rail> : <div className="rounded-xl bg-[#fff8e9] p-5 text-center text-sm font-semibold">اختر المحافظة أولًا لرؤية العروض والمنتجات المتاحة.</div>}</section>
+    </section>
+    <footer className="relative overflow-hidden bg-[#075b3b] px-4 pb-8 pt-12 text-center text-white"><div className="absolute -top-8 start-1/2 h-16 w-[120%] -translate-x-1/2 rounded-[50%] bg-[#fbf1dc]" /><p className="relative font-display text-lg font-bold">♡ سريانا كدو – هدايا تصل بحب دائم</p><p className="relative mt-2 text-sm font-bold text-[#f5d88f]">سريانا للتجارة – شركة قطرية</p></footer>
+  </main>;
+}

@@ -32,6 +32,7 @@ import {
 } from '../data/catalog';
 import { formatMoney, UI_COPY } from '../data/translations';
 import { canonicalDeliveryCity, getDefaultDeliveryCity, isDeliveryCityMatch } from '../utils/deliveryArea';
+import { SyrianRedesignedHome } from './SyrianRedesignedHome';
 import {
   AudienceFilter,
   Currency,
@@ -188,6 +189,7 @@ export function StorefrontView({
   const [selectedCityObj, setSelectedCityObj] = useState<LocalizedText | null>(null);
   const [selectedStoreFilter, setSelectedStoreFilter] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<GiftCategoryFilter>('all');
+  const [pendingHomepageCategory, setPendingHomepageCategory] = useState<GiftCategoryFilter | null>(null);
   const [selectedAudience, setAudience] = useState<AudienceFilter>('all');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
   const [bannerIndex, setBannerIndex] = useState(0);
@@ -406,16 +408,18 @@ export function StorefrontView({
   ]);
 
   const handleEnterGovernorate = (id: string) => {
-    const gov = governorates.find((g) => g.id === id);
     onSelectGovernorate(id);
     // A governorate change must never keep a city from the previous governorate.
     // Start at the governorate-wide view; the customer can then choose a city.
     onSelectDeliveryCity(getDefaultDeliveryCity(id));
     setSelectedCityObj(null);
     setSelectedStoreFilter('all');
-    setSelectedCategory('all');
+    setSelectedCategory(pendingHomepageCategory || 'all');
+    setPendingHomepageCategory(null);
     setAudience('all');
-    setDrillLevel(gov && gov.cities.length === 0 ? 'city_stores' : 'cities');
+    // The governorate is the required scope. City filtering remains available
+    // from the destination view, but it must not block category browsing.
+    setDrillLevel('city_stores');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -454,7 +458,10 @@ export function StorefrontView({
     // Divisions must always open. When no destination is confirmed yet we lock the
     // current governorate's default city instead of doing nothing.
     if (!hasSelectedDestination) {
-      onSelectDeliveryCity(getDefaultDeliveryCity(selectedGovernorate.id));
+      setPendingHomepageCategory(cat === 'all' ? null : cat);
+      setDrillLevel('governorates');
+      govSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
     }
     setSelectedStoreFilter('all');
     setSelectedCategory(cat);
@@ -480,6 +487,23 @@ export function StorefrontView({
   const ForwardArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
   const CardChevron = lang === 'ar' ? ChevronLeft : ChevronRight;
+
+  if (drillLevel === 'governorates' && !searchOpen) {
+    return (
+      <SyrianRedesignedHome
+        lang={lang}
+        currency={currency}
+        selectedGovernorate={selectedGovernorate}
+        governorates={governorates}
+        hasSelectedDestination={hasSelectedDestination}
+        liveProducts={liveAllProducts}
+        platformCatalog={platformCatalog}
+        onSelectGovernorate={handleEnterGovernorate}
+        onChooseCategory={handleQuickOpenDivision}
+        onAddToBag={onAddToBag}
+      />
+    );
+  }
 
   return (
     <div className="bg-gradient-to-b from-[#edf8f1] via-[#f7fbf8] to-[#e2f0e7] pb-24">

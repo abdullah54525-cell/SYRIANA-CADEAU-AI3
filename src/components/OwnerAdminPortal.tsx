@@ -32,6 +32,7 @@ import {
   fetchScaleCounts,
   loginUserWithEmail,
   loginWithGoogle,
+  loginOwnerWithGoogleRedirect,
   logoutUser,
   registerMerchantStore,
   removeStaffPermission,
@@ -72,6 +73,7 @@ interface OwnerAdminPortalProps {
   lang: Language;
   currency: Currency;
   firebaseUser: AppUser | null;
+  staffPerm: StaffPermission | null;
   onGoCustomerAuth: () => void;
   platformCatalog: PlatformCatalogConfig;
   onSavePlatformCatalog: (config: PlatformCatalogConfig) => Promise<void>;
@@ -94,10 +96,18 @@ export function OwnerAdminPortal({
   lang,
   currency,
   firebaseUser,
+  staffPerm,
   platformCatalog,
   onSavePlatformCatalog,
 }: OwnerAdminPortalProps) {
   const isOwner = isOwnerEmail(firebaseUser?.email);
+  const hasConsoleAccess = isOwner || Boolean(staffPerm?.active);
+  const canManageCatalog = isOwner || Boolean(staffPerm?.canManageCatalog);
+  const canManageTeam = isOwner || Boolean(staffPerm?.canManageTeam);
+  const canManageStores = isOwner || Boolean(staffPerm?.canAddStores || staffPerm?.canApproveStores || staffPerm?.canRemoveStores);
+  const canManageOrders = isOwner || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries || staffPerm?.canResolveIssues);
+  const canManageAccounting = isOwner || Boolean(staffPerm?.canManageAccounting || staffPerm?.canExecutePayouts);
+  const canAccessHighMgmt = isOwner || Boolean(staffPerm?.canAccessHighMgmtChat);
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
   // Direct Owner Auth Form State
@@ -184,17 +194,19 @@ export function OwnerAdminPortal({
   }, [newStoreGovId, lang, selectedAddStoreGov]);
 
   useEffect(() => {
-    if (!firebaseUser || !isOwner) return;
-    void fetchScaleCounts().then(setScaleCounts);
-    void fetchAllUsersForOwner().then(setUsers);
-    void fetchAllStaffPermissions().then(setStaffList);
-    void fetchAllAdminRecords().then(setAdminRecords);
+    if (!firebaseUser || !hasConsoleAccess) return;
+    if (isOwner) {
+      void fetchScaleCounts().then(setScaleCounts);
+      void fetchAllUsersForOwner().then(setUsers);
+      void fetchAllStaffPermissions().then(setStaffList);
+      void fetchAllAdminRecords().then(setAdminRecords);
+    }
 
     const unsubRequests = subscribeStaffActivationRequests(setActivationRequests);
     const u1 = subscribeAllStores(setStores);
-    const u2 = subscribeAllOrders(setOrders);
-    const u3 = subscribeAllPayouts(setPayouts);
-    const u4 = subscribeIssuesForStaffOrOwner(setIssues);
+    const u2 = canManageOrders ? subscribeAllOrders(setOrders) : () => undefined;
+    const u3 = canManageAccounting ? subscribeAllPayouts(setPayouts) : () => undefined;
+    const u4 = canManageOrders ? subscribeIssuesForStaffOrOwner(setIssues) : () => undefined;
     return () => {
       unsubRequests();
       u1();
@@ -202,7 +214,7 @@ export function OwnerAdminPortal({
       u3();
       u4();
     };
-  }, [firebaseUser, isOwner]);
+  }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting]);
 
   const treasurySummary = useMemo(() => {
     const activeOrders = orders.filter((o) => o.status !== 'rejected');
@@ -249,11 +261,8 @@ export function OwnerAdminPortal({
     setAuthError('');
     setAuthLoading(true);
     try {
-      const profile = await loginWithGoogle('customer');
-      if (!isOwnerEmail(profile.email)) {
-        await logoutUser();
-        throw new Error(lang === 'ar' ? 'يجب الدخول بحساب المالك الأساسي فقط.' : 'Only the primary owner account may enter this console.');
-      }
+      sessionStorage.setItem('sc_owner_login_intent', '1');
+      await loginOwnerWithGoogleRedirect();
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر التحقق من حساب المالك.' : 'Owner verification failed.');
     } finally {
@@ -266,6 +275,7 @@ export function OwnerAdminPortal({
     setAuthError('');
     setAuthLoading(true);
     try {
+      sessionStorage.setItem('sc_owner_login_intent', '1');
       await loginUserWithEmail(ownerEmail || OWNER_DISPLAY_EMAIL, ownerPassword);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : lang === 'ar' ? 'بيانات الدخول غير صحيحة.' : 'Invalid owner credentials.');
@@ -385,18 +395,18 @@ export function OwnerAdminPortal({
     );
   }
 
-  if (!isOwner) {
+  if (!hasConsoleAccess) {
     return (
       <section className="max-w-xl mx-auto px-6 py-14">
         <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-8 text-center space-y-4">
           <Shield className="w-10 h-10 text-[#CE1126] mx-auto" />
           <h1 className="font-display text-2xl font-bold text-[#141517]">
-            {lang === 'ar' ? 'وصول محصور بالمالك الوحيد' : 'Restricted to Sole Owner'}
+            {lang === 'ar' ? 'لا توجد صلاحية إدارية مفعّلة' : 'No active administration permission'}
           </h1>
           <p className="text-sm text-[#4B4E52]">
             {lang === 'ar'
-              ? `هذه اللوحة محصورة بالمالك الوحيد للشركة (${OWNER_DISPLAY_EMAIL}). حسابك المسجل حالياً: ${firebaseUser.email}`
-              : `This control center is reserved for the sole owner (${OWNER_DISPLAY_EMAIL}). Current account: ${firebaseUser.email}`}
+              ? `هذه اللوحة متاحة للمالك أو الموظف ذي الصلاحية. الحساب الحالي: ${firebaseUser.email}`
+              : `This console requires the owner or an active staff permission. Current account: ${firebaseUser.email}`}
           </p>
           <button
             type="button"
@@ -562,6 +572,7 @@ export function OwnerAdminPortal({
     );
   };
 
+  const tab = (key: AdminTab, label: string): { key: AdminTab; label: string } => ({ key, label });
   const tabs: Array<{ key: AdminTab; label: string }> = [
     { key: 'overview', label: lang === 'ar' ? 'نظرة شاملة (Dashboard)' : 'Overview' },
     { key: 'chat_high_mgmt', label: lang === 'ar' ? '💬 لوحة الدردشة: الإدارة العليا' : 'High Mgmt Chat' },

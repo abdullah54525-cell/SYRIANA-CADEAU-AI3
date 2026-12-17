@@ -22,8 +22,8 @@ export default defineConfig(() => {
           id: '/',
           name: 'SYRIANA CADEAU — سريانا كدو',
           short_name: 'S. CADEAU',
-          description: 'Global gifting platform delivering curated gifts across all 14 Syrian governorates within 1–2 hours.',
-          theme_color: '#8C1D40',
+          description: 'سوق سوري للهدايا والمنتجات من متاجر حقيقية ضمن المحافظات السورية الأربع عشرة.',
+          theme_color: '#075B3B',
           background_color: '#FDFBF7',
           display: 'standalone',
           orientation: 'portrait-primary',
@@ -51,6 +51,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
           runtimeCaching: [

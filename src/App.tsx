@@ -164,6 +164,28 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (user) {
         setFirebaseUser(user);
+        let ownerPortalRequested = false;
+        try {
+          ownerPortalRequested = new URLSearchParams(window.location.search).get('portal') === 'owner'
+            || sessionStorage.getItem('sc_owner_login_intent') === '1';
+          if (ownerPortalRequested) sessionStorage.removeItem('sc_owner_login_intent');
+        } catch {
+          ownerPortalRequested = false;
+        }
+        // Firebase may return from the Google popup on the customer route.
+        // The authenticated owner must always be returned to the owner console.
+        if (ownerPortalRequested || isOwnerEmail(user.email)) {
+          setPortalMode('partners');
+          setActivePartnerTab('owner');
+          setActiveCustomerTab('home');
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('portal', 'owner');
+            window.history.replaceState({}, '', url.toString());
+          } catch {
+            // Ignore URL access failures; React state still keeps the console open.
+          }
+        }
         try {
           const [prof, sPerm] = await Promise.all([
             fetchUserProfile(user.uid),
@@ -475,6 +497,7 @@ export default function App() {
                 lang={lang}
                 currency={currency}
                 firebaseUser={firebaseUser}
+                staffPerm={staffPerm}
                 platformCatalog={platformCatalog}
                 onSavePlatformCatalog={async (next) => {
                   setPlatformCatalog(next);

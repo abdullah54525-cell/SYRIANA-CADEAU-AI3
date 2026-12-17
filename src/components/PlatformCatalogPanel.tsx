@@ -47,6 +47,10 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
   const [newCategoryAr, setNewCategoryAr] = useState('');
   const [newCategoryEn, setNewCategoryEn] = useState('');
   const [newCategoryImage, setNewCategoryImage] = useState('');
+  const [newHeroImage, setNewHeroImage] = useState('');
+  const [newHeroTitle, setNewHeroTitle] = useState('');
+  const [newHeroSubtitle, setNewHeroSubtitle] = useState('');
+  const [occasionText, setOccasionText] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -130,6 +134,20 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
     setNewCategoryImage('');
   };
 
+  const addHeroSlide = () => {
+    if (!newHeroImage.trim() || !newHeroTitle.trim()) return;
+    const slides = draft.heroSlides || [];
+    updateDraft({ heroSlides: [...slides, { id: `hero-${Date.now()}`, image: newHeroImage.trim(), title: { ar: newHeroTitle.trim(), en: newHeroTitle.trim() }, subtitle: { ar: newHeroSubtitle.trim(), en: newHeroSubtitle.trim() }, cta: { ar: 'اختر محافظتك أولاً', en: 'Choose your governorate' }, visible: true, order: slides.length }] });
+    setNewHeroImage('');
+    setNewHeroTitle('');
+    setNewHeroSubtitle('');
+  };
+
+  const setOccasions = (value: string) => {
+    setOccasionText(value);
+    updateDraft({ occasionItems: value.split('\n').map((label) => label.trim()).filter(Boolean).map((label, index) => ({ id: `occasion-${index}`, label: { ar: label, en: label }, visible: true, order: index })) });
+  };
+
   const removeCustomCategory = (categoryId: string) => {
     updateDraft({ customCategories: (draft.customCategories || []).filter((category) => category.id !== categoryId) });
   };
@@ -147,6 +165,18 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
           </button>
         </div>
         {message && <div className="rounded-lg border border-[#C6DDD1] bg-[#EAF4EE] p-3 text-xs font-semibold text-[#073B21]">{message}</div>}
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3">
+            <h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'شرائح البنر المتحرك' : 'Hero carousel slides'}</h3>
+            {(draft.heroSlides || []).sort((a, b) => a.order - b.order).map((slide) => <div key={slide.id} className="flex items-center gap-2 rounded-lg bg-[#F4F2EC] p-2"><img src={slide.image} alt="" className="h-10 w-14 rounded object-cover" /><span className="flex-1 text-xs font-bold">{slide.title[lang]}</span><button type="button" onClick={() => updateDraft({ heroSlides: (draft.heroSlides || []).filter((item) => item.id !== slide.id) })} className="text-xs font-bold text-red-700 cursor-pointer">حذف</button></div>)}
+            <input dir="ltr" value={newHeroImage} onChange={(event) => setNewHeroImage(event.target.value)} placeholder="رابط صورة البنر أو مسارها" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
+            <input value={newHeroTitle} onChange={(event) => setNewHeroTitle(event.target.value)} placeholder="عنوان الشريحة" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
+            <input value={newHeroSubtitle} onChange={(event) => setNewHeroSubtitle(event.target.value)} placeholder="النص الفرعي" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
+            <button type="button" onClick={addHeroSlide} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white cursor-pointer">إضافة شريحة</button>
+          </div>
+          <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3"><h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'شريط المناسبات' : 'Occasions ticker'}</h3><p className="text-[11px] text-[#5B554E]">اكتب مناسبة واحدة في كل سطر، دون مطاعم أو خدمات.</p><textarea value={occasionText || (draft.occasionItems || []).sort((a, b) => a.order - b.order).map((item) => item.label[lang]).join('\n')} onChange={(event) => setOccasions(event.target.value)} rows={9} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs leading-6" placeholder="هدايا التخرج\nهدايا أعياد الزواج\nهدايا المواليد" /></div>
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
           <div className="space-y-2">

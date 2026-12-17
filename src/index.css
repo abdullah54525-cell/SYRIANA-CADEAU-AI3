@@ -41,6 +41,20 @@ html[dir="rtl"] .font-display {
   text-wrap: balance;
 }
 
+@keyframes occasion-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.occasion-track {
+  animation: occasion-slide 26s linear infinite;
+  direction: rtl;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
