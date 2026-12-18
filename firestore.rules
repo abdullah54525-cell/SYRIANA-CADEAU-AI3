@@ -41,7 +41,8 @@ service cloud.firestore {
     match /admins/{uid} { allow read: if owner() || self(uid); allow write: if owner(); }
     match /staffPermissions/{uid} { allow read: if owner() || self(uid); allow write: if owner(); }
     match /users/{uid} {
-      allow read: if owner() || staff() || self(uid);
+      // User profiles contain contact and residence data: only the owner and the profile subject may read them.
+      allow read: if owner() || self(uid);
       allow create: if owner() || (self(uid)
         && request.resource.data.uid == uid
         && request.resource.data.email == request.auth.token.email
