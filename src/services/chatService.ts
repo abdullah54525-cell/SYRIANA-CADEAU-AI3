@@ -220,6 +220,8 @@ export function subscribeAllChannels(callback: (msgs: ChatMessage[]) => void): (
     collectionGroup(db, 'messages'),
     where('channelId', '>=', 'chat_cust_'),
     where('channelId', '<=', 'chat_cust_\uf8ff'),
+    orderBy('channelId', 'asc'),
+    orderBy('timestamp', 'desc'),
     limit(200)
   );
   return onSnapshot(
