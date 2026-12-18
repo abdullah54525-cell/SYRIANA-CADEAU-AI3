@@ -198,8 +198,10 @@ export function OwnerAdminPortal({
     if (isOwner) {
       void fetchScaleCounts().then(setScaleCounts);
       void fetchAllUsersForOwner().then(setUsers);
-      void fetchAllStaffPermissions().then(setStaffList);
       void fetchAllAdminRecords().then(setAdminRecords);
+    }
+    if (isOwner || canManageTeam) {
+      void fetchAllStaffPermissions().then(setStaffList);
     }
 
     const unsubRequests = (isOwner || canManageTeam)
@@ -216,7 +218,7 @@ export function OwnerAdminPortal({
       u3();
       u4();
     };
-  }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting]);
+  }, [firebaseUser, hasConsoleAccess, isOwner, canManageTeam, canManageStores, canManageOrders, canManageAccounting]);
 
   const treasurySummary = useMemo(() => {
     const activeOrders = orders.filter((o) => o.status !== 'rejected');
