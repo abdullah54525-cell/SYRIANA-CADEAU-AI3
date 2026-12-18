@@ -216,7 +216,12 @@ export function subscribeAllChannels(callback: (msgs: ChatMessage[]) => void): (
     callback([]);
     return () => undefined;
   }
-  const messagesQuery = query(collectionGroup(db, 'messages'), orderBy('timestamp', 'desc'), limit(200));
+  const messagesQuery = query(
+    collectionGroup(db, 'messages'),
+    where('channelId', '>=', 'chat_cust_'),
+    where('channelId', '<=', 'chat_cust_\uf8ff'),
+    limit(200)
+  );
   return onSnapshot(
     messagesQuery,
     (snap) => callback(snap.docs.map((item) => item.data() as ChatMessage).reverse()),
