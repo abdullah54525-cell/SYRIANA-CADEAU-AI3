@@ -337,8 +337,8 @@ export async function registerMerchantStore(params: {
   nationalId?: string;
   email: string;
   phone: string;
-  payoutMethod: 'iban' | 'sham_cash';
-  payoutAccount: string;
+  payoutMethod?: 'iban' | 'sham_cash';
+  payoutAccount?: string;
   governorateId: string;
   city: string;
   category: Store['category'];
@@ -386,8 +386,8 @@ export async function updateMerchantStoreDetails(
     storeName: string;
     ownerName: string;
     phone: string;
-    payoutMethod: 'iban' | 'sham_cash';
-    payoutAccount: string;
+    payoutMethod?: 'iban' | 'sham_cash';
+    payoutAccount?: string;
   }
 ): Promise<void> {
   try {
