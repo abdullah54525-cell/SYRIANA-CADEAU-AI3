@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { subscribeAllChannels } from '../services/chatService';
+import { Trash2 } from 'lucide-react';
+import { isOwnerEmail } from '../firebase';
+import { deleteChatMessageAsOwner, subscribeAllChannels } from '../services/chatService';
 import { AppUser, ChatMessage } from '../types';
 
 interface Props {
@@ -11,12 +13,9 @@ interface Props {
 export function CustomerChatMonitor({ currentUser, canMonitor, lang }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [selectedChannel, setSelectedChannel] = useState('');
-
+  const ownerCanDelete = isOwnerEmail(currentUser?.email);
   useEffect(() => {
-    if (!currentUser || !canMonitor) {
-      setMessages([]);
-      return;
-    }
+    if (!currentUser || !canMonitor) { setMessages([]); return; }
     return subscribeAllChannels((all) => setMessages(all.filter((m) => m.channelId.startsWith('chat_cust_'))));
   }, [currentUser, canMonitor]);
 
@@ -28,19 +27,29 @@ export function CustomerChatMonitor({ currentUser, canMonitor, lang }: Props) {
       grouped.set(message.channelId, channel);
     }
     return [...grouped.entries()].map(([channelId, entries]) => ({
-      channelId,
-      messages: entries.sort((a, b) => a.timestamp - b.timestamp),
+      channelId, messages: entries.sort((a, b) => a.timestamp - b.timestamp),
     })).sort((a, b) => (b.messages.at(-1)?.timestamp || 0) - (a.messages.at(-1)?.timestamp || 0));
   }, [messages]);
 
   if (!canMonitor) return null;
   const active = conversations.find((conversation) => conversation.channelId === selectedChannel) || conversations[0];
 
+  const handleOwnerDelete = async (message: ChatMessage) => {
+    if (!ownerCanDelete) return;
+    const reason = window.prompt(lang === 'ar' ? 'سجّل سبب حذف الرسالة (سيُحفظ في سجل المالك):' : 'Enter the deletion reason (saved to owner audit log):');
+    if (!reason?.trim()) return;
+    try {
+      await deleteChatMessageAsOwner(message.channelId, message.id, reason);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   return (
     <section className="bg-white border border-[#DCE5DF] rounded-2xl p-5 space-y-4">
       <div>
         <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'مراجعة محادثات العملاء والمتاجر' : 'Customer–merchant chat review'}</h3>
-        <p className="text-xs text-[#5A6B63] mt-1">{lang === 'ar' ? 'للمخولين فقط. الرسائل محفوظة في Firestore ولا يمكن تعديلها أو حذفها عبر التطبيق. هذه ليست محادثة مشفرة طرفياً.' : 'Authorized personnel only. Messages are stored in Firestore and cannot be edited or deleted through the app. This is not end-to-end encrypted.'}</p>
+        <p className="text-xs text-[#5A6B63] mt-1">{lang === 'ar' ? 'للمخولين فقط. لا يمكن تعديل الرسائل أو حذفها إلا بواسطة المالك، وكل حذف يسجل سببه في سجل تدقيق غير قابل للتعديل أو الحذف.' : 'Authorized personnel only. Messages cannot be edited or deleted except by the owner; every deletion is recorded in an immutable audit log.'}</p>
       </div>
       <div className="grid md:grid-cols-[minmax(180px,1fr)_2fr] gap-4 min-h-60">
         <div className="space-y-2 max-h-96 overflow-y-auto">
@@ -58,6 +67,7 @@ export function CustomerChatMonitor({ currentUser, canMonitor, lang }: Props) {
             <div className="flex justify-between gap-2 text-[10px] text-[#5A6B63]"><span className="font-semibold">{message.senderName} · {message.senderRole}</span><time>{new Date(message.timestamp).toLocaleString(lang === 'ar' ? 'ar-SY' : 'en')}</time></div>
             <p className="text-sm text-[#16241E] mt-1 whitespace-pre-wrap">{message.text}</p>
             {message.customQuote && <p className="text-xs mt-2 text-[#7F5810]">{message.customQuote.title} · ${message.customQuote.amountUSD.toFixed(2)}</p>}
+            {ownerCanDelete && <div className="mt-2 flex justify-end"><button type="button" onClick={() => void handleOwnerDelete(message)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />{lang === 'ar' ? 'حذف بواسطة المالك' : 'Owner delete'}</button></div>}
           </div>)}
         </div>
       </div>
