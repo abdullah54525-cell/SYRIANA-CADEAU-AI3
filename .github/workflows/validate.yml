@@ -41,3 +41,5 @@ jobs:
         run: npm run test:catalog-invariants
       - name: Verify owner staff authorization invariants
         run: npm run test:owner-staff-auth
+      - name: Verify merchant registration flow
+        run: npm run test:merchant-registration
