@@ -171,6 +171,7 @@ export function OwnerAdminPortal({
     canExecutePayouts: false,
     canManageTeam: false,
     canAccessHighMgmtChat: false,
+    canViewPayoutAccounts: false,
   });
 
   // Owner Direct Add & Activate Store Form
@@ -546,6 +547,7 @@ export function OwnerAdminPortal({
         canExecutePayouts: false,
         canManageTeam: false,
         canAccessHighMgmtChat: false,
+        canViewPayoutAccounts: false,
       });
     } catch (err) {
       setStaffErrorMsg(err instanceof Error ? err.message : 'Failed to provision staff');
