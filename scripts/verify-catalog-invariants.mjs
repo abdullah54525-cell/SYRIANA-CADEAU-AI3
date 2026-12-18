@@ -32,5 +32,14 @@ assert.match(home, /platformCatalog\?\.customCategories/, 'Owner-created custom 
 assert.match(home, /platformCatalog\?\.hiddenCategoryIds/, 'Hidden categories must not be shown on the customer homepage.');
 assert.match(home, /aria-pressed=\{isSelected\}/, 'The selected governorate must expose a persistent selected state.');
 assert.match(home, /aria-pressed=\{active\}/, 'The selected city must expose a persistent selected state.');
+const panel = fs.readFileSync('src/components/PlatformCatalogPanel.tsx', 'utf8');
+const ownerPortal = fs.readFileSync('src/components/OwnerAdminPortal.tsx', 'utf8');
+const media = fs.readFileSync('src/services/mediaService.ts', 'utf8');
+assert.match(panel, /persistConfig\(nextConfig, lang === 'ar' \? 'تمت إضافة المدينة وحفظها مباشرة\.'/,
+  'Adding a city must persist it immediately.');
+assert.match(panel, /persistConfig\(nextConfig, lang === 'ar' \? 'تمت إضافة القسم وحفظه مباشرة\.'/,
+  'Adding a custom category must persist it immediately.');
+assert.match(ownerPortal, /platformCatalog\?\.customCategories/, 'The owner store creation form must offer custom categories.');
+assert.match(media, /MAX_IMAGE_BYTES = 5 \* 1024 \* 1024/, 'Image upload size must stay below the Storage rules limit.');
 
-console.log('Catalog checks passed: 14 Syrian governorates, dynamic city selection, visible custom categories, category visibility, and destination highlights.');
+console.log('Catalog checks passed: 14 Syrian governorates, dynamic city selection, immediate catalog saves, custom categories, image limits, and destination highlights.');
