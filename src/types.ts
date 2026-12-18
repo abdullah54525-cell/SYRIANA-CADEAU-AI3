@@ -234,6 +234,18 @@ export interface GiftOrder {
   updatedAt?: unknown;
 }
 
+export interface AccountingExpense {
+  entryId: string;
+  category: 'salary' | 'rent' | 'electricity' | 'internet' | 'marketing' | 'operations' | 'other';
+  description: string;
+  amountUSD: number;
+  reference?: string;
+  createdByUid: string;
+  createdByEmail: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface PayoutTransfer {
   payoutId: string;
   storeId: string;
