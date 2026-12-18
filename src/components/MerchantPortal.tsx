@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_CARDS, PROD_IMAGES, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
@@ -65,19 +65,7 @@ interface MerchantPortalProps {
   platformCatalog?: PlatformCatalogConfig;
 }
 
-const PRESET_PRODUCT_IMAGES = [
-  { label: 'فاشن وأزياء · Luxury Fashion', url: PROD_IMAGES.fashion },
-  { label: 'أحذية فاخرة · Luxury Shoes', url: PROD_IMAGES.shoes },
-  { label: 'ساعات وإكسسوارات · Watches & Accessories', url: PROD_IMAGES.accessories },
-  { label: 'موبايلات ولابتوبات · Mobiles & Laptops', url: PROD_IMAGES.electronics },
-  { label: 'مطاعم وكافيهات · Restaurants & Cafés', url: PROD_IMAGES.restaurants },
-  { label: 'سوبرماركت ومؤونة · Supermarket Hamper', url: PROD_IMAGES.supermarket },
-  { label: 'أدوات منزلية · Home Appliances', url: PROD_IMAGES.home_appliances },
-  { label: 'عطور · Fine Perfume', url: PROD_IMAGES.perfumes },
-  { label: 'بخور ومباخر · Oud & Incense', url: PROD_IMAGES.oud },
-  { label: 'باقة ورد دمشقي · Damask Roses', url: PROD_IMAGES.roses },
-  { label: 'هدايا وتحف صدف · Mother-of-Pearl', url: PROD_IMAGES.pearl },
-];
+
 
 export function MerchantPortal({
   lang,
