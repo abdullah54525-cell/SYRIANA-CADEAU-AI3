@@ -213,7 +213,7 @@ export function OwnerAdminPortal({
 
   useEffect(() => {
     setNewStoreCity(selectedAddStoreCities[0]?.[lang] || selectedAddStoreGov.name[lang]);
-  }, [newStoreGovId, lang, selectedAddStoreGov]);
+  }, [newStoreGovId, lang, selectedAddStoreGov, selectedAddStoreCities]);
 
   useEffect(() => {
     if (!firebaseUser || !hasConsoleAccess) return;
