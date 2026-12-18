@@ -169,6 +169,28 @@ export async function deleteChatMessageAsOwner(channelId: string, messageId: str
   await batch.commit();
 }
 
+export function convertQuoteToCartProduct(quote: CustomQuote): StoreProduct {
+  if (!quote.ownerUid || !quote.governorateId || !quote.category) {
+    throw new Error('لا يمكن إضافة هذا العرض القديم قبل أن يعيد المتجر إرساله ببيانات موثقة.');
+  }
+  return {
+    productId: `quote-prod-${quote.quoteId}`,
+    storeId: quote.storeId,
+    storeName: quote.storeName,
+    ownerUid: quote.ownerUid,
+    governorateId: quote.governorateId,
+    ...(quote.city ? { city: quote.city } : {}),
+    category: quote.category,
+    titleAr: `[إضافة مخصصة] ${quote.title}`,
+    titleEn: `[Custom Request] ${quote.title}`,
+    descriptionAr: quote.details || 'إضافة مخصصة أرسلها المتجر عبر محادثة المنصة',
+    descriptionEn: quote.details || 'Custom item sent by the store in platform chat',
+    priceUSD: quote.amountUSD,
+    imageUrl: '',
+    active: true,
+  };
+}
+
 export interface MerchantChatConversation {
   channelId: string; storeId: string; storeName: string; customerUid: string; customerName: string; lastMessage: string; timestamp: number;
 }
