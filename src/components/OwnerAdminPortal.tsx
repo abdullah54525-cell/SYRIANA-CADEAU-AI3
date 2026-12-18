@@ -523,6 +523,20 @@ export function OwnerAdminPortal({
       setSelectedUserUid('');
       setStaffEmail('');
       setStaffName('');
+      setStaffRoleType('employee');
+      setPermFlags({
+        canAddStores: false,
+        canRemoveStores: false,
+        canApproveStores: false,
+        canMonitorOrders: false,
+        canResolveIssues: false,
+        canTrackDeliveries: false,
+        canManageCatalog: false,
+        canManageAccounting: false,
+        canExecutePayouts: false,
+        canManageTeam: false,
+        canAccessHighMgmtChat: false,
+      });
     } catch (err) {
       setStaffErrorMsg(err instanceof Error ? err.message : 'Failed to provision staff');
     } finally {
