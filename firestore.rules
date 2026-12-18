@@ -131,14 +131,13 @@ service cloud.firestore {
         && request.resource.data.amountUSD > 0
         && request.resource.data.category in ['salary', 'rent', 'electricity', 'internet', 'marketing', 'operations', 'other']
         && request.resource.data.description is string);
-      allow update: if owner() || (perm('canManageAccounting')
-        && request.resource.data.createdByUid == resource.data.createdByUid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'description', 'amountUSD', 'reference', 'updatedAt']));
+      allow update: if owner();
       allow delete: if owner();
     }
 
     match /payouts/{id} {
-      allow read: if owner() || (signedIn() && resource.data.merchantUid == request.auth.uid);
+      allow read: if owner() || perm('canManageAccounting')
+        || (signedIn() && resource.data.merchantUid == request.auth.uid);
       allow write: if owner();
     }
     match /issues/{id} {
