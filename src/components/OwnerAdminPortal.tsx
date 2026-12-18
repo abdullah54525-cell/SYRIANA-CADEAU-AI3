@@ -68,6 +68,7 @@ import {
   PlatformCatalogConfig,
   PlatformContentConfig,
   StaffActivationRequest,
+  AccountingExpense,
 } from '../types';
 
 interface OwnerAdminPortalProps {
