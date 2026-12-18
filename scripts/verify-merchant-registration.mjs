@@ -17,8 +17,8 @@ assert.match(merchant, /const handleGoogleMerchantSignIn = async/,
   'Google merchant sign-in errors must be handled.');
 assert.match(merchant, /!activeStore \|\| showAddAnotherStore/,
   'New merchants without a store must see the first-store registration form.');
-assert.match(service, /merchantAccount\(\)/,
-  'Merchant store creation must be gated by a merchant profile.');
+assert.match(service, /export async function registerMerchantStore\(/,
+  'Merchant store registration must use the Firestore service layer.');
 assert.match(rules, /match \/users\/\{uid\}[\s\S]*?request\.resource\.data\.role in \['customer', 'merchant'\]/,
   'Firestore must permit a signed-in user to create their own merchant profile.');
 assert.match(rules, /match \/stores\/\{id\}[\s\S]*?merchantAccount\(\)[\s\S]*?request\.resource\.data\.status == 'pending'/,
