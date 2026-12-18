@@ -114,6 +114,10 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
   const addCategory = async () => {
     const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
     if (!newCategoryAr.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم القسم.' : 'Enter a category name.'); return; }
+    if (newCategoryImage.trim() && !/^https:\/\//i.test(newCategoryImage.trim())) {
+      setMessage(lang === 'ar' ? 'رابط الصورة يجب أن يبدأ بـ https://' : 'Image URL must start with https://');
+      return;
+    }
     const next = [...(draft.customCategories || []), {
       id,
       label: { ar: newCategoryAr.trim(), en: newCategoryEn.trim() || newCategoryAr.trim() },
