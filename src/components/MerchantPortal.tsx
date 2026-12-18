@@ -55,7 +55,7 @@ import {
   PlatformCatalogConfig,
 } from '../types';
 import { playOrderAlertSound } from '../utils/soundAlert';
-import { uploadImageFromDevice } from '../services/mediaService';
+import { deleteUploadedImage, uploadImageFromDevice } from '../services/mediaService';
 
 interface MerchantPortalProps {
   lang: Language;
@@ -363,6 +363,7 @@ export function MerchantPortal({
   const handleSaveEditedProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
+    const previousImage = editingProduct.imageUrl;
     await updateStoreProduct(editingProduct.productId, {
       titleAr: editProdTitleAr,
       titleEn: editProdTitleEn || editProdTitleAr,
@@ -371,6 +372,7 @@ export function MerchantPortal({
       descriptionAr: editProdDesc,
       descriptionEn: editProdDesc,
     });
+    if (previousImage !== editProdImage) await deleteUploadedImage(previousImage).catch(() => undefined);
     setEditingProduct(null);
     setMerchantFeedback(lang === 'ar' ? 'تم تعديل تفاصيل وسعر المنتج بنجاح.' : 'Product updated.');
   };
@@ -1334,7 +1336,7 @@ export function MerchantPortal({
                         </button>
                         <button
                           type="button"
-                          onClick={() => void deleteStoreProduct(prod.productId)}
+                          onClick={async () => { await deleteStoreProduct(prod.productId); await deleteUploadedImage(prod.imageUrl).catch(() => undefined); }}
                           className="p-1.5 text-[#7D756C] hover:text-[#CE1126] cursor-pointer"
                           aria-label="Delete product"
                         >
