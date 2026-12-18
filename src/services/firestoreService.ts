@@ -856,14 +856,27 @@ export async function createStaffAccountByOwner(params: {
 }): Promise<StaffPermission> {
   const cleanEmail = params.email.trim().toLowerCase();
   const cleanName = params.fullName.trim();
-  if (!auth.currentUser || !isOwnerEmail(auth.currentUser.email)) {
-    throw new Error('Only the authenticated owner may create staff accounts.');
+  // Wait for Firebase's persisted session to finish restoring before checking the
+  // privileged identity. A stale/null currentUser must never be treated as an owner.
+  await auth.authStateReady();
+  const sessionUser = auth.currentUser;
+  if (!sessionUser) {
+    throw new Error('Owner session is not ready. Sign in again with the owner account.');
+  }
+  await sessionUser.reload();
+  await sessionUser.getIdToken(true);
+  const ownerUser = auth.currentUser;
+  if (!ownerUser || !isOwnerEmail(ownerUser.email)) {
+    throw new Error('Only the authenticated owner (abdullah54525@gmail.com) may create staff accounts. Sign out and sign in with the owner account.');
+  }
+  if (!ownerUser.emailVerified) {
+    throw new Error('Verify the owner email address before creating staff accounts.');
   }
   if (!cleanEmail || !cleanName || !params.password) throw new Error('Name, email, and password are required.');
+  const assignedBy = ownerUser.email || OWNER_DISPLAY_EMAIL;
   const secondaryAuth = getSecondaryProvisionAuth();
   const cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, params.password);
   const staffUid = cred.user.uid;
-  const assignedBy = auth.currentUser.email || OWNER_DISPLAY_EMAIL;
   const staffPermDoc: StaffPermission = {
     uid: staffUid,
     email: cleanEmail,
