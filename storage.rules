@@ -1,0 +1,41 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function owner() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'abdullah54525@gmail.com';
+    }
+    function staffCatalog() {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/staffPermissions/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.active == true
+        && (
+          firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.canManageCatalog == true
+          || firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin'
+        );
+    }
+    function ownsPublishableStore(storeId) {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/stores/$(storeId))
+        && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+        && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.status == 'approved'
+        && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.canPublishProducts == true;
+    }
+    match /uploads/{uid}/platform/{allPaths=**} {
+      allow read: if true;
+      allow write: if signedIn() && request.auth.uid == uid
+        && (owner() || staffCatalog())
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+    match /uploads/{uid}/stores/{storeId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if signedIn() && request.auth.uid == uid
+        && (owner() || staffCatalog() || ownsPublishableStore(storeId))
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+  }
+}
