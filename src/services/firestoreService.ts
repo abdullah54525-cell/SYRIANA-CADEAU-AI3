@@ -8,6 +8,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -246,7 +247,8 @@ export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'cu
 /** Same-origin Google sign-in used by the owner console. */
 export async function loginOwnerWithGoogleRedirect(): Promise<void> {
   const provider = new GoogleAuthProvider();
-  await signInWithPopup(auth, provider);
+  provider.setCustomParameters({ prompt: 'select_account' });
+  await signInWithRedirect(auth, provider);
 }
 
 export async function logoutUser(): Promise<void> {

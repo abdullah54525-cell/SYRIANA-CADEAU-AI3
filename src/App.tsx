@@ -1,4 +1,4 @@
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { Gift, Home, MapPin, ShieldCheck, Store, User as UserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CartDrawer } from './components/CartDrawer';
@@ -160,8 +160,12 @@ export default function App() {
     }
   }, [portalMode, activePartnerTab]);
 
-  // Auth listener
+  // Complete Google redirect sign-in before relying on the auth-state listener.
+  // This avoids leaving the user on Firebase's blank popup handler page.
   useEffect(() => {
+    void getRedirectResult(auth).catch((error) => {
+      console.error('Firebase Google redirect sign-in failed.', error);
+    });
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (user) {
         setFirebaseUser(user);
