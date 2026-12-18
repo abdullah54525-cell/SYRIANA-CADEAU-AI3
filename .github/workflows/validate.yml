@@ -26,5 +26,9 @@ jobs:
         run: npm run lint --if-present
       - name: Build application
         run: npm run build
+      - name: Install Firestore rules test dependencies
+        run: npm install --no-save --package-lock=false firebase-tools @firebase/rules-unit-testing
+      - name: Verify Firestore security rules in emulator
+        run: npx firebase emulators:exec --only firestore --project demo-syriana-cadeau-rules "node scripts/verify-firestore-rules.mjs"
       - name: Verify order safety invariants
         run: npm run test:order-safety
