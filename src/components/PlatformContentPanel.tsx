@@ -8,6 +8,7 @@ import {
   Store,
   StoreOffer,
 } from '../types';
+import { uploadImageFromDevice } from '../services/mediaService';
 
 interface Props {
   lang: Language;
@@ -20,32 +21,6 @@ const MAX_BANNERS = 3;
 const MAX_FEATURED = 8;
 const MAX_OFFERS = 12;
 
-function compressImageFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = () => reject(new Error('ملف الصورة غير صالح'));
-      image.onload = () => {
-        const maxSide = 820;
-        const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.width * ratio));
-        canvas.height = Math.max(1, Math.round(image.height * ratio));
-        const context = canvas.getContext('2d');
-        if (!context) {
-          reject(new Error('تعذر تجهيز الصورة'));
-          return;
-        }
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.6));
-      };
-      image.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -95,17 +70,16 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
     }
   };
 
-  const upload = async (file: File | undefined, apply: (image: string) => void) => {
+  const upload = async (file: File | undefined, entityId: string, apply: (image: string) => void) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setMessage(ar ? 'يرجى اختيار ملف صورة فقط.' : 'Please choose an image file.');
-      return;
-    }
+    setBusy(true);
     try {
-      apply(await compressImageFile(file));
-      setMessage(ar ? 'تم تحميل الصورة. اضغط حفظ لتثبيتها.' : 'Image uploaded. Press Save to apply.');
+      apply(await uploadImageFromDevice(file, 'content', entityId));
+      setMessage(ar ? 'تم رفع الصورة إلى التخزين السحابي. احفظ لتثبيتها.' : 'Image uploaded to cloud storage. Press Save to apply.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : ar ? 'تعذر تحميل الصورة.' : 'Upload failed.');
+      setMessage(error instanceof Error ? error.message : ar ? 'تعذر رفع الصورة.' : 'Upload failed.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -130,7 +104,8 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
   const imageField = (
     label: string,
     value: string,
-    onChange: (image: string) => void
+    onChange: (image: string) => void,
+    entityId: string
   ) => (
     <div>
       <span className={labelClass}>{label}</span>
@@ -151,7 +126,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={(event) => void upload(event.target.files?.[0], onChange)}
+            onChange={(event) => void upload(event.target.files?.[0], entityId, onChange)}
           />
         </label>
         <button
@@ -258,7 +233,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
                 </button>
               </div>
             </div>
-            {imageField(ar ? 'صورة البنر' : 'Banner image', banner.image, (image) => updateBanner(banner.id, { image }))}
+            {imageField(ar ? 'صورة البنر' : 'Banner image', banner.image, (image) => updateBanner(banner.id, { image }), banner.id)}
             <div className="grid gap-2 sm:grid-cols-2">
               <div>
                 <span className={labelClass}>{ar ? 'العنوان (عربي)' : 'Title (Arabic)'}</span>
