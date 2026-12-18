@@ -1009,41 +1009,18 @@ export function subscribeAllPayouts(onData: (payouts: PayoutTransfer[]) => void)
   );
 }
 
-export async function executeOwnerPayoutTransfer(params: {
+/**
+ * Direct browser-side payout execution is intentionally disabled.
+ * Real payouts must be performed by a trusted server workflow with
+ * balance checks, idempotency, approval controls, and an immutable ledger.
+ */
+export async function executeOwnerPayoutTransfer(_params: {
   store: Store;
   amountUSD: number;
   referenceNumber: string;
   notes: string;
 }): Promise<PayoutTransfer> {
-  const privateFinanceSnap = await getDoc(doc(db, 'storePrivateFinance', params.store.storeId));
-  if (!privateFinanceSnap.exists()) throw new Error('Private payout account is not configured for this store.');
-  const privateFinance = privateFinanceSnap.data() as StorePrivateFinance;
-  const payoutId = sanitizeId(`PAY-${Date.now()}`);
-  const payoutDoc: PayoutTransfer = {
-    payoutId,
-    storeId: params.store.storeId,
-    storeName: params.store.storeName,
-    merchantUid: params.store.ownerUid,
-    amountUSD: Number(params.amountUSD),
-    payoutMethod: privateFinance.payoutMethod,
-    referenceNumber: params.referenceNumber.trim(),
-    ...(params.notes.trim() ? { notes: params.notes.trim() } : {}),
-    executedByEmail: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
-    createdAt: serverTimestamp(),
-  };
-
-  try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'payouts', payoutId), payoutDoc);
-    batch.update(doc(db, 'stores', params.store.storeId), {
-      totalPaidOutUSD: increment(Number(params.amountUSD)),
-      updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `payouts/${payoutId}`);
-  }
-  return payoutDoc;
+  throw new Error('التحويلات المالية متوقفة مؤقتاً. يجب تنفيذها عبر خدمة مالية آمنة على الخادم.');
 }
 
 // --- Support Issues ---

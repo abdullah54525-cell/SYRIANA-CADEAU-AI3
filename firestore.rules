@@ -189,7 +189,8 @@ service cloud.firestore {
       allow read: if owner()
         || (perm('canManageAccounting') && !('payoutAccount' in resource.data))
         || (signedIn() && resource.data.merchantUid == request.auth.uid);
-      allow write: if owner();
+      // All payout mutations must use a trusted server workflow; browser writes are forbidden.
+      allow write: if false;
     }
     match /issues/{id} {
       allow read: if owner() || perm('canResolveIssues')
