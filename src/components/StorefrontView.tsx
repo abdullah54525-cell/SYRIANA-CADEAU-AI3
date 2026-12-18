@@ -1493,7 +1493,7 @@ export function StorefrontView({
                   key={cat.id}
                   type="button"
                   onClick={() => handleChooseCategory(cat.id)}
-                  disabled={count === 0}
+                  aria-label={`${categoryLabel[lang]} (${count})`}
                 className={`group relative rounded-3xl bg-white p-2.5 text-center min-h-[170px] flex flex-col justify-between border transition-all cursor-pointer ${
                     active
                       ? 'ring-2 ring-[#0D5D43] border-[#0D5D43] shadow-md'

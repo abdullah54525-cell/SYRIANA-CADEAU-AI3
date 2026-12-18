@@ -74,7 +74,7 @@ service cloud.firestore {
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == resource.data.ownerUid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'ownerName', 'phone', 'email', 'payoutMethod', 'payoutAccount', 'city', 'updatedAt']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'ownerName', 'phone', 'email', 'payoutMethod', 'payoutAccount', 'updatedAt']));
       allow delete: if owner() || perm('canRemoveStores');
     }
     match /products/{id} {
@@ -84,6 +84,8 @@ service cloud.firestore {
         && request.resource.data.active == true
         && request.resource.data.priceUSD is number
         && request.resource.data.priceUSD > 0
+        && request.resource.data.governorateId == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.governorateId
+        && request.resource.data.city == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.city
         && request.resource.data.titleAr is string
         && request.resource.data.titleEn is string);
       allow update: if owner() || perm('canManageCatalog') || (ownsApprovedStore(resource.data.storeId)
