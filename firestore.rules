@@ -135,7 +135,7 @@ service cloud.firestore {
         || (resource.data.status == 'out_for_delivery' && request.resource.data.status == 'delivered');
     }
     match /orders/{id} {
-      allow read: if owner() || staff() || (signedIn()
+      allow read: if owner() || (staff() && (perm('canMonitorOrders') || perm('canTrackDeliveries'))) || (signedIn()
         && (resource.data.customerUid == request.auth.uid || resource.data.merchantUid == request.auth.uid));
       allow create: if false;
       allow update: if owner()
@@ -159,11 +159,20 @@ service cloud.firestore {
     match /accountingEntries/{entryId} {
       allow read: if owner() || perm('canManageAccounting');
       allow create: if owner() || (perm('canManageAccounting')
+        && request.resource.data.keys().hasOnly(['category', 'description', 'amountUSD', 'reference', 'createdByUid', 'createdByEmail', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['category', 'description', 'amountUSD', 'createdByUid', 'createdByEmail', 'createdAt', 'updatedAt'])
         && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdByEmail == request.auth.token.email
         && request.resource.data.amountUSD is number
         && request.resource.data.amountUSD > 0
+        && request.resource.data.amountUSD <= 100000000
         && request.resource.data.category in ['salary', 'rent', 'electricity', 'internet', 'marketing', 'operations', 'other']
-        && request.resource.data.description is string);
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.description.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (!('reference' in request.resource.data) || (request.resource.data.reference is string && request.resource.data.reference.size() <= 100)));
       allow update: if owner();
       allow delete: if owner();
     }
