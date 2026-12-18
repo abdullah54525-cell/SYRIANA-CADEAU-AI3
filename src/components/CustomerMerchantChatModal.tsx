@@ -34,6 +34,7 @@ export function CustomerMerchantChatModal({
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
+  const [sending, setSending] = useState(false);
   const [audioMuted, setAudioMuted] = useState(isChatAudioMuted);
   const [quoteDialogOpen, setQuoteDialogOpen] = useState(false);
   const [quoteTitle, setQuoteTitle] = useState('');
@@ -63,24 +64,30 @@ export function CustomerMerchantChatModal({
 
   if (!isOpen || !currentUser || !customerId) return null;
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || sending) return;
+    setSending(true);
 
     const senderName =
       currentRole === 'merchant'
         ? storeName
         : profile?.fullName || currentUser?.displayName || 'العميل';
 
-    sendChatMessage({
+    try {
+      await sendChatMessage({
       channelId,
       senderId: currentUser?.uid || (currentRole === 'merchant' ? `merchant-${storeId}` : 'customer-guest'),
       senderName,
       senderRole: currentRole === 'merchant' ? 'merchant' : 'customer',
       text: inputText.trim(),
-    });
-
-    setInputText('');
+      });
+      setInputText('');
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleCreateCustomQuote = (e: React.FormEvent) => {
