@@ -54,8 +54,8 @@ jobs:
       # Cloud Storage deployment is intentionally deferred while the project
       # remains on Spark and its billing account is closed. This keeps Hosting
       # and Firestore rules deployment independent from the unavailable bucket.
-      - name: Deploy Firebase Hosting, Firestore rules and indexes
-        run: firebase deploy --only hosting,firestore --project syriana-cadeau-ai3 --non-interactive
+      - name: Deploy Firebase Hosting and Firestore rules
+        run: firebase deploy --only hosting,firestore:rules --project syriana-cadeau-ai3 --non-interactive
 
       - name: Remove temporary credentials
         if: always()
