@@ -250,12 +250,29 @@ export default function App() {
   const selectedGovernorate =
     configuredGovernorates.find((g) => g.id === selectedGovId) || configuredGovernorates[0];
 
+  // Keep the selected city aligned with the live, owner-managed city list.
+  // This also repairs stale localStorage selections after an administrator edits a governorate.
+  useEffect(() => {
+    const availableCities = selectedGovernorate?.cities || [];
+    if (availableCities.length === 0) {
+      if (selectedDeliveryCity !== null) setSelectedDeliveryCity(null);
+      return;
+    }
+    const currentCity = canonicalDeliveryCity(selectedGovernorate.id, selectedDeliveryCity);
+    const isStillAvailable = availableCities.some((city) =>
+      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.ar) ||
+      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.en)
+    );
+    if (!isStillAvailable) setSelectedDeliveryCity(availableCities[0].ar);
+  }, [selectedGovernorate, selectedDeliveryCity]);
+
   const handleSelectGovernorate = (newGovId: string) => {
     if (newGovId !== selectedGovId && cart.length > 0) {
       setCart([]);
     }
-    setSelectedGovId(newGovId);
-    setSelectedDeliveryCity(getDefaultDeliveryCity(newGovId));
+    const nextGovernorate = configuredGovernorates.find((g) => g.id === newGovId) || configuredGovernorates[0];
+    setSelectedGovId(nextGovernorate.id);
+    setSelectedDeliveryCity(nextGovernorate.cities[0]?.ar || null);
     setHasSelectedDestination(true);
   };
 
