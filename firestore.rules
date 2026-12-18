@@ -150,23 +150,29 @@ service cloud.firestore {
       allow delete: if owner();
     }
     match /chatChannels/{channelId}/messages/{messageId} {
-      function isChatParticipant(data) {
+      function isCustomerChatParticipant(data) {
         return signedIn() && (data.customerUid == request.auth.uid || data.merchantUid == request.auth.uid);
       }
-      function isChatModerator() { return owner() || (staff() && (perm('canMonitorOrders') || get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin')); }
-      function internalChannel() { return channelId.matches('high_mgmt_.*|store_.*'); }
-      allow read: if isChatModerator() || isChatParticipant(resource.data)
-        || (internalChannel() && (owner() || staff()));
+      function isInternalChatReader() {
+        return owner()
+          || (channelId.matches('^high_mgmt_.*$') && perm('canAccessHighMgmtChat'))
+          || (channelId.matches('^store_.*$') && (perm('canMonitorOrders') || isAdminStaff()));
+      }
+      allow read: if (channelId.matches('^chat_cust_.*$')
+          && (owner() || perm('canMonitorOrders') || isCustomerChatParticipant(resource.data)))
+        || isInternalChatReader();
       allow create: if signedIn()
         && request.resource.data.id == messageId
         && request.resource.data.channelId == channelId
         && request.resource.data.senderId == request.auth.uid
         && noPhoneLikeText(request.resource.data.text)
-        && ((channelId.matches('chat_cust_.*')
+        && ((channelId.matches('^chat_cust_.*$')
           && request.resource.data.storeId is string
           && request.resource.data.customerUid is string
           && request.resource.data.merchantUid is string
+          && exists(/databases/$(database)/documents/stores/$(request.resource.data.storeId))
           && ('chat_cust_' + request.resource.data.storeId + '_' + request.resource.data.customerUid) == channelId
+          && request.resource.data.merchantUid == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.ownerUid
           && ((request.resource.data.senderRole == 'customer' && request.resource.data.customerUid == request.auth.uid)
             || (request.resource.data.senderRole == 'merchant' && request.resource.data.merchantUid == request.auth.uid))
           && (!('customQuote' in request.resource.data)
@@ -176,16 +182,28 @@ service cloud.firestore {
               && request.resource.data.customQuote.customerId == request.resource.data.customerUid
               && noPhoneLikeText(request.resource.data.customQuote.title)
               && (!('details' in request.resource.data.customQuote) || noPhoneLikeText(request.resource.data.customQuote.details)))))
-          || (internalChannel() && (owner() || staff())
+          || (channelId.matches('^high_mgmt_.*$')
+            && (owner() || perm('canAccessHighMgmtChat'))
+            && request.resource.data.senderRole in ['admin', 'owner', 'staff'])
+          || (channelId.matches('^store_.*$')
+            && (owner() || perm('canMonitorOrders') || isAdminStaff())
             && request.resource.data.senderRole in ['admin', 'owner', 'staff']));
       allow update, delete: if false;
     }
     match /{path=**}/messages/{messageId} {
-      allow read: if owner() || (staff() && (perm('canMonitorOrders') || get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin'));
+      allow read: if owner()
+        || (signedIn() && (
+          resource.data.merchantUid == request.auth.uid
+          || resource.data.customerUid == request.auth.uid
+          || (perm('canMonitorOrders')
+            && resource.data.channelId is string
+            && resource.data.channelId >= 'chat_cust_'
+            && resource.data.channelId <= 'chat_cust_\uf8ff')
+        ));
     }
     match /platformConfig/chat {
       allow read: if signedIn();
-      allow write: if owner() || perm('canAccessHighMgmtChat');
+      allow write: if owner() || isAdminStaff();
     }
     match /platformConfig/catalog {
       allow read: if true;
