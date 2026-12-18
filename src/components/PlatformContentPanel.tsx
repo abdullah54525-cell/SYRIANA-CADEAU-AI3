@@ -50,6 +50,16 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
   const save = async () => {
     setBusy(true);
     setMessage('');
+    const imageUrls = [
+      ...draft.banners.map((item) => item.image),
+      ...draft.featuredStores.map((item) => item.image),
+      ...draft.offers.flatMap((item) => [item.beforeImage, item.afterImage]),
+    ].filter(Boolean);
+    if (imageUrls.some((url) => !/^https:\/\//i.test(url))) {
+      setBusy(false);
+      setMessage(ar ? 'روابط الصور يجب أن تبدأ بـ https://.' : 'Image URLs must start with https://.');
+      return;
+    }
     const approxBytes = new Blob([JSON.stringify(draft)]).size;
     if (approxBytes > 850000) {
       setBusy(false);
@@ -138,6 +148,15 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
           {ar ? 'إزالة' : 'Remove'}
         </button>
       </div>
+      <input
+        type="url"
+        dir="ltr"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={ar ? 'أو الصق رابط الصورة المباشر https://' : 'Or paste a direct image URL (https://)'}
+        className={inputClass + ' mt-2'}
+      />
+      <p className="mt-1 text-[10px] text-[#766F64]">{ar ? 'يمكنك استخدام رابط HTTPS بدلاً من رفع ملف من الجهاز.' : 'Use an HTTPS image URL when device uploads are unavailable.'}</p>
     </div>
   );
 

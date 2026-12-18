@@ -34,6 +34,7 @@ export function CustomerMerchantChatModal({
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
+  const [sending, setSending] = useState(false);
   const [audioMuted, setAudioMuted] = useState(isChatAudioMuted);
   const [quoteDialogOpen, setQuoteDialogOpen] = useState(false);
   const [quoteTitle, setQuoteTitle] = useState('');
@@ -63,27 +64,33 @@ export function CustomerMerchantChatModal({
 
   if (!isOpen || !currentUser || !customerId) return null;
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || sending) return;
+    setSending(true);
 
     const senderName =
       currentRole === 'merchant'
         ? storeName
         : profile?.fullName || currentUser?.displayName || 'العميل';
 
-    sendChatMessage({
+    try {
+      await sendChatMessage({
       channelId,
       senderId: currentUser?.uid || (currentRole === 'merchant' ? `merchant-${storeId}` : 'customer-guest'),
       senderName,
       senderRole: currentRole === 'merchant' ? 'merchant' : 'customer',
       text: inputText.trim(),
-    });
-
-    setInputText('');
+      });
+      setInputText('');
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSending(false);
+    }
   };
 
-  const handleCreateCustomQuote = (e: React.FormEvent) => {
+  const handleCreateCustomQuote = async (e: React.FormEvent) => {
     e.preventDefault();
     const amount = parseFloat(quoteAmount);
     if (!quoteTitle.trim() || isNaN(amount) || amount <= 0) return;
@@ -100,34 +107,42 @@ export function CustomerMerchantChatModal({
       createdAt: Date.now(),
     };
 
-    sendChatMessage({
-      channelId,
-      senderId: currentUser?.uid || `merchant-${storeId}`,
-      senderName: storeName,
-      senderRole: 'merchant',
-      text: `عرض سعر إضافي مخصص متفق عليه: "${quote.title}" بقيمة $${amount.toFixed(2)}. يمكنك إضافته لسلتك الآن.`,
-      customQuote: quote,
-    });
-
-    setQuoteDialogOpen(false);
+    try {
+      await sendChatMessage({
+        channelId,
+        senderId: currentUser?.uid || `merchant-${storeId}`,
+        senderName: storeName,
+        senderRole: 'merchant',
+        text: `عرض سعر إضافي مخصص متفق عليه: "${quote.title}" بقيمة ${amount.toFixed(2)}. يمكنك إضافته لسلتك الآن.`,
+        customQuote: quote,
+      });
+      setQuoteDialogOpen(false);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+      return;
+    }
     setQuoteTitle('');
     setQuoteAmount('');
     setQuoteDetails('');
   };
 
-  const handleAcceptQuote = (quote: CustomQuote) => {
+  const handleAcceptQuote = async (quote: CustomQuote) => {
     if (!onAddQuoteToCart) return;
     const product = convertQuoteToCartProduct(quote);
     onAddQuoteToCart(product);
 
     // Send confirmation in chat
-    sendChatMessage({
-      channelId,
-      senderId: currentUser?.uid || 'customer-guest',
-      senderName: profile?.fullName || 'العميل',
-      senderRole: 'customer',
-      text: `✅ تم قبول التخصيص وإضافة "${quote.title}" ($${quote.amountUSD}) إلى سلة المشتريات بنجاح.`,
-    });
+    try {
+      await sendChatMessage({
+        channelId,
+        senderId: currentUser?.uid || 'customer-guest',
+        senderName: profile?.fullName || 'العميل',
+        senderRole: 'customer',
+        text: `✅ تم قبول التخصيص وإضافة "${quote.title}" (${quote.amountUSD}) إلى سلة المشتريات بنجاح.`,
+      });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const toggleMute = () => {

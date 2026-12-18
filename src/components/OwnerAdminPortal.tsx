@@ -189,6 +189,7 @@ export function OwnerAdminPortal({
   );
   const [newStoreCategory, setNewStoreCategory] = useState<StoreCategory | string>('gift_stores');
   const [storeFeedbackMsg, setStoreFeedbackMsg] = useState('');
+  const [storeSaving, setStoreSaving] = useState(false);
 
   // Order courier/resolution drafts
   const [courierDraft, setCourierDraft] = useState<Record<string, string>>({});
@@ -207,10 +208,12 @@ export function OwnerAdminPortal({
 
   const selectedAddStoreGov =
     SYRIAN_GOVERNORATES.find((g) => g.id === newStoreGovId) || SYRIAN_GOVERNORATES[0];
+  const selectedAddStoreCities =
+    platformCatalog?.governorateCities?.[selectedAddStoreGov.id] || selectedAddStoreGov.cities;
 
   useEffect(() => {
-    setNewStoreCity(selectedAddStoreGov.cities[0]?.[lang] || selectedAddStoreGov.name[lang]);
-  }, [newStoreGovId, lang, selectedAddStoreGov]);
+    setNewStoreCity(selectedAddStoreCities[0]?.[lang] || selectedAddStoreGov.name[lang]);
+  }, [newStoreGovId, lang, selectedAddStoreGov, selectedAddStoreCities]);
 
   useEffect(() => {
     if (!firebaseUser || !hasConsoleAccess) return;
@@ -601,29 +604,37 @@ export function OwnerAdminPortal({
 
   const handleOwnerCreateStore = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (storeSaving) return;
+    setStoreSaving(true);
     setStoreFeedbackMsg('');
     const targetOwnerUid = newStoreOwnerUid.trim() || firebaseUser.uid;
-    await registerMerchantStore({
-      ownerUid: targetOwnerUid,
-      storeName: newStoreName,
-      ownerName: newStoreOwnerName,
-      email: newStoreEmail || firebaseUser.email || OWNER_DISPLAY_EMAIL,
-      phone: newStorePhone,
-      governorateId: newStoreGovId,
-      city: newStoreCity,
-      category: newStoreCategory,
-      autoApprove: true,
-    });
-    setStoreFeedbackMsg(
-      lang === 'ar'
-        ? `تمت إضافة وتفعيل متجر (${newStoreName}) مباشرة مع صلاحية النشر في الواجهة.`
-        : `Store (${newStoreName}) added and immediately approved.`
-    );
-    setNewStoreName('');
-    setNewStoreOwnerName('');
-    setNewStoreEmail('');
-    setNewStorePayoutAccount('');
-    setShowAddStoreForm(false);
+    try {
+      await registerMerchantStore({
+        ownerUid: targetOwnerUid,
+        storeName: newStoreName,
+        ownerName: newStoreOwnerName,
+        email: newStoreEmail || firebaseUser.email || OWNER_DISPLAY_EMAIL,
+        phone: newStorePhone,
+        governorateId: newStoreGovId,
+        city: newStoreCity,
+        category: newStoreCategory,
+        autoApprove: true,
+      });
+      setStoreFeedbackMsg(
+        lang === 'ar'
+          ? `تمت إضافة وتفعيل متجر (${newStoreName}) مباشرة مع صلاحية النشر في الواجهة.`
+          : `Store (${newStoreName}) added and immediately approved.`
+      );
+      setNewStoreName('');
+      setNewStoreOwnerName('');
+      setNewStoreEmail('');
+      setNewStorePayoutAccount('');
+      setShowAddStoreForm(false);
+    } catch (error) {
+      setStoreFeedbackMsg(error instanceof Error ? error.message : String(error));
+    } finally {
+      setStoreSaving(false);
+    }
   };
 
   const handleExecutePayout = async (e: React.FormEvent) => {
@@ -1475,13 +1486,13 @@ export function OwnerAdminPortal({
                       </option>
                     ))}
                   </select>
-                  {selectedAddStoreGov.cities.length > 0 ? (
+                  {selectedAddStoreCities.length > 0 ? (
                     <select
                       value={newStoreCity}
                       onChange={(e) => setNewStoreCity(e.target.value)}
                       className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
                     >
-                      {selectedAddStoreGov.cities.map((c) => (
+                      {selectedAddStoreCities.map((c) => (
                         <option key={c.en} value={c[lang]}>
                           {c[lang]}
                         </option>
@@ -1512,9 +1523,10 @@ export function OwnerAdminPortal({
                 </div>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+                  disabled={storeSaving}
+                  className="px-5 py-2.5 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer disabled:opacity-50"
                 >
-                  {lang === 'ar' ? 'حفظ وتفعيل المتجر فوراً' : 'Create & Approve Store'}
+                  {storeSaving ? (lang === 'ar' ? 'جارٍ الحفظ...' : 'Saving...') : lang === 'ar' ? 'حفظ وتفعيل المتجر فوراً' : 'Create & Approve Store'}
                 </button>
               </form>
             )}
@@ -1531,7 +1543,7 @@ export function OwnerAdminPortal({
                     </div>
                     <div className="text-xs text-[#5B554E]">
                       {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]} ({st.city}) ·{' '}
-                      {STORE_CATEGORY_LABELS[st.category][lang]} · {st.phone}
+                      {STORE_CATEGORY_LABELS[st.category]?.[lang] || platformCatalog?.customCategories?.find((category) => category.id === st.category)?.label?.[lang] || st.category} · {st.phone}
                     </div>
                     <div className="text-[11px] font-mono-code text-[#7D756C]">
                       (lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')

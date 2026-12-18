@@ -85,6 +85,7 @@ export function MerchantPortal({
   const [authPhone, setAuthPhone] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [storeRegistrationBusy, setStoreRegistrationBusy] = useState(false);
 
   // Store registration fields
   const [showAddAnotherStore, setShowAddAnotherStore] = useState(false);
@@ -245,26 +246,68 @@ export function MerchantPortal({
     };
   }, [storeOrders, storePayouts]);
 
+  const readableAuthError = (error: unknown): string => {
+    const raw = error instanceof Error ? error.message : String(error);
+    const code = raw.match(/auth\/[a-z-]+/)?.[0] || '';
+    const messages: Record<string, { ar: string; en: string }> = {
+      'auth/email-already-in-use': { ar: 'هذا البريد مسجل مسبقاً. اختر «دخول التاجر» بدلاً من إنشاء حساب جديد.', en: 'This email is already registered. Choose Merchant Sign In instead.' },
+      'auth/invalid-email': { ar: 'صيغة البريد الإلكتروني غير صحيحة.', en: 'The email address is invalid.' },
+      'auth/weak-password': { ar: 'كلمة المرور ضعيفة. استخدم 6 أحرف أو أكثر.', en: 'Password is too weak. Use at least 6 characters.' },
+      'auth/network-request-failed': { ar: 'تعذر الاتصال بخدمة التسجيل. تحقق من الإنترنت ثم أعد المحاولة.', en: 'Could not reach the sign-up service. Check your connection and retry.' },
+      'auth/operation-not-allowed': { ar: 'إنشاء الحساب بالبريد متوقف في إعدادات Firebase Authentication.', en: 'Email/password sign-up is disabled in Firebase Authentication.' },
+      'auth/too-many-requests': { ar: 'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.', en: 'Too many attempts. Wait a moment and try again.' },
+    };
+    if (messages[code]) return messages[code][lang];
+    let detail = raw;
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed.error) detail = parsed.error;
+    } catch { /* Keep the original error text. */ }
+    if (/permission-denied|Missing or insufficient permissions/i.test(detail)) {
+      return lang === 'ar'
+        ? 'رفضت قاعدة بيانات Firestore حفظ بيانات الحساب أو المتجر. لم يتم اعتماد التسجيل؛ أُظهرنا سبب المشكلة بدلاً من إخفائها.'
+        : 'Firestore denied saving the account or store data. Registration was not completed.';
+    }
+    return detail || (lang === 'ar' ? 'تعذر إكمال التسجيل. حاول مرة أخرى.' : 'Registration could not be completed. Please retry.');
+  };
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     setAuthBusy(true);
     try {
       if (authMode === 'register') {
+        if (authPassword.length < 6) throw new Error('auth/weak-password');
         const p = await registerUserWithEmail({
-          email: authEmail,
+          email: authEmail.trim(),
           password: authPassword,
-          fullName: authName,
-          phone: authPhone,
+          fullName: authName.trim(),
+          phone: authPhone.trim(),
           residenceLocation: 'Syria',
           role: 'merchant',
         });
-        setAuthError(`تم إنشاء الحساب وإرسال رابط تفعيل إلى ${p.email}. افتح الرابط من بريدك الإلكتروني ثم سجّل الدخول.`);
+        onProfileUpdated(p);
+        setMerchantFeedback(lang === 'ar'
+          ? `تم إنشاء حساب التاجر بنجاح (${p.email}). أكمل الآن بيانات متجرك في النموذج التالي؛ سيبقى المتجر بانتظار اعتماد الإدارة.`
+          : `Merchant account created (${p.email}). Complete your store details in the next form; the store will await platform approval.`);
       } else {
-        await loginUserWithEmail(authEmail, authPassword);
+        await loginUserWithEmail(authEmail.trim(), authPassword);
       }
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Auth failed');
+      setAuthError(readableAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleGoogleMerchantSignIn = async () => {
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      const p = await loginWithGoogle('merchant');
+      onProfileUpdated(p);
+    } catch (error) {
+      setAuthError(readableAuthError(error));
     } finally {
       setAuthBusy(false);
     }
@@ -272,37 +315,51 @@ export function MerchantPortal({
 
   const handleRegisterStore = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firebaseUser) return;
+    if (!firebaseUser) {
+      setMerchantFeedback(lang === 'ar' ? 'انتهت جلسة الدخول. سجّل الدخول مجدداً ثم أعد تسجيل المتجر.' : 'Your sign-in session expired. Sign in again before registering the store.');
+      return;
+    }
+    if (!storeName.trim() || !ownerName.trim() || !storePhone.trim() || !city.trim()) {
+      setMerchantFeedback(lang === 'ar' ? 'يرجى إدخال اسم المتجر واسم المالك ورقم الهاتف والمدينة.' : 'Enter the store name, owner name, phone number, and city.');
+      return;
+    }
     setMerchantFeedback('');
-    const created = await registerMerchantStore({
-      ownerUid: firebaseUser.uid,
-      storeName: storeName || ownerName,
-      ownerName: ownerName || storeName,
-      commercialRegistry,
-      nationalId,
-      email: firebaseUser.email || authEmail,
-      phone: storePhone,
-      governorateId: govId,
-      city,
-      category,
-      autoApprove: isOwnerEmail(firebaseUser.email),
-    });
-    setSelectedStoreId(created.storeId);
-    setShowAddAnotherStore(false);
-    setStoreName('');
-    setOwnerName('');
-    setCommercialRegistry('');
-    setNationalId('');
-    setPayoutAccount('');
-    setMerchantFeedback(
-      created.status === 'approved'
-        ? lang === 'ar'
-          ? 'تم تسجيل المتجر وتفعيله مباشرة! يمكنك الآن إضافة منتجاتك.'
-          : 'Store registered and approved immediately!'
-        : lang === 'ar'
-          ? 'تم إرسال تسجيل المتجر بنجاح وهو بانتظار اعتماد المالك أو الموظف لتفعيل النشر.'
-          : 'Store registered and awaiting owner/staff approval.'
-    );
+    setStoreRegistrationBusy(true);
+    try {
+      const created = await registerMerchantStore({
+        ownerUid: firebaseUser.uid,
+        storeName: storeName.trim(),
+        ownerName: ownerName.trim(),
+        commercialRegistry,
+        nationalId,
+        email: firebaseUser.email || authEmail,
+        phone: storePhone.trim(),
+        governorateId: govId,
+        city: city.trim(),
+        category,
+        autoApprove: isOwnerEmail(firebaseUser.email),
+      });
+      setSelectedStoreId(created.storeId);
+      setShowAddAnotherStore(false);
+      setStoreName('');
+      setOwnerName('');
+      setCommercialRegistry('');
+      setNationalId('');
+      setPayoutAccount('');
+      setMerchantFeedback(
+        created.status === 'approved'
+          ? lang === 'ar'
+            ? 'تم تسجيل المتجر وتفعيله مباشرة! يمكنك الآن إضافة منتجاتك.'
+            : 'Store registered and approved immediately!'
+          : lang === 'ar'
+            ? 'تم حفظ طلب تسجيل المتجر بنجاح. أصبح بانتظار اعتماد الإدارة قبل نشر المنتجات.'
+            : 'Store registration saved successfully and is awaiting platform approval before products can be published.'
+      );
+    } catch (error) {
+      setMerchantFeedback(readableAuthError(error));
+    } finally {
+      setStoreRegistrationBusy(false);
+    }
   };
 
   const handleSaveStoreSettings = async (e: React.FormEvent) => {
@@ -504,7 +561,7 @@ export function MerchantPortal({
             <button
               type="button"
               disabled={authBusy}
-              onClick={() => void loginWithGoogle('merchant').then(onProfileUpdated)}
+              onClick={() => void handleGoogleMerchantSignIn()}
               className="w-full py-2.5 text-sm font-medium border border-[#CBC5B7] rounded-xl hover:border-[#0D5D43] cursor-pointer transition-colors"
             >
               {lang === 'ar' ? 'الدخول بحساب Google' : 'Continue with Google'}
@@ -887,9 +944,12 @@ export function MerchantPortal({
 
           <button
             type="submit"
-            className="px-6 py-3 text-sm font-semibold bg-[#007A3D] text-white rounded-lg hover:bg-[#006130] cursor-pointer"
+            disabled={storeRegistrationBusy}
+            className="px-6 py-3 text-sm font-semibold bg-[#007A3D] text-white rounded-lg hover:bg-[#006130] cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
-            {lang === 'ar' ? 'إرسال طلب تسجيل المتجر' : 'Submit Store Registration'}
+            {storeRegistrationBusy
+              ? lang === 'ar' ? 'جارٍ حفظ طلب المتجر...' : 'Saving store registration...'
+              : lang === 'ar' ? 'إرسال طلب تسجيل المتجر' : 'Submit Store Registration'}
           </button>
         </form>
       ) : (

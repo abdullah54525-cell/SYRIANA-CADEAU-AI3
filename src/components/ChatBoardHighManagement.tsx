@@ -29,6 +29,7 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
   const [activeChannelId, setActiveChannelId] = useState('high_mgmt_announcements');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
+  const [sending, setSending] = useState(false);
   const [audioMuted, setAudioMuted] = useState(isChatAudioMuted);
   const [settings, setSettings] = useState<ChatPermissionSettings>(getChatPermissionSettings);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -70,21 +71,26 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
     ? basePermission
     : { allowed: false, reasonAr: 'لم يمنحك المالك صلاحية دردشة الإدارة العليا' };
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || sending) return;
     if (!permission.allowed) return;
-
-    sendChatMessage({
+    setSending(true);
+    try {
+      await sendChatMessage({
       channelId: activeChannelId,
       senderId: currentUser?.uid || 'staff-user',
       senderName: profile?.fullName || currentUser?.displayName || (isOwner ? 'عبدالله (المالك)' : 'الموظف'),
       senderRole: isOwner ? 'owner' : isAdmin ? 'admin' : 'staff',
       text: inputText.trim(),
       isAnnouncement: activeChannelId === 'high_mgmt_announcements' && (isOwner || isAdmin),
-    });
-
-    setInputText('');
+      });
+      setInputText('');
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleToggleMute = () => {
@@ -93,7 +99,7 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
     setChatAudioMuted(next);
   };
 
-  const handleUpdateRestrictionMode = (mode: ChatRestrictionMode) => {
+  const handleUpdateRestrictionMode = async (mode: ChatRestrictionMode) => {
     if (!isAdmin && !isOwner) return;
     const updated: ChatPermissionSettings = {
       ...settings,
@@ -101,7 +107,8 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
       lastUpdatedBy: currentUser?.email || 'Admin',
       lastUpdatedAt: Date.now(),
     };
-    saveChatPermissionSettings(updated);
+    try { await saveChatPermissionSettings(updated); }
+    catch (error) { window.alert(error instanceof Error ? error.message : String(error)); }
   };
 
   return (

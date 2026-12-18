@@ -60,14 +60,14 @@ export function getChatPermissionSettings(): ChatPermissionSettings {
   } catch { return DEFAULT_SETTINGS; }
 }
 
-export function saveChatPermissionSettings(settings: ChatPermissionSettings): void {
+export async function saveChatPermissionSettings(settings: ChatPermissionSettings): Promise<void> {
+  await setDoc(doc(db, 'platformConfig', 'chat'), {
+    ...settings, updatedBy: auth.currentUser?.email || 'owner', updatedAt: serverTimestamp(),
+  }, { merge: true });
   try {
     localStorage.setItem(CHAT_SETTINGS_KEY, JSON.stringify(settings));
     window.dispatchEvent(new CustomEvent('sc_chat_settings_change', { detail: settings }));
-  } catch { /* LocalStorage error */ }
-  void setDoc(doc(db, 'platformConfig', 'chat'), {
-    ...settings, updatedBy: auth.currentUser?.email || 'owner', updatedAt: serverTimestamp(),
-  }, { merge: true }).catch(() => { /* Firestore is authoritative when online. */ });
+  } catch { /* LocalStorage is only a cache; Firestore has already saved the settings. */ }
 }
 
 export function subscribeChatPermissionSettings(callback: (settings: ChatPermissionSettings) => void): () => void {
