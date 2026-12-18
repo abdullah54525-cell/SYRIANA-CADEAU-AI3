@@ -146,9 +146,15 @@ service cloud.firestore {
       allow write: if owner();
     }
     match /issues/{id} {
-      allow read: if owner() || staff() || (signedIn() && resource.data.reportedByUid == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.reportedByUid == request.auth.uid;
-      allow update: if owner() || staff();
+      allow read: if owner() || perm('canResolveIssues')
+        || (signedIn() && resource.data.reportedByUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.reportedByUid == request.auth.uid
+        && request.resource.data.status == 'open';
+      allow update: if owner() || (perm('canResolveIssues')
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'resolutionNote', 'updatedAt'])
+        && request.resource.data.status in ['open', 'investigating', 'resolved']);
       allow delete: if owner();
     }
     match /chatChannels/{channelId}/messages/{messageId} {
