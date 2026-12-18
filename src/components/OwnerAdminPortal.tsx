@@ -110,6 +110,7 @@ export function OwnerAdminPortal({
   const canApproveStores = isOwner || Boolean(staffPerm?.canApproveStores);
   const canManageOrders = isOwner || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries || staffPerm?.canResolveIssues);
   const canManageAccounting = isOwner || Boolean(staffPerm?.canManageAccounting || staffPerm?.canExecutePayouts);
+  const canRecordExpenses = isOwner || Boolean(staffPerm?.canManageAccounting);
   const canAccessHighMgmt = isOwner || Boolean(staffPerm?.canAccessHighMgmtChat);
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
@@ -1986,7 +1987,7 @@ export function OwnerAdminPortal({
               <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'سجل المصروفات التشغيلية والرواتب' : 'Operating Expenses & Payroll Register'}</h3>
               <p className="mt-1 text-xs text-[#777]">{lang === 'ar' ? 'سجل إداري للمصروفات المدخلة يدوياً. لا يتم إنشاء مصروفات أو رواتب تلقائياً.' : 'Manual expense register. No expenses or payroll are generated automatically.'}</p>
             </div>
-            {canManageAccounting && (
+            {canRecordExpenses && (
               <form onSubmit={handleAddExpense} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2 rounded-xl bg-[#F8FAF9] p-3">
                 <select value={expenseCategory} onChange={(event) => setExpenseCategory(event.target.value as AccountingExpense['category'])} className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs">
                   <option value="salary">{lang === 'ar' ? 'رواتب وأجور' : 'Salaries & wages'}</option>
