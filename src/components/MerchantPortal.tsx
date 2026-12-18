@@ -62,6 +62,33 @@ interface MerchantPortalProps {
   onProfileUpdated: (p: UserProfile) => void;
 }
 
+function compressProductImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) return reject(new Error('يرجى اختيار ملف صورة صالح.'));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('تعذر قراءة الصورة.'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('ملف الصورة غير صالح.'));
+      image.onload = () => {
+        const maxSide = 720;
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('تعذر تجهيز الصورة.'));
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const result = canvas.toDataURL('image/jpeg', 0.62);
+        if (result.length > 850000) return reject(new Error('حجم الصورة بعد الضغط ما زال كبيراً. اختر صورة أصغر.'));
+        resolve(result);
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 const PRESET_PRODUCT_IMAGES = [
   { label: 'فاشن وأزياء · Luxury Fashion', url: PROD_IMAGES.fashion },
   { label: 'أحذية فاخرة · Luxury Shoes', url: PROD_IMAGES.shoes },
@@ -328,32 +355,38 @@ export function MerchantPortal({
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeStore) return;
+    if (activeStore.status !== 'approved' || !activeStore.canPublishProducts) {
+      setMerchantFeedback(lang === 'ar' ? 'لا يمكن نشر المنتجات قبل اعتماد المتجر من الإدارة.' : 'Store approval is required before publishing products.');
+      return;
+    }
+    const price = Number(priceUSD);
+    if (!titleAr.trim() || !Number.isFinite(price) || price <= 0 || !imageUrl.trim()) {
+      setMerchantFeedback(lang === 'ar' ? 'أدخل اسم المنتج وسعراً صحيحاً وصورة للمنتج.' : 'Enter a product name, valid price and image.');
+      return;
+    }
     const isWearable = activeStore.category === 'fashion_shoes_accessories';
     const parsedSizes = isWearable
-      ? sizesText
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 15)
+      ? sizesText.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 15)
       : undefined;
-
-    await addStoreProduct({
-      store: activeStore,
-      titleAr,
-      titleEn: titleEn || titleAr,
-      descriptionAr: descAr,
-      descriptionEn: descAr,
-      priceUSD: Number(priceUSD) || 50,
-      imageUrl,
-      ...(isWearable ? { audience } : {}),
-      ...(parsedSizes && parsedSizes.length > 0 ? { sizes: parsedSizes } : {}),
-    });
-    setTitleAr('');
-    setTitleEn('');
-    setDescAr('');
-    setMerchantFeedback(
-      lang === 'ar' ? 'تم نشر المنتج في متجرك وظهر للعملاء مباشرة.' : 'Product published live.'
-    );
+    try {
+      await addStoreProduct({
+        store: activeStore,
+        titleAr,
+        titleEn: titleEn || titleAr,
+        descriptionAr: descAr,
+        descriptionEn: descAr,
+        priceUSD: price,
+        imageUrl,
+        ...(isWearable ? { audience } : {}),
+        ...(parsedSizes && parsedSizes.length > 0 ? { sizes: parsedSizes } : {}),
+      });
+      setTitleAr('');
+      setTitleEn('');
+      setDescAr('');
+      setMerchantFeedback(lang === 'ar' ? 'تم حفظ المنتج في متجرك.' : 'Product saved to your store.');
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر حفظ المنتج.' : 'Could not save product.');
+    }
   };
 
   const openEditProduct = (prod: StoreProduct) => {
@@ -1230,6 +1263,27 @@ export function MerchantPortal({
                     ))}
                   </select>
                 </div>
+                <label className="block text-xs font-semibold text-[#33463E]">
+                  {lang === 'ar' ? 'رفع صورة من جهازك' : 'Upload image from your device'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        setImageUrl(await compressProductImage(file));
+                        setMerchantFeedback(lang === 'ar' ? 'تم تجهيز الصورة. احفظ المنتج لتثبيتها.' : 'Image ready. Save the product to apply it.');
+                      } catch (error) {
+                        setMerchantFeedback(error instanceof Error ? error.message : 'Image upload failed.');
+                      } finally {
+                        e.currentTarget.value = '';
+                      }
+                    }}
+                    className="mt-1 block w-full text-xs"
+                  />
+                </label>
+                {imageUrl && <img src={imageUrl} alt="Product preview" className="h-24 w-24 rounded-lg border border-[#DCD7CB] object-cover" />}
                 <input
                   type="url"
                   value={imageUrl}
