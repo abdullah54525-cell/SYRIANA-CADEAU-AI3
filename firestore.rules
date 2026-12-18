@@ -215,7 +215,7 @@ service cloud.firestore {
     }
     match /platformConfig/content {
       allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
+      allow write: if owner() || perm('canManageCatalog');
     }
     // Employee self-activation: the employee files a pending request with their own uid,
     // then the owner / admin / team manager approves it.
