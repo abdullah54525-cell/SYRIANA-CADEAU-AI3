@@ -5,7 +5,7 @@ service firebase.storage {
     function owner() {
       return signedIn()
         && request.auth.token.email is string
-        && request.auth.token.email.lower() == 'abdullah54525@gmail.com';
+        && request.auth.token.email == 'abdullah54525@gmail.com';
     }
     function catalogStaff() {
       return signedIn()
