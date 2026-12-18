@@ -261,7 +261,7 @@ export function OwnerAdminPortal({
     setAuthError('');
     setAuthLoading(true);
     try {
-      sessionStorage.setItem('sc_owner_login_intent', '1');
+      localStorage.setItem('sc_owner_login_intent', '1');
       await loginOwnerWithGoogleRedirect();
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر التحقق من حساب المالك.' : 'Owner verification failed.');
@@ -275,7 +275,7 @@ export function OwnerAdminPortal({
     setAuthError('');
     setAuthLoading(true);
     try {
-      sessionStorage.setItem('sc_owner_login_intent', '1');
+      localStorage.setItem('sc_owner_login_intent', '1');
       await loginUserWithEmail(ownerEmail || OWNER_DISPLAY_EMAIL, ownerPassword);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : lang === 'ar' ? 'بيانات الدخول غير صحيحة.' : 'Invalid owner credentials.');

@@ -167,8 +167,12 @@ export default function App() {
         let ownerPortalRequested = false;
         try {
           ownerPortalRequested = new URLSearchParams(window.location.search).get('portal') === 'owner'
-            || sessionStorage.getItem('sc_owner_login_intent') === '1';
-          if (ownerPortalRequested) sessionStorage.removeItem('sc_owner_login_intent');
+            || sessionStorage.getItem('sc_owner_login_intent') === '1'
+            || localStorage.getItem('sc_owner_login_intent') === '1';
+          if (ownerPortalRequested) {
+            sessionStorage.removeItem('sc_owner_login_intent');
+            localStorage.removeItem('sc_owner_login_intent');
+          }
         } catch {
           ownerPortalRequested = false;
         }
