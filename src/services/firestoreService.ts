@@ -371,14 +371,8 @@ export async function registerMerchantStore(params: {
 
   try {
     const batch = writeBatch(db);
+    // Bank details are intentionally not collected or stored until a verified payout-account workflow exists.
     batch.set(doc(db, 'stores', storeId), storeDoc);
-    batch.set(doc(db, 'storePrivateFinance', storeId), {
-      storeId,
-      ownerUid: params.ownerUid,
-      payoutMethod: params.payoutMethod,
-      payoutAccount: params.payoutAccount.trim(),
-      updatedAt: serverTimestamp(),
-    });
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `stores/${storeId}`);
@@ -397,23 +391,12 @@ export async function updateMerchantStoreDetails(
   }
 ): Promise<void> {
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'stores', storeId), {
+    await updateDoc(doc(db, 'stores', storeId), {
       storeName: updates.storeName.trim(),
       ownerName: updates.ownerName.trim(),
       phone: updates.phone.trim(),
       updatedAt: serverTimestamp(),
     });
-    const storeSnap = await getDoc(doc(db, 'stores', storeId));
-    if (!storeSnap.exists()) throw new Error('Store not found.');
-    batch.set(doc(db, 'storePrivateFinance', storeId), {
-      storeId,
-      ownerUid: storeSnap.data().ownerUid,
-      payoutMethod: updates.payoutMethod,
-      payoutAccount: updates.payoutAccount.trim(),
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
-    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `stores/${storeId}`);
   }
@@ -670,9 +653,9 @@ export async function purgeLegacyBankAccountData(): Promise<{ privateAccounts: n
     throw new Error('Only the owner can remove legacy bank-account data.');
   }
   const [storeSnap, payoutSnap, privateFinanceSnap] = await Promise.all([
-    getDocs(query(collection(db, 'stores'), limit(1000))),
-    getDocs(query(collection(db, 'payouts'), limit(1000))),
-    getDocs(query(collection(db, 'storePrivateFinance'), limit(1000))),
+    getDocs(collection(db, 'stores')),
+    getDocs(collection(db, 'payouts')),
+    getDocs(collection(db, 'storePrivateFinance')),
   ]);
   const storeDocs = storeSnap.docs.filter((d) => 'payoutAccount' in d.data() || 'payoutMethod' in d.data());
   const payoutDocs = payoutSnap.docs.filter((d) => 'payoutAccount' in d.data());
