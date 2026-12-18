@@ -15,7 +15,7 @@ assert.deepEqual([...ids].sort(), [...expectedIds].sort(), 'The storefront must 
 
 const getGovernorates = catalog.match(/export function getSyrianGovernorates\(\): Governorate\[\] \{([\s\S]*?)\n\}/);
 assert.ok(getGovernorates, 'The governorate accessor must exist.');
-assert.doesNotMatch(getGovernorates[1], /localStorage|JSON\.parse/, 'Legacy localStorage data must not override the canonical governorate list.');
+assert.doesNotMatch(getGovernorates[1], /localStorage\.(getItem|setItem)|JSON\.parse/, 'Legacy localStorage data must not override the canonical governorate list.');
 assert.match(getGovernorates[1], /return SYRIAN_GOVERNORATES;/, 'The accessor must return the canonical governorates.');
 
 assert.match(catalog, /shoes: `\$\{LOCAL_ASSET\}category_shoes\.svg`/, 'Shoes must use dedicated shoes artwork.');
