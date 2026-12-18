@@ -39,6 +39,8 @@ assert.match(panel, /persistConfig\(nextConfig, lang === 'ar' \? 'تمت إضا�
   'Adding a city must persist it immediately.');
 assert.match(panel, /persistConfig\(nextConfig, lang === 'ar' \? 'تمت إضافة القسم وحفظه مباشرة\.'/,
   'Adding a custom category must persist it immediately.');
+assert.match(panel, /const removeCustomCategory = async \(categoryId: string\)[\\s\\S]*?await persistConfig\(/,
+  'Removing a custom category must persist the deletion immediately.');
 assert.match(panel, /type="url" dir="ltr" value=\{newCategoryImage\}/, 'Custom category images must support a direct URL when Storage uploads are unavailable.');
 assert.match(ownerPortal, /platformCatalog\?\.customCategories/, 'The owner store creation form must offer custom categories.');
 assert.match(media, /MAX_IMAGE_BYTES = 5 \* 1024 \* 1024/, 'Image upload size must stay below the Storage rules limit.');
