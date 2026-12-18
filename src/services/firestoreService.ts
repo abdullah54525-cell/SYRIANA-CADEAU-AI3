@@ -385,7 +385,6 @@ export async function updateMerchantStoreDetails(
     phone: string;
     payoutMethod: 'iban' | 'sham_cash';
     payoutAccount: string;
-    city: string;
   }
 ): Promise<void> {
   try {
@@ -395,7 +394,6 @@ export async function updateMerchantStoreDetails(
       phone: updates.phone.trim(),
       payoutMethod: updates.payoutMethod,
       payoutAccount: updates.payoutAccount.trim(),
-      city: updates.city.trim(),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -1162,17 +1160,17 @@ export async function approveStaffActivationRequest(
     fullName: request.fullName || request.email,
     roleType,
     active: true,
-    canAddStores: true,
+    canAddStores: false,
     canRemoveStores: false,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: true,
-    canManageCatalog: roleType !== 'employee',
-    canManageAccounting: roleType === 'accountant' || roleType === 'manager' || roleType === 'admin',
-    canExecutePayouts: roleType === 'manager' || roleType === 'admin',
-    canManageTeam: roleType === 'manager' || roleType === 'admin',
-    canAccessHighMgmtChat: roleType !== 'employee',
+    canApproveStores: false,
+    canMonitorOrders: false,
+    canResolveIssues: false,
+    canTrackDeliveries: false,
+    canManageCatalog: false,
+    canManageAccounting: false,
+    canExecutePayouts: false,
+    canManageTeam: false,
+    canAccessHighMgmtChat: false,
     assignedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
     updatedAt: serverTimestamp(),
   });

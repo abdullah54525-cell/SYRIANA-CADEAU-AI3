@@ -113,7 +113,6 @@ export function MerchantPortal({
   const [editStoreName, setEditStoreName] = useState('');
   const [editOwnerName, setEditOwnerName] = useState('');
   const [editStorePhone, setEditStorePhone] = useState('');
-  const [editStoreCity, setEditStoreCity] = useState('');
   const [editPayoutMethod, setEditPayoutMethod] = useState<'iban' | 'sham_cash'>('sham_cash');
   const [editPayoutAccount, setEditPayoutAccount] = useState('');
   const [merchantFeedback, setMerchantFeedback] = useState('');
@@ -201,7 +200,6 @@ export function MerchantPortal({
     setEditStoreName(activeStore.storeName);
     setEditOwnerName(activeStore.ownerName);
     setEditStorePhone(activeStore.phone);
-    setEditStoreCity(activeStore.city);
     setEditPayoutMethod(activeStore.payoutMethod);
     setEditPayoutAccount(activeStore.payoutAccount);
   }, [activeStore]);
@@ -310,7 +308,6 @@ export function MerchantPortal({
       phone: editStorePhone,
       payoutMethod: editPayoutMethod,
       payoutAccount: editPayoutAccount,
-      city: editStoreCity,
     });
     setShowStoreSettings(false);
     setMerchantFeedback(
@@ -514,11 +511,6 @@ export function MerchantPortal({
     );
   }
 
-  const activeGovCities = activeStore
-    ? (SYRIAN_GOVERNORATES.find((g) => g.id === activeStore.governorateId) || SYRIAN_GOVERNORATES[0])
-        .cities
-    : selectedGov.cities;
-
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
       {/* Live Audio & Visual New-Order Alert Banner */}
@@ -705,28 +697,14 @@ export function MerchantPortal({
               placeholder="+963 9..."
               className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
             />
-            {activeGovCities.length > 0 ? (
-              <select
-                value={editStoreCity}
-                onChange={(e) => setEditStoreCity(e.target.value)}
-                className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-              >
-                {activeGovCities.map((c) => (
-                  <option key={c.en} value={c[lang]}>
-                    {c[lang]}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type="text"
-                required
-                value={editStoreCity}
-                onChange={(e) => setEditStoreCity(e.target.value)}
-                placeholder={lang === 'ar' ? 'دمشق (أو الحي)' : 'Damascus / District'}
-                className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-              />
-            )}
+            <input
+              type="text"
+              value={`${activeStore.city} · ${SYRIAN_GOVERNORATES.find((g) => g.id === activeStore.governorateId)?.name[lang] || ''}`}
+              disabled
+              readOnly
+              aria-label={lang === 'ar' ? 'موقع المتجر المسجل ولا يمكن تغييره من حساب المتجر' : 'Registered store location; only platform management can change it'}
+              className="px-3 py-2 text-sm bg-[#ECEAE4] border border-[#CBC5B7] rounded-lg text-[#6B665E] cursor-not-allowed"
+            />
             <select
               value={editPayoutMethod}
               onChange={(e) => setEditPayoutMethod(e.target.value as 'iban' | 'sham_cash')}

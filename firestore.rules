@@ -17,10 +17,6 @@ service cloud.firestore {
       return staff()
         && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data[p] == true;
     }
-    function isAdminStaff() {
-      return staff()
-        && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin';
-    }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
     function ownsStore(storeId) {
       return signedIn()
@@ -146,9 +142,15 @@ service cloud.firestore {
       allow write: if owner();
     }
     match /issues/{id} {
-      allow read: if owner() || staff() || (signedIn() && resource.data.reportedByUid == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.reportedByUid == request.auth.uid;
-      allow update: if owner() || staff();
+      allow read: if owner() || perm('canResolveIssues')
+        || (signedIn() && resource.data.reportedByUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.reportedByUid == request.auth.uid
+        && request.resource.data.status == 'open';
+      allow update: if owner() || (perm('canResolveIssues')
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'resolutionNote', 'updatedAt'])
+        && request.resource.data.status in ['open', 'investigating', 'resolved']);
       allow delete: if owner();
     }
     match /chatChannels/{channelId}/messages/{messageId} {
@@ -158,7 +160,7 @@ service cloud.firestore {
       function isInternalChatReader() {
         return owner()
           || (channelId.matches('^high_mgmt_.*$') && perm('canAccessHighMgmtChat'))
-          || (channelId.matches('^store_.*$') && (perm('canMonitorOrders') || isAdminStaff()));
+          || (channelId.matches('^store_.*$') && perm('canMonitorOrders'));
       }
       allow read: if (channelId.matches('^chat_cust_.*$')
           && (owner() || perm('canMonitorOrders') || isCustomerChatParticipant(resource.data)))
@@ -188,7 +190,7 @@ service cloud.firestore {
             && (owner() || perm('canAccessHighMgmtChat'))
             && request.resource.data.senderRole in ['admin', 'owner', 'staff'])
           || (channelId.matches('^store_.*$')
-            && (owner() || perm('canMonitorOrders') || isAdminStaff())
+            && (owner() || perm('canMonitorOrders'))
             && request.resource.data.senderRole in ['admin', 'owner', 'staff']));
       allow update, delete: if false;
     }
@@ -205,27 +207,24 @@ service cloud.firestore {
     }
     match /platformConfig/chat {
       allow read: if signedIn();
-      allow write: if owner() || isAdminStaff();
+      allow write: if owner() || perm('canManageTeam');
     }
     match /platformConfig/catalog {
       allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
+      allow write: if owner() || perm('canManageCatalog');
     }
     match /platformConfig/content {
       allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
+      allow write: if owner() || perm('canManageCatalog');
     }
     // Employee self-activation: the employee files a pending request with their own uid,
     // then the owner / admin / team manager approves it.
     match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if owner() || perm('canManageTeam') || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending';
-      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
-        || (signedIn() && resource.data.uid == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.uid == resource.data.uid);
+      allow update: if owner() || perm('canManageTeam');
       allow delete: if owner();
     }
   }

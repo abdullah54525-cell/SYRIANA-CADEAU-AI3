@@ -154,17 +154,17 @@ export function OwnerAdminPortal({
   const [staffStatusMsg, setStaffStatusMsg] = useState('');
   const [staffErrorMsg, setStaffErrorMsg] = useState('');
   const [permFlags, setPermFlags] = useState({
-    canAddStores: true,
-    canRemoveStores: true,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: true,
-    canManageCatalog: true,
-    canManageAccounting: true,
-    canExecutePayouts: true,
-    canManageTeam: true,
-    canAccessHighMgmtChat: true,
+    canAddStores: false,
+    canRemoveStores: false,
+    canApproveStores: false,
+    canMonitorOrders: false,
+    canResolveIssues: false,
+    canTrackDeliveries: false,
+    canManageCatalog: false,
+    canManageAccounting: false,
+    canExecutePayouts: false,
+    canManageTeam: false,
+    canAccessHighMgmtChat: false,
   });
 
   // Owner Direct Add & Activate Store Form
@@ -549,10 +549,14 @@ export function OwnerAdminPortal({
         field === 'canTrackDeliveries' ? !staff.canTrackDeliveries : staff.canTrackDeliveries,
       canManageCatalog:
         field === 'canManageCatalog' ? !staff.canManageCatalog : staff.canManageCatalog,
-      canManageAccounting: staff.canManageAccounting,
-      canExecutePayouts: staff.canExecutePayouts,
-      canManageTeam: staff.canManageTeam,
-      canAccessHighMgmtChat: staff.canAccessHighMgmtChat,
+      canManageAccounting:
+        field === 'canManageAccounting' ? !staff.canManageAccounting : Boolean(staff.canManageAccounting),
+      canExecutePayouts:
+        field === 'canExecutePayouts' ? !staff.canExecutePayouts : Boolean(staff.canExecutePayouts),
+      canManageTeam:
+        field === 'canManageTeam' ? !staff.canManageTeam : Boolean(staff.canManageTeam),
+      canAccessHighMgmtChat:
+        field === 'canAccessHighMgmtChat' ? !staff.canAccessHighMgmtChat : Boolean(staff.canAccessHighMgmtChat),
     });
     setStaffList(await fetchAllStaffPermissions());
   };
