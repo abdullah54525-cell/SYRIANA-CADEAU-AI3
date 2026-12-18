@@ -1,0 +1,26 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const merchant = fs.readFileSync('src/components/MerchantPortal.tsx', 'utf8');
+const service = fs.readFileSync('src/services/firestoreService.ts', 'utf8');
+const rules = fs.readFileSync('firestore.rules', 'utf8');
+
+assert.match(merchant, /registerUserWithEmail\([\s\S]*?role: 'merchant'/,
+  'Merchant signup must create a merchant-role Firebase profile.');
+assert.match(merchant, /const handleRegisterStore = async[\s\S]*?try \{[\s\S]*?registerMerchantStore\([\s\S]*?catch \(error\)/,
+  'Store registration must catch and display Firestore errors.');
+assert.match(merchant, /setStoreRegistrationBusy\(true\)/,
+  'Store registration must show a pending state.');
+assert.match(merchant, /disabled=\{storeRegistrationBusy\}/,
+  'Store registration must prevent duplicate submissions.');
+assert.match(merchant, /const handleGoogleMerchantSignIn = async/,
+  'Google merchant sign-in errors must be handled.');
+assert.match(merchant, /!activeStore \|\| showAddAnotherStore/,
+  'New merchants without a store must see the first-store registration form.');
+assert.match(service, /merchantAccount\(\)/,
+  'Merchant store creation must be gated by a merchant profile.');
+assert.match(rules, /match \/users\/\{uid\}[\s\S]*?request\.resource\.data\.role in \['customer', 'merchant'\]/,
+  'Firestore must permit a signed-in user to create their own merchant profile.');
+assert.match(rules, /match \/stores\/\{id\}[\s\S]*?merchantAccount\(\)[\s\S]*?request\.resource\.data\.status == 'pending'/,
+  'New merchant store registration must remain pending until approved.');
+console.log('Merchant registration checks passed: account profile, first store form, safe pending store creation, visible errors, and duplicate-submit protection.');
