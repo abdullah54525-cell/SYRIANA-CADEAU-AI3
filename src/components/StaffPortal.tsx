@@ -75,7 +75,7 @@ export function StaffPortal({
   const canTrackDeliveries = isOwner || Boolean(staffPerm?.canTrackDeliveries);
   const canResolveIssues = isOwner || Boolean(staffPerm?.canResolveIssues);
   const canManageCatalog =
-    isOwner || Boolean(staffPerm?.canManageCatalog) || staffPerm?.roleType === 'admin';
+    isOwner || Boolean(staffPerm?.canManageCatalog);
 
   // Direct Staff Auth Form
   const [staffEmail, setStaffEmail] = useState('');
