@@ -13,6 +13,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getCountFromServer,
   getDoc,
@@ -42,6 +43,7 @@ import {
   GiftOrder,
   OrderStatus,
   PayoutTransfer,
+  StorePrivateFinance,
   StaffPermission,
   TeamMemberRole,
   Store,
@@ -354,8 +356,6 @@ export async function registerMerchantStore(params: {
     ...(params.nationalId?.trim() ? { nationalId: params.nationalId.trim() } : {}),
     email: params.email.trim().toLowerCase(),
     phone: params.phone.trim(),
-    payoutMethod: params.payoutMethod,
-    payoutAccount: params.payoutAccount.trim(),
     governorateId: params.governorateId,
     city: params.city.trim(),
     category: params.category,
@@ -370,7 +370,16 @@ export async function registerMerchantStore(params: {
   };
 
   try {
-    await setDoc(doc(db, 'stores', storeId), storeDoc);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'stores', storeId), storeDoc);
+    batch.set(doc(db, 'storePrivateFinance', storeId), {
+      storeId,
+      ownerUid: params.ownerUid,
+      payoutMethod: params.payoutMethod,
+      payoutAccount: params.payoutAccount.trim(),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `stores/${storeId}`);
   }
@@ -388,14 +397,23 @@ export async function updateMerchantStoreDetails(
   }
 ): Promise<void> {
   try {
-    await updateDoc(doc(db, 'stores', storeId), {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'stores', storeId), {
       storeName: updates.storeName.trim(),
       ownerName: updates.ownerName.trim(),
       phone: updates.phone.trim(),
+      updatedAt: serverTimestamp(),
+    });
+    const storeSnap = await getDoc(doc(db, 'stores', storeId));
+    if (!storeSnap.exists()) throw new Error('Store not found.');
+    batch.set(doc(db, 'storePrivateFinance', storeId), {
+      storeId,
+      ownerUid: storeSnap.data().ownerUid,
       payoutMethod: updates.payoutMethod,
       payoutAccount: updates.payoutAccount.trim(),
       updatedAt: serverTimestamp(),
-    });
+    }, { merge: true });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `stores/${storeId}`);
   }
@@ -625,6 +643,69 @@ export async function staffUpdateDeliveryTracking(params: {
   }
 }
 
+
+export function subscribeStorePrivateFinance(
+  storeId: string,
+  onData: (finance: StorePrivateFinance | null) => void
+): () => void {
+  return onSnapshot(
+    doc(db, 'storePrivateFinance', storeId),
+    (snap) => onData(snap.exists() ? (snap.data() as StorePrivateFinance) : null),
+    () => onData(null)
+  );
+}
+
+export function subscribeAllStorePrivateFinance(
+  onData: (finance: StorePrivateFinance[]) => void
+): () => void {
+  const q = query(collection(db, 'storePrivateFinance'), limit(1000));
+  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as StorePrivateFinance)), () => onData([]));
+}
+
+/** Owner-only one-time migration: copy legacy bank details into the private collection,
+ * then remove them from store and payout documents before staff read access is restored.
+ */
+export async function migrateLegacyStoreFinanceData(): Promise<{ stores: number; payouts: number }> {
+  if (!auth.currentUser || !isOwnerEmail(auth.currentUser.email)) {
+    throw new Error('Only the owner can migrate private store finance data.');
+  }
+  const [storeSnap, payoutSnap] = await Promise.all([
+    getDocs(query(collection(db, 'stores'), limit(1000))),
+    getDocs(query(collection(db, 'payouts'), limit(1000))),
+  ]);
+  const stores = storeSnap.docs.filter((d) => d.data().payoutAccount || d.data().payoutMethod);
+  const payouts = payoutSnap.docs.filter((d) => d.data().payoutAccount);
+  const operations: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
+  for (const item of stores) {
+    const data = item.data();
+    operations.push((batch) => {
+      if (data.payoutAccount && data.payoutMethod) {
+        batch.set(doc(db, 'storePrivateFinance', item.id), {
+          storeId: item.id,
+          ownerUid: data.ownerUid,
+          payoutMethod: data.payoutMethod,
+          payoutAccount: data.payoutAccount,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      }
+      batch.update(doc(db, 'stores', item.id), {
+        payoutAccount: deleteField(),
+        payoutMethod: deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+  }
+  for (const item of payouts) {
+    operations.push((batch) => batch.update(doc(db, 'payouts', item.id), { payoutAccount: deleteField() }));
+  }
+  for (let i = 0; i < operations.length; i += 200) {
+    const batch = writeBatch(db);
+    operations.slice(i, i + 200).forEach((operation) => operation(batch));
+    await batch.commit();
+  }
+  return { stores: stores.length, payouts: payouts.length };
+}
+
 // --- Staff & Owner Governance ---
 export function subscribeAllStores(onData: (stores: Store[]) => void): () => void {
   onData([]);
@@ -802,6 +883,7 @@ export async function createStaffAccountByOwner(params: {
   canExecutePayouts?: boolean;
   canManageTeam?: boolean;
   canAccessHighMgmtChat?: boolean;
+  canViewPayoutAccounts?: boolean;
 }): Promise<StaffPermission> {
   const cleanEmail = params.email.trim().toLowerCase();
   const cleanName = params.fullName.trim();
@@ -830,6 +912,7 @@ export async function createStaffAccountByOwner(params: {
     canExecutePayouts: Boolean(params.canExecutePayouts),
     canManageTeam: Boolean(params.canManageTeam),
     canAccessHighMgmtChat: Boolean(params.canAccessHighMgmtChat),
+    canViewPayoutAccounts: Boolean(params.canViewPayoutAccounts),
     assignedBy,
     updatedAt: serverTimestamp(),
   };
@@ -937,6 +1020,9 @@ export async function executeOwnerPayoutTransfer(params: {
   referenceNumber: string;
   notes: string;
 }): Promise<PayoutTransfer> {
+  const privateFinanceSnap = await getDoc(doc(db, 'storePrivateFinance', params.store.storeId));
+  if (!privateFinanceSnap.exists()) throw new Error('Private payout account is not configured for this store.');
+  const privateFinance = privateFinanceSnap.data() as StorePrivateFinance;
   const payoutId = sanitizeId(`PAY-${Date.now()}`);
   const payoutDoc: PayoutTransfer = {
     payoutId,
@@ -944,8 +1030,7 @@ export async function executeOwnerPayoutTransfer(params: {
     storeName: params.store.storeName,
     merchantUid: params.store.ownerUid,
     amountUSD: Number(params.amountUSD),
-    payoutMethod: params.store.payoutMethod,
-    payoutAccount: params.store.payoutAccount,
+    payoutMethod: privateFinance.payoutMethod,
     referenceNumber: params.referenceNumber.trim(),
     ...(params.notes.trim() ? { notes: params.notes.trim() } : {}),
     executedByEmail: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
