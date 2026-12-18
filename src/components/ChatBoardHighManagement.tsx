@@ -99,7 +99,7 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
     setChatAudioMuted(next);
   };
 
-  const handleUpdateRestrictionMode = (mode: ChatRestrictionMode) => {
+  const handleUpdateRestrictionMode = async (mode: ChatRestrictionMode) => {
     if (!isAdmin && !isOwner) return;
     const updated: ChatPermissionSettings = {
       ...settings,
@@ -107,7 +107,8 @@ export function ChatBoardHighManagement({ currentUser, profile, staffPerm, userR
       lastUpdatedBy: currentUser?.email || 'Admin',
       lastUpdatedAt: Date.now(),
     };
-    saveChatPermissionSettings(updated);
+    try { await saveChatPermissionSettings(updated); }
+    catch (error) { window.alert(error instanceof Error ? error.message : String(error)); }
   };
 
   return (
