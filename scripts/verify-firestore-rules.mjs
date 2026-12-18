@@ -70,6 +70,10 @@ try {
     email: ownerEmail,
     email_verified: true,
   }).firestore();
+  const unverifiedOwnerDb = testEnv.authenticatedContext('unverified_owner_uid', {
+    email: ownerEmail,
+    email_verified: false,
+  }).firestore();
   const accountantDb = testEnv.authenticatedContext(accountantUid, {
     email: 'accountant@example.com',
     email_verified: true,
@@ -86,6 +90,11 @@ try {
   await assertSucceeds(getDoc(doc(customerDb, 'users', customerUid)));
   await assertFails(getDoc(doc(staffDb, 'users', customerUid)));
   await assertSucceeds(getDoc(doc(ownerDb, 'users', customerUid)));
+  await assertFails(getDoc(doc(unverifiedOwnerDb, 'users', customerUid)));
+  await assertFails(setDoc(doc(unverifiedOwnerDb, 'admins', 'unverified_owner_uid'), {
+    uid: 'unverified_owner_uid',
+    email: ownerEmail,
+  }));
   await assertFails(getDoc(doc(staffDb, 'orders', 'order_private')));
   await assertFails(getDoc(doc(accountantDb, 'orders', 'order_private')));
 
