@@ -603,6 +603,18 @@ export function OwnerAdminPortal({
     { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
+  const visibleTabs = isOwner ? tabs : tabs.filter((item) => {
+    if (item.key === 'overview') return true;
+    if (item.key === 'staff' || item.key === 'security') return canManageTeam;
+    if (item.key === 'stores') return canManageStores;
+    if (item.key === 'orders') return canManageOrders;
+    if (item.key === 'treasury' || item.key === 'accounting') return canManageAccounting;
+    if (item.key === 'catalog' || item.key === 'content') return canManageCatalog;
+    if (item.key === 'chat_high_mgmt') return canAccessHighMgmt;
+    if (item.key === 'chat_store_mgmt') return canManageStores || canManageOrders;
+    return false;
+  });
+
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
       {/* Owner Header */}
@@ -689,7 +701,7 @@ export function OwnerAdminPortal({
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#DCD7CB]">
-        {tabs.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
