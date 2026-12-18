@@ -120,11 +120,12 @@ export function OwnerAdminPortal({
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  const [scaleCounts, setScaleCounts] = useState({
-    totalUsers: 0,
-    totalStores: 0,
-    totalOrders: 0,
-  });
+  const [scaleCounts, setScaleCounts] = useState<{
+    totalUsers: number;
+    totalStores: number;
+    totalOrders: number;
+  } | null>(null);
+  const [scaleCountError, setScaleCountError] = useState(false);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [staffList, setStaffList] = useState<StaffPermission[]>([]);
   const [adminRecords, setAdminRecords] = useState<Array<{ uid: string; email: string }>>([]);
@@ -207,7 +208,15 @@ export function OwnerAdminPortal({
   useEffect(() => {
     if (!firebaseUser || !hasConsoleAccess) return;
     if (isOwner) {
-      void fetchScaleCounts().then(setScaleCounts);
+      void fetchScaleCounts()
+        .then((counts) => {
+          setScaleCounts(counts);
+          setScaleCountError(false);
+        })
+        .catch(() => {
+          setScaleCounts(null);
+          setScaleCountError(true);
+        });
       void fetchAllUsersForOwner().then(setUsers);
       void fetchAllStaffPermissions().then(setStaffList);
       void fetchAllAdminRecords().then(setAdminRecords);
@@ -760,7 +769,7 @@ export function OwnerAdminPortal({
                 <span>{lang === 'ar' ? 'حسابات العملاء والتجار' : 'Registered Accounts'}</span>
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-2 tabular-nums">
-                {scaleCounts.totalUsers.toLocaleString()}
+                {scaleCounts ? scaleCounts.totalUsers.toLocaleString() : '—'}
               </div>
               <div className="text-[11px] text-[#7D756C] mt-1">
                 {lang === 'ar' ? 'بنية قابلة للتوسع +١ مليون عميل' : 'Indexed for 1M+ scale'}
@@ -773,7 +782,7 @@ export function OwnerAdminPortal({
                 <span>{lang === 'ar' ? 'المتاجر المسجلة' : 'Registered Stores'}</span>
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-2 tabular-nums">
-                {scaleCounts.totalStores.toLocaleString()}
+                {scaleCounts ? scaleCounts.totalStores.toLocaleString() : '—'}
               </div>
               <div className="text-[11px] text-[#7D756C] mt-1">
                 {lang === 'ar' ? 'بنية قابلة للتوسع +١٠٠ ألف متجر' : 'Indexed for 100K+ stores'}
@@ -810,6 +819,14 @@ export function OwnerAdminPortal({
             </div>
             </>}
           </div>
+
+          {scaleCountError && (
+            <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+              {lang === 'ar'
+                ? 'تعذر تحميل مؤشرات الحسابات والمتاجر من Firestore. لا تعني الشرطة أن العدد صفر؛ تحقق من الاتصال والصلاحيات وحدود الاستخدام.'
+                : 'Could not load account and store metrics from Firestore. A dash does not mean zero; check connectivity, permissions, and usage limits.'}
+            </div>
+          )}
 
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
             <div className="font-bold">{lang === 'ar' ? 'بوابة الدفع متوقفة حالياً' : 'Online payments are currently disabled'}</div>
