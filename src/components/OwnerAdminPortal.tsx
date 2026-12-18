@@ -212,7 +212,7 @@ export function OwnerAdminPortal({
     platformCatalog?.governorateCities?.[selectedAddStoreGov.id] || selectedAddStoreGov.cities;
 
   useEffect(() => {
-    setNewStoreCity(selectedAddStoreGov.cities[0]?.[lang] || selectedAddStoreGov.name[lang]);
+    setNewStoreCity(selectedAddStoreCities[0]?.[lang] || selectedAddStoreGov.name[lang]);
   }, [newStoreGovId, lang, selectedAddStoreGov]);
 
   useEffect(() => {
