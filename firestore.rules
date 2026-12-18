@@ -144,7 +144,10 @@ service cloud.firestore {
 
     match /storePrivateFinance/{storeId} {
       allow read: if owner() || ownsStore(storeId) || perm('canViewPayoutAccounts');
-      allow create, update: if owner() || ownsStore(storeId);
+      allow create: if owner() || (signedIn()
+        && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid);
+      allow update: if owner() || ownsStore(storeId);
       allow delete: if owner();
     }
     match /payouts/{id} {
