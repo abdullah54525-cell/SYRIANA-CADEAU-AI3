@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const catalog = fs.readFileSync('src/data/catalog.ts', 'utf8');
 const home = fs.readFileSync('src/components/SyrianRedesignedHome.tsx', 'utf8');
+const app = fs.readFileSync('src/App.tsx', 'utf8');
 const governoratesBlock = catalog.match(/export const SYRIAN_GOVERNORATES: Governorate\[\] = \[([\s\S]*?)\n\];/);
 assert.ok(governoratesBlock, 'The canonical Syrian governorates list must exist.');
 
@@ -24,4 +25,11 @@ assert.ok(watchCard && /category: 'gift_stores'/.test(watchCard[0]), 'Watches be
 assert.match(home, /id: 'shoes',[^\n]*image: PROD_IMAGES\.shoes/, 'The homepage shoes tile must use shoes artwork.');
 assert.match(home, /id: 'watches',[^\n]*category: 'gift_stores'/, 'The homepage watches tile must route to Gifts.');
 
-console.log('Catalog checks passed: 14 Syrian governorates, no legacy location override, and correct shoes/watches category mapping.');
+assert.match(app, /const nextGovernorate = configuredGovernorates\.find/, 'Changing governorates must use the live configured city list.');
+assert.match(app, /availableCities\[0\]\.ar/, 'A stale or removed city selection must fall back to a valid city.');
+assert.match(home, /platformCatalog\?\.customCategories/, 'Owner-created custom categories must be rendered on the customer homepage.');
+assert.match(home, /platformCatalog\?\.hiddenCategoryIds/, 'Hidden categories must not be shown on the customer homepage.');
+assert.match(home, /aria-pressed=\{isSelected\}/, 'The selected governorate must expose a persistent selected state.');
+assert.match(home, /aria-pressed=\{active\}/, 'The selected city must expose a persistent selected state.');
+
+console.log('Catalog checks passed: 14 Syrian governorates, dynamic city selection, visible custom categories, category visibility, and destination highlights.');
