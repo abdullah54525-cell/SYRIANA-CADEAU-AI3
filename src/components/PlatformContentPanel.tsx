@@ -53,7 +53,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
     const imageUrls = [
       ...draft.banners.map((item) => item.image),
       ...draft.featuredStores.map((item) => item.image),
-      ...draft.offers.map((item) => item.image),
+      ...draft.offers.flatMap((item) => [item.beforeImage, item.afterImage]),
     ].filter(Boolean);
     if (imageUrls.some((url) => !/^https:\/\//i.test(url))) {
       setBusy(false);
