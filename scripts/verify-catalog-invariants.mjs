@@ -27,6 +27,7 @@ assert.match(home, /id: 'watches',[^\n]*category: 'gift_stores'/, 'The homepage 
 
 assert.match(app, /const nextGovernorate = configuredGovernorates\.find/, 'Changing governorates must use the live configured city list.');
 assert.match(app, /availableCities\[0\]\.ar/, 'A stale or removed city selection must fall back to a valid city.');
+assert.match(fs.readFileSync('src/utils/deliveryArea.ts', 'utf8'), /configuredCities\?: Governorate\['cities'\]/, 'City matching must support owner-configured city lists.');
 assert.match(home, /platformCatalog\?\.customCategories/, 'Owner-created custom categories must be rendered on the customer homepage.');
 assert.match(home, /platformCatalog\?\.hiddenCategoryIds/, 'Hidden categories must not be shown on the customer homepage.');
 assert.match(home, /aria-pressed=\{isSelected\}/, 'The selected governorate must expose a persistent selected state.');
