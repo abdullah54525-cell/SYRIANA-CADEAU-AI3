@@ -26,3 +26,5 @@ jobs:
         run: npm run lint --if-present
       - name: Build application
         run: npm run build
+      - name: Verify order safety invariants
+        run: npm run test:order-safety

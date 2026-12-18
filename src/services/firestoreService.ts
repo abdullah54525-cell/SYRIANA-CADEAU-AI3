@@ -525,7 +525,13 @@ export async function deleteStoreProduct(productId: string): Promise<void> {
 }
 
 // --- Orders (Customer, Merchant, Staff, Owner) ---
-export async function createGiftOrder(params: {
+/**
+ * Fail-closed legacy placeholder. Orders must only be created by a trusted
+ * server endpoint after it re-reads products, stores, and owner commission
+ * settings. Client-provided totals and the former hard-coded 10% fee are
+ * never authoritative. The current Spark deployment has no order backend.
+ */
+export async function createGiftOrder(_params: {
   customerUid: string;
   customerName: string;
   customerResidence: string;
@@ -543,43 +549,7 @@ export async function createGiftOrder(params: {
   itemSummary: string;
   etaMinutes: string;
 }): Promise<GiftOrder> {
-  const orderId = sanitizeId(`SC-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`);
-  const platformFeeUSD = Number((params.subtotalUSD * 0.1).toFixed(2));
-  const merchantNetUSD = Number((params.subtotalUSD - platformFeeUSD).toFixed(2));
-
-  const order: GiftOrder = {
-    orderId,
-    customerUid: params.customerUid,
-    customerName: params.customerName.trim(),
-    customerResidence: params.customerResidence.trim(),
-    customerPhone: params.customerPhone.trim(),
-    storeId: params.storeId,
-    storeName: params.storeName.trim(),
-    merchantUid: params.merchantUid,
-    governorateId: params.governorateId,
-    recipientName: params.recipientName.trim(),
-    recipientAddress: params.recipientAddress.trim(),
-    recipientPhone: params.recipientPhone.trim(),
-    ...(params.orderNotes.trim() ? { orderNotes: params.orderNotes.trim() } : {}),
-    ...(params.cardMessage.trim() ? { cardMessage: params.cardMessage.trim() } : {}),
-    paymentMethod: 'not_configured',
-    paymentStatus: 'pending_payment_setup',
-    status: 'pending_merchant',
-    subtotalUSD: Number(params.subtotalUSD.toFixed(2)),
-    platformFeeUSD,
-    merchantNetUSD,
-    itemSummary: params.itemSummary.trim().slice(0, 380),
-    etaMinutes: params.etaMinutes,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-
-  try {
-    await setDoc(doc(db, 'orders', orderId), order);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `orders/${orderId}`);
-  }
-  return order;
+  throw new Error('Order creation is unavailable until the secure server-side order service is deployed.');
 }
 
 export function subscribeCustomerOrders(
