@@ -373,6 +373,16 @@ export async function registerMerchantStore(params: {
     const batch = writeBatch(db);
     // Bank details are intentionally not collected or stored until a verified payout-account workflow exists.
     batch.set(doc(db, 'stores', storeId), storeDoc);
+    // Public directory profile contains no phone, email, national ID, or payout data.
+    batch.set(doc(db, 'storePublicProfiles', storeId), {
+      storeId,
+      ownerUid: params.ownerUid,
+      storeName: storeDoc.storeName,
+      governorateId: storeDoc.governorateId,
+      city: storeDoc.city,
+      category: storeDoc.category,
+      updatedAt: serverTimestamp(),
+    });
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `stores/${storeId}`);
@@ -391,12 +401,18 @@ export async function updateMerchantStoreDetails(
   }
 ): Promise<void> {
   try {
-    await updateDoc(doc(db, 'stores', storeId), {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'stores', storeId), {
       storeName: updates.storeName.trim(),
       ownerName: updates.ownerName.trim(),
       phone: updates.phone.trim(),
       updatedAt: serverTimestamp(),
     });
+    batch.set(doc(db, 'storePublicProfiles', storeId), {
+      storeName: updates.storeName.trim(),
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `stores/${storeId}`);
   }
