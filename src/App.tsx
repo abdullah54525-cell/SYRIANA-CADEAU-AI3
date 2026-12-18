@@ -250,12 +250,29 @@ export default function App() {
   const selectedGovernorate =
     configuredGovernorates.find((g) => g.id === selectedGovId) || configuredGovernorates[0];
 
+  // Keep the selected city aligned with the live, owner-managed city list.
+  // This also repairs stale localStorage selections after an administrator edits a governorate.
+  useEffect(() => {
+    const availableCities = selectedGovernorate?.cities || [];
+    if (availableCities.length === 0) {
+      if (selectedDeliveryCity !== null) setSelectedDeliveryCity(null);
+      return;
+    }
+    const currentCity = canonicalDeliveryCity(selectedGovernorate.id, selectedDeliveryCity, selectedGovernorate.cities);
+    const isStillAvailable = availableCities.some((city) =>
+      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.ar, selectedGovernorate.cities) ||
+      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.en, selectedGovernorate.cities)
+    );
+    if (!isStillAvailable) setSelectedDeliveryCity(availableCities[0].ar);
+  }, [selectedGovernorate, selectedDeliveryCity]);
+
   const handleSelectGovernorate = (newGovId: string) => {
     if (newGovId !== selectedGovId && cart.length > 0) {
       setCart([]);
     }
-    setSelectedGovId(newGovId);
-    setSelectedDeliveryCity(getDefaultDeliveryCity(newGovId));
+    const nextGovernorate = configuredGovernorates.find((g) => g.id === newGovId) || configuredGovernorates[0];
+    setSelectedGovId(nextGovernorate.id);
+    setSelectedDeliveryCity(nextGovernorate.cities[0]?.ar || null);
     setHasSelectedDestination(true);
   };
 
@@ -284,8 +301,8 @@ export default function App() {
         reason: hasGovernorateMismatch ? 'governorate' : !hasStoreCity ? 'missing_city' : 'city',
         currentGovernorateName: currentGovernorate?.name[lang] || currentGovId,
         newGovernorateName: newGovernorate?.name[lang] || product.governorateId,
-        currentDeliveryCityName: deliveryCityLabel(currentGovId, selectedDeliveryCity, lang),
-        newDeliveryCityName: deliveryCityLabel(product.governorateId, product.city, lang),
+        currentDeliveryCityName: deliveryCityLabel(currentGovId, selectedDeliveryCity, lang, configuredGovernorates.find((g) => g.id === currentGovId)?.cities),
+        newDeliveryCityName: deliveryCityLabel(product.governorateId, product.city, lang, configuredGovernorates.find((g) => g.id === product.governorateId)?.cities),
       });
       return;
     }
@@ -320,7 +337,7 @@ export default function App() {
     setSelectedGovId(pendingProduct.governorateId);
     setHasSelectedDestination(true);
     setSelectedDeliveryCity(
-      deliveryCityLabel(pendingProduct.governorateId, pendingProduct.city, 'ar') ||
+      deliveryCityLabel(pendingProduct.governorateId, pendingProduct.city, 'ar', configuredGovernorates.find((g) => g.id === pendingProduct.governorateId)?.cities) ||
         getDefaultDeliveryCity(pendingProduct.governorateId)
     );
     setCart([
