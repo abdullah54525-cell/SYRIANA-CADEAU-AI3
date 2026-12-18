@@ -1617,7 +1617,7 @@ export function OwnerAdminPortal({
                             void staffUpdateDeliveryTracking({
                               orderId: ord.orderId,
                               status: st,
-                              courierName: courierDraft[ord.orderId] || ord.courierName || 'Syriana Express',
+                              courierName: courierDraft[ord.orderId] || ord.courierName || 'Store Delivery Team',
                               etaMinutes: ord.etaMinutes,
                             })
                           }
