@@ -440,7 +440,6 @@ export default function App() {
                 firebaseUser={firebaseUser}
                 profile={profile}
                 onProfileUpdated={setProfile}
-                platformCatalog={platformCatalog}
               />
             </div>
           ) : (
@@ -477,6 +476,7 @@ export default function App() {
                 firebaseUser={firebaseUser}
                 profile={profile}
                 onProfileUpdated={setProfile}
+                platformCatalog={platformCatalog}
               />
             )}
 
