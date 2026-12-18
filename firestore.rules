@@ -155,94 +155,10 @@ service cloud.firestore {
       }
       function isInternalChatReader() {
         return owner()
-          || (channelId.matches('^high_mgmt_.*
-    match /platformConfig/chat {
-      allow read: if signedIn();
-      allow write: if owner() || isAdminStaff();
-    }
-    match /platformConfig/catalog {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    match /platformConfig/content {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    // Employee self-activation: the employee files a pending request with their own uid,
-    // then the owner / admin / team manager approves it.
-    match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending';
-      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
-        || (signedIn() && resource.data.uid == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.uid == resource.data.uid);
-      allow delete: if owner();
-    }
-  }
-}
-) && perm('canAccessHighMgmtChat'))
-          || (channelId.matches('^store_.*
-    match /platformConfig/chat {
-      allow read: if signedIn();
-      allow write: if owner() || perm('canAccessHighMgmtChat');
-    }
-    match /platformConfig/catalog {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    match /platformConfig/content {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    // Employee self-activation: the employee files a pending request with their own uid,
-    // then the owner / admin / team manager approves it.
-    match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending';
-      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
-        || (signedIn() && resource.data.uid == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.uid == resource.data.uid);
-      allow delete: if owner();
-    }
-  }
-}
-) && (perm('canMonitorOrders') || isAdminStaff()));
+          || (channelId.matches('^high_mgmt_.*$') && perm('canAccessHighMgmtChat'))
+          || (channelId.matches('^store_.*$') && (perm('canMonitorOrders') || isAdminStaff()));
       }
-      allow read: if (channelId.matches('^chat_cust_.*
-    match /platformConfig/chat {
-      allow read: if signedIn();
-      allow write: if owner() || perm('canAccessHighMgmtChat');
-    }
-    match /platformConfig/catalog {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    match /platformConfig/content {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    // Employee self-activation: the employee files a pending request with their own uid,
-    // then the owner / admin / team manager approves it.
-    match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending';
-      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
-        || (signedIn() && resource.data.uid == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.uid == resource.data.uid);
-      allow delete: if owner();
-    }
-  }
-}
-)
+      allow read: if (channelId.matches('^chat_cust_.*$')
           && (owner() || perm('canMonitorOrders') || isCustomerChatParticipant(resource.data)))
         || isInternalChatReader();
       allow create: if signedIn()
@@ -250,35 +166,7 @@ service cloud.firestore {
         && request.resource.data.channelId == channelId
         && request.resource.data.senderId == request.auth.uid
         && noPhoneLikeText(request.resource.data.text)
-        && ((channelId.matches('^chat_cust_.*
-    match /platformConfig/chat {
-      allow read: if signedIn();
-      allow write: if owner() || perm('canAccessHighMgmtChat');
-    }
-    match /platformConfig/catalog {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    match /platformConfig/content {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    // Employee self-activation: the employee files a pending request with their own uid,
-    // then the owner / admin / team manager approves it.
-    match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending';
-      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
-        || (signedIn() && resource.data.uid == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.uid == resource.data.uid);
-      allow delete: if owner();
-    }
-  }
-}
-)
+        && ((channelId.matches('^chat_cust_.*$')
           && request.resource.data.storeId is string
           && request.resource.data.customerUid is string
           && request.resource.data.merchantUid is string
@@ -294,72 +182,14 @@ service cloud.firestore {
               && request.resource.data.customQuote.customerId == request.resource.data.customerUid
               && noPhoneLikeText(request.resource.data.customQuote.title)
               && (!('details' in request.resource.data.customQuote) || noPhoneLikeText(request.resource.data.customQuote.details)))))
-          || (channelId.matches('^high_mgmt_.*
-    match /platformConfig/chat {
-      allow read: if signedIn();
-      allow write: if owner() || perm('canAccessHighMgmtChat');
-    }
-    match /platformConfig/catalog {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    match /platformConfig/content {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    // Employee self-activation: the employee files a pending request with their own uid,
-    // then the owner / admin / team manager approves it.
-    match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending';
-      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
-        || (signedIn() && resource.data.uid == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.uid == resource.data.uid);
-      allow delete: if owner();
-    }
-  }
-}
-)
+          || (channelId.matches('^high_mgmt_.*$')
             && (owner() || perm('canAccessHighMgmtChat'))
             && request.resource.data.senderRole in ['admin', 'owner', 'staff'])
-          || (channelId.matches('^store_.*
-    match /platformConfig/chat {
-      allow read: if signedIn();
-      allow write: if owner() || perm('canAccessHighMgmtChat');
-    }
-    match /platformConfig/catalog {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    match /platformConfig/content {
-      allow read: if true;
-      allow write: if owner() || perm('canManageCatalog') || isAdminStaff();
-    }
-    // Employee self-activation: the employee files a pending request with their own uid,
-    // then the owner / admin / team manager approves it.
-    match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending';
-      allow update: if owner() || isAdminStaff() || perm('canManageTeam')
-        || (signedIn() && resource.data.uid == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.uid == resource.data.uid);
-      allow delete: if owner();
-    }
-  }
-}
-)
+          || (channelId.matches('^store_.*$')
             && (owner() || perm('canMonitorOrders') || isAdminStaff())
             && request.resource.data.senderRole in ['admin', 'owner', 'staff']));
       allow update, delete: if false;
     }
-    // Collection-group access is deliberately limited to customer conversations.
-    // Internal management channels are authorized only by their exact channel rule above.
     match /{path=**}/messages/{messageId} {
       allow read: if owner()
         || (signedIn() && (
@@ -373,7 +203,7 @@ service cloud.firestore {
     }
     match /platformConfig/chat {
       allow read: if signedIn();
-      allow write: if owner() || perm('canAccessHighMgmtChat');
+      allow write: if owner() || isAdminStaff();
     }
     match /platformConfig/catalog {
       allow read: if true;
