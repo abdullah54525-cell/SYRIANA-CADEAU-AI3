@@ -583,6 +583,8 @@ export function OwnerAdminPortal({
         field === 'canManageTeam' ? !staff.canManageTeam : Boolean(staff.canManageTeam),
       canAccessHighMgmtChat:
         field === 'canAccessHighMgmtChat' ? !staff.canAccessHighMgmtChat : Boolean(staff.canAccessHighMgmtChat),
+      canViewPayoutAccounts:
+        field === 'canViewPayoutAccounts' ? !staff.canViewPayoutAccounts : Boolean(staff.canViewPayoutAccounts),
     });
     setStaffList(await fetchAllStaffPermissions());
   };
@@ -1329,6 +1331,7 @@ export function OwnerAdminPortal({
                           ['canExecutePayouts', lang === 'ar' ? 'التحويلات' : 'Payouts'],
                           ['canManageTeam', lang === 'ar' ? 'إدارة الفريق' : 'Manage Team'],
                           ['canAccessHighMgmtChat', lang === 'ar' ? 'دردشة الإدارة العليا' : 'High Chat'],
+                          ['canViewPayoutAccounts', lang === 'ar' ? 'عرض الحساب البنكي للمتاجر' : 'View Store Bank Accounts'],
                         ] as const
                       ).map(([field, label]) => (
                         <button
