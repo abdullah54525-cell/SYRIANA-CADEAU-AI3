@@ -5,7 +5,7 @@ import { Currency, Language } from '../types';
 import { BrandEmblem } from './BrandLogo';
 
 export type CustomerTab = 'home' | 'governorates' | 'gifts' | 'account';
-export type PartnerTab = 'merchant' | 'staff' | 'owner';
+export type PartnerTab = 'merchant' | 'staff' | 'operations' | 'owner';
 
 interface HeaderProps {
   lang: Language;
@@ -49,6 +49,7 @@ export function Header({
     const partnerTabs: Array<{ key: PartnerTab; label: string; icon: typeof Store }> = [
       { key: 'merchant', label: t.nav.merchant, icon: Store },
       { key: 'staff', label: t.nav.staff, icon: Users },
+      { key: 'operations', label: lang === 'ar' ? 'مركز العمليات' : 'Operations', icon: ShieldCheck },
       { key: 'owner', label: t.nav.owner, icon: ShieldCheck },
     ];
 
