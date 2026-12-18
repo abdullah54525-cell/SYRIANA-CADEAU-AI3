@@ -8,7 +8,7 @@ import {
   Store,
   StoreOffer,
 } from '../types';
-import { uploadImageFromDevice } from '../services/mediaService';
+import { deleteUploadedImage, uploadImageFromDevice } from '../services/mediaService';
 
 interface Props {
   lang: Language;
@@ -131,7 +131,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
         </label>
         <button
           type="button"
-          onClick={() => onChange('')}
+          onClick={() => { void deleteUploadedImage(value).catch((error) => setMessage(error instanceof Error ? error.message : 'Image delete failed')); onChange(''); }}
           className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 px-2.5 py-2 text-[11px] font-bold text-red-700"
         >
           <X className="h-3.5 w-3.5" />
