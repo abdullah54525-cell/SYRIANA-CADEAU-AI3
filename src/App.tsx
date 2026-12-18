@@ -301,8 +301,8 @@ export default function App() {
         reason: hasGovernorateMismatch ? 'governorate' : !hasStoreCity ? 'missing_city' : 'city',
         currentGovernorateName: currentGovernorate?.name[lang] || currentGovId,
         newGovernorateName: newGovernorate?.name[lang] || product.governorateId,
-        currentDeliveryCityName: deliveryCityLabel(currentGovId, selectedDeliveryCity, lang),
-        newDeliveryCityName: deliveryCityLabel(product.governorateId, product.city, lang),
+        currentDeliveryCityName: deliveryCityLabel(currentGovId, selectedDeliveryCity, lang, configuredGovernorates.find((g) => g.id === currentGovId)?.cities),
+        newDeliveryCityName: deliveryCityLabel(product.governorateId, product.city, lang, configuredGovernorates.find((g) => g.id === product.governorateId)?.cities),
       });
       return;
     }
@@ -337,7 +337,7 @@ export default function App() {
     setSelectedGovId(pendingProduct.governorateId);
     setHasSelectedDestination(true);
     setSelectedDeliveryCity(
-      deliveryCityLabel(pendingProduct.governorateId, pendingProduct.city, 'ar') ||
+      deliveryCityLabel(pendingProduct.governorateId, pendingProduct.city, 'ar', configuredGovernorates.find((g) => g.id === pendingProduct.governorateId)?.cities) ||
         getDefaultDeliveryCity(pendingProduct.governorateId)
     );
     setCart([
