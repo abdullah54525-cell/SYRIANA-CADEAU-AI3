@@ -609,8 +609,6 @@ export function OwnerAdminPortal({
       ownerName: newStoreOwnerName,
       email: newStoreEmail || firebaseUser.email || OWNER_DISPLAY_EMAIL,
       phone: newStorePhone,
-      payoutMethod: newStorePayoutMethod,
-      payoutAccount: newStorePayoutAccount,
       governorateId: newStoreGovId,
       city: newStoreCity,
       category: newStoreCategory,
@@ -1446,23 +1444,7 @@ export function OwnerAdminPortal({
                     placeholder="+963 9..."
                     className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
                   />
-                  <select
-                    value={newStorePayoutMethod}
-                    onChange={(e) => setNewStorePayoutMethod(e.target.value as 'iban' | 'sham_cash')}
-                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
-                  >
-                    <option value="sham_cash">{lang === 'ar' ? 'كاش شام' : 'Sham Cash'}</option>
-                    <option value="iban">{lang === 'ar' ? 'تحويل بنكي IBAN' : 'Bank IBAN'}</option>
-                  </select>
-                  <input
-                    type="text"
-                    required
-                    dir="ltr"
-                    value={newStorePayoutAccount}
-                    onChange={(e) => setNewStorePayoutAccount(e.target.value)}
-                    placeholder={lang === 'ar' ? 'رقم كاش شام أو الآيبان' : 'Sham Cash / IBAN'}
-                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
-                  />
+                  <p className="text-xs text-amber-800">{lang === 'ar' ? 'لن يتم تسجيل أو اعتماد أي حساب بنكي حالياً. ستتم إضافة بيانات التحويل لاحقاً بعد التحقق منها.' : 'No payout account is collected or activated now. Verified payout details can be added later.'}</p>
                   <select
                     value={newStoreGovId}
                     onChange={(e) => setNewStoreGovId(e.target.value)}
