@@ -105,6 +105,7 @@ export function OwnerAdminPortal({
   const canManageCatalog = isOwner || Boolean(staffPerm?.canManageCatalog);
   const canManageTeam = isOwner || Boolean(staffPerm?.canManageTeam);
   const canManageStores = isOwner || Boolean(staffPerm?.canAddStores || staffPerm?.canApproveStores || staffPerm?.canRemoveStores);
+  const canApproveStores = isOwner || Boolean(staffPerm?.canApproveStores);
   const canManageOrders = isOwner || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries || staffPerm?.canResolveIssues);
   const canManageAccounting = isOwner || Boolean(staffPerm?.canManageAccounting || staffPerm?.canExecutePayouts);
   const canAccessHighMgmt = isOwner || Boolean(staffPerm?.canAccessHighMgmtChat);
@@ -623,9 +624,7 @@ export function OwnerAdminPortal({
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#6EE7B7]">
             <Crown className="w-4 h-4 text-[#CE1126]" />
             <span>
-              {lang === 'ar'
-                ? 'المالك الوحيد والأدمن · شركة سريانا للتجارة (قطر)'
-                : 'Sole Owner & Super Admin · Syriana Trading (Qatar)'}
+              {isOwner ? (lang === 'ar' ? 'المالك الأعلى · شركة سريانا للتجارة (قطر)' : 'Platform Owner · Syriana Trading (Qatar)') : (lang === 'ar' ? 'مركز الموظفين والإدارة' : 'Staff Administration Console')}
             </span>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
@@ -639,7 +638,7 @@ export function OwnerAdminPortal({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
+          {canManageAccounting && <button
             type="button"
             onClick={() => {
               setStatementTargetStoreId('ALL');
@@ -649,7 +648,7 @@ export function OwnerAdminPortal({
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>{lang === 'ar' ? 'كشف حساب التطبيق الكامل' : 'Full Platform Statement'}</span>
-          </button>
+          </button>}
           <button
             type="button"
             onClick={() => void logoutUser()}
@@ -662,7 +661,7 @@ export function OwnerAdminPortal({
       </div>
 
       {/* Pending Store Approvals Alert */}
-      {pendingStores.length > 0 && (
+      {canApproveStores && pendingStores.length > 0 && (
         <div className="bg-[#FCFBF8] border border-[#007A3D] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-bold text-[#007A3D]">
