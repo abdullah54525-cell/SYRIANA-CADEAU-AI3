@@ -282,8 +282,6 @@ export function MerchantPortal({
       nationalId,
       email: firebaseUser.email || authEmail,
       phone: storePhone,
-      payoutMethod,
-      payoutAccount,
       governorateId: govId,
       city,
       category,
@@ -314,12 +312,10 @@ export function MerchantPortal({
       storeName: editStoreName,
       ownerName: editOwnerName,
       phone: editStorePhone,
-      payoutMethod: editPayoutMethod,
-      payoutAccount: editPayoutAccount,
     });
     setShowStoreSettings(false);
     setMerchantFeedback(
-      lang === 'ar' ? 'تم تحديث بيانات المتجر وحساب التحويل بنجاح.' : 'Store profile updated.'
+      lang === 'ar' ? 'تم تحديث بيانات المتجر بنجاح.' : 'Store profile updated.'
     );
   };
 
@@ -713,23 +709,7 @@ export function MerchantPortal({
               aria-label={lang === 'ar' ? 'موقع المتجر المسجل ولا يمكن تغييره من حساب المتجر' : 'Registered store location; only platform management can change it'}
               className="px-3 py-2 text-sm bg-[#ECEAE4] border border-[#CBC5B7] rounded-lg text-[#6B665E] cursor-not-allowed"
             />
-            <select
-              value={editPayoutMethod}
-              onChange={(e) => setEditPayoutMethod(e.target.value as 'iban' | 'sham_cash')}
-              className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-            >
-              <option value="sham_cash">{lang === 'ar' ? 'كاش شام' : 'Sham Cash'}</option>
-              <option value="iban">{lang === 'ar' ? 'تحويل بنكي IBAN' : 'Bank IBAN'}</option>
-            </select>
-            <input
-              type="text"
-              required
-              dir="ltr"
-              value={editPayoutAccount}
-              onChange={(e) => setEditPayoutAccount(e.target.value)}
-              placeholder={lang === 'ar' ? 'رقم الحساب / الآيبان' : 'Account / IBAN'}
-              className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg font-mono-code"
-            />
+            <p className="text-xs text-amber-800">{lang === 'ar' ? 'بيانات الحساب البنكي غير متاحة حالياً حتى يتم اعتماد آلية تحقق آمنة.' : 'Bank details are unavailable until a secure verification workflow is approved.'}</p>
           </div>
           <button
             type="submit"
@@ -840,45 +820,7 @@ export function MerchantPortal({
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-[#5B554E] mb-1">
-                {lang === 'ar' ? 'طريقة استلام التحويلات' : 'Payout Method'}
-              </label>
-              <select
-                value={payoutMethod}
-                onChange={(e) => setPayoutMethod(e.target.value as 'iban' | 'sham_cash')}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-              >
-                <option value="sham_cash">
-                  {lang === 'ar' ? 'كاش شام (Sham Cash)' : 'Sham Cash'}
-                </option>
-                <option value="iban">
-                  {lang === 'ar' ? 'تحويل بنكي (IBAN)' : 'Bank IBAN'}
-                </option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#5B554E] mb-1">
-                {payoutMethod === 'iban'
-                  ? lang === 'ar'
-                    ? 'رقم الآيبان البنكي (IBAN)'
-                    : 'Bank IBAN Number'
-                  : lang === 'ar'
-                    ? 'رقم حساب / محفظة كاش شام'
-                    : 'Sham Cash Account Number'}
-              </label>
-              <input
-                type="text"
-                required
-                dir="ltr"
-                value={payoutAccount}
-                onChange={(e) => setPayoutAccount(e.target.value)}
-                placeholder={payoutMethod === 'iban' ? 'SY...' : 'SC-963-...'}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg font-mono-code"
-              />
-            </div>
-
+            <p className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">{lang === 'ar' ? 'لا يتم طلب أو تفعيل حساب تحويل أثناء التسجيل حالياً. ستتم إضافة الحساب لاحقاً بعد التحقق منه واعتماده.' : 'Payout accounts are not collected or activated during registration. Verified details can be added later.'}</p>
             <div>
               <label className="block text-xs font-medium text-[#5B554E] mb-1">
                 {lang === 'ar' ? 'المحافظة (مسجل ضمنها فقط)' : 'Governorate'}
