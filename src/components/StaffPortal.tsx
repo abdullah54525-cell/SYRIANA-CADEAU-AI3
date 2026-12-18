@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { useEffect, useState } from 'react';
-import { STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
 import {
@@ -694,10 +694,11 @@ export function StaffPortal({
               onChange={(e) => setNewCategory(e.target.value as StoreCategory)}
               className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
             >
-              {(Object.keys(STORE_CATEGORY_LABELS) as StoreCategory[]).map((k) => (
-                <option key={k} value={k}>
-                  {STORE_CATEGORY_LABELS[k][lang]}
-                </option>
+              {[
+                ...CATEGORY_CARDS.map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label })),
+                ...(platformCatalog?.customCategories || []).map((item) => ({ id: item.id, label: item.label })),
+              ].filter((item) => !(platformCatalog?.hiddenCategoryIds || []).includes(item.id)).map((item) => (
+                <option key={item.id} value={item.id}>{item.label[lang]}</option>
               ))}
             </select>
           </div>
@@ -726,7 +727,7 @@ export function StaffPortal({
                 <div className="font-semibold text-sm text-[#141517]">{st.storeName}</div>
                 <div className="text-xs text-[#5B554E]">
                   {st.ownerName} · {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]} ({st.city}) ·{' '}
-                  {STORE_CATEGORY_LABELS[st.category][lang]}
+                  {STORE_CATEGORY_LABELS[st.category as StoreCategory]?.[lang] || platformCatalog?.customCategories?.find((item) => item.id === st.category)?.label[lang] || st.category}
                 </div>
               </div>
 
