@@ -380,7 +380,7 @@ export function MerchantPortal({
       status: 'accepted',
       courierName:
         courierDraft[order.orderId]?.trim() ||
-        (lang === 'ar' ? 'مندوب سريانا كدو المعتمد' : 'Syriana Verified Courier'),
+        (lang === 'ar' ? 'فريق توصيل المتجر' : 'Store Delivery Team'),
     });
   };
 
