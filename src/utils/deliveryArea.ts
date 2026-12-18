@@ -1,5 +1,5 @@
 import { SYRIAN_GOVERNORATES } from '../data/catalog';
-import { Language } from '../types';
+import type { Governorate, Language } from '../types';
 
 function normalize(value: string): string {
   return value.normalize('NFKC').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
