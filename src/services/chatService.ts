@@ -105,10 +105,18 @@ export async function sendChatMessage(msg: Omit<ChatMessage, 'id' | 'timestamp'>
     const storeId = msg.storeId || participants.storeId;
     const customerUid = msg.customerUid || participants.customerUid;
     if (storeId !== participants.storeId || customerUid !== participants.customerUid) throw new Error('بيانات المحادثة غير متطابقة.');
-    const storeProducts = await getDocs(query(collection(db, 'products'), where('storeId', '==', storeId), limit(1)));
-    if (storeProducts.empty) throw new Error('لا يوجد منتج منشور لهذا المتجر، ولا يمكن إنشاء محادثة معه بعد.');
-    const productData = storeProducts.docs[0].data();
-    const merchantUid = String(productData.ownerUid || '');
+    // Resolve the merchant from a privacy-safe public profile, not from a product.
+    // Legacy stores without a public profile retain the product-based fallback.
+    const publicStoreSnap = await getDoc(doc(db, 'storePublicProfiles', storeId));
+    let storeData: Record<string, unknown> | null = publicStoreSnap.exists()
+      ? publicStoreSnap.data()
+      : null;
+    if (!storeData) {
+      const storeProducts = await getDocs(query(collection(db, 'products'), where('storeId', '==', storeId), limit(1)));
+      if (!storeProducts.empty) storeData = storeProducts.docs[0].data();
+    }
+    if (!storeData) throw new Error('تعذر العثور على بيانات المتجر العامة. يرجى تحديث بيانات المتجر أو التواصل مع الدعم.');
+    const merchantUid = String(storeData.ownerUid || '');
     if (!merchantUid) throw new Error('لا يوجد حساب موثّق لصاحب هذا المتجر.');
     if (msg.senderRole === 'merchant' && currentUser.uid !== merchantUid) throw new Error('هذا الحساب غير مخوّل بالرد باسم المتجر.');
     if (msg.senderRole === 'customer' && currentUser.uid !== customerUid) throw new Error('هذا الحساب غير مخوّل لهذه المحادثة.');
@@ -116,8 +124,9 @@ export async function sendChatMessage(msg: Omit<ChatMessage, 'id' | 'timestamp'>
     if (newMsg.customQuote) {
       newMsg.customQuote = {
         ...newMsg.customQuote, ownerUid: merchantUid,
-        governorateId: String(productData.governorateId || ''), city: String(productData.city || ''),
-        category: productData.category as StoreCategory,
+        governorateId: String(storeData.governorateId || ''),
+        city: String(storeData.city || ''),
+        category: storeData.category as StoreCategory,
         title: maskPhoneNumbers(newMsg.customQuote.title),
         details: newMsg.customQuote.details ? maskPhoneNumbers(newMsg.customQuote.details) : undefined,
       };
