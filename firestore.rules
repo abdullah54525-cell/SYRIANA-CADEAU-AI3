@@ -77,6 +77,24 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'ownerName', 'phone', 'email', 'updatedAt']));
       allow delete: if owner() || perm('canRemoveStores');
     }
+    // Safe, public store directory data used for storefront discovery and chat routing.
+    // Contact details and legal identifiers remain private in stores/{storeId}.
+    match /storePublicProfiles/{storeId} {
+      allow read: if true;
+      allow create: if owner()
+        || (signedIn()
+          && existsAfter(/databases/$(database)/documents/stores/$(storeId))
+          && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+          && request.resource.data.storeId == storeId
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'updatedAt']));
+      allow update: if owner()
+        || (ownsStore(storeId)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'updatedAt']));
+      allow delete: if owner();
+    }
+
     match /products/{id} {
       allow read: if true;
       allow create: if owner() || perm('canManageCatalog') || (ownsApprovedStore(request.resource.data.storeId)
