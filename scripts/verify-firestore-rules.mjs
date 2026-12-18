@@ -92,8 +92,14 @@ try {
   await assertFails(updateDoc(doc(accountantDb, 'payouts', 'payout_existing'), {
     status: 'paid',
   }));
-  await assertSucceeds(updateDoc(doc(ownerDb, 'payouts', 'payout_existing'), {
+  await assertFails(updateDoc(doc(ownerDb, 'payouts', 'payout_existing'), {
     status: 'approved',
+  }));
+  await assertFails(setDoc(doc(ownerDb, 'payouts', 'owner_direct_payout'), {
+    payoutId: 'owner_direct_payout',
+    merchantUid,
+    amountUSD: 1,
+    status: 'paid',
   }));
   await assertFails(setDoc(doc(customerDb, 'orders', 'client_created_order'), {
     customerUid,
@@ -148,7 +154,7 @@ try {
     reviewedAt: serverTimestamp(),
   }));
 
-  console.log('Firestore rules checks passed: user PII access, pending staff store creation, restricted staff-request review, payout write authorization, and blocked client order creation.');
+  console.log('Firestore rules checks passed: user PII access, pending staff store creation, restricted staff-request review, complete browser-side payout write denial, and blocked client order creation.');
 } finally {
   await testEnv.cleanup();
 }
