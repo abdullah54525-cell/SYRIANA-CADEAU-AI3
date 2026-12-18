@@ -337,8 +337,8 @@ export async function registerMerchantStore(params: {
   nationalId?: string;
   email: string;
   phone: string;
-  payoutMethod: 'iban' | 'sham_cash';
-  payoutAccount: string;
+  payoutMethod?: 'iban' | 'sham_cash';
+  payoutAccount?: string;
   governorateId: string;
   city: string;
   category: Store['category'];
@@ -371,14 +371,8 @@ export async function registerMerchantStore(params: {
 
   try {
     const batch = writeBatch(db);
+    // Bank details are intentionally not collected or stored until a verified payout-account workflow exists.
     batch.set(doc(db, 'stores', storeId), storeDoc);
-    batch.set(doc(db, 'storePrivateFinance', storeId), {
-      storeId,
-      ownerUid: params.ownerUid,
-      payoutMethod: params.payoutMethod,
-      payoutAccount: params.payoutAccount.trim(),
-      updatedAt: serverTimestamp(),
-    });
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `stores/${storeId}`);
@@ -392,28 +386,17 @@ export async function updateMerchantStoreDetails(
     storeName: string;
     ownerName: string;
     phone: string;
-    payoutMethod: 'iban' | 'sham_cash';
-    payoutAccount: string;
+    payoutMethod?: 'iban' | 'sham_cash';
+    payoutAccount?: string;
   }
 ): Promise<void> {
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'stores', storeId), {
+    await updateDoc(doc(db, 'stores', storeId), {
       storeName: updates.storeName.trim(),
       ownerName: updates.ownerName.trim(),
       phone: updates.phone.trim(),
       updatedAt: serverTimestamp(),
     });
-    const storeSnap = await getDoc(doc(db, 'stores', storeId));
-    if (!storeSnap.exists()) throw new Error('Store not found.');
-    batch.set(doc(db, 'storePrivateFinance', storeId), {
-      storeId,
-      ownerUid: storeSnap.data().ownerUid,
-      payoutMethod: updates.payoutMethod,
-      payoutAccount: updates.payoutAccount.trim(),
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
-    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `stores/${storeId}`);
   }
@@ -662,48 +645,41 @@ export function subscribeAllStorePrivateFinance(
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as StorePrivateFinance)), () => onData([]));
 }
 
-/** Owner-only one-time migration: copy legacy bank details into the private collection,
- * then remove them from store and payout documents before staff read access is restored.
+/** Owner-only cleanup: permanently remove all unverified legacy bank-account details.
+ * Keeps merchant balances and payout history; removes only account identifiers/methods.
  */
-export async function migrateLegacyStoreFinanceData(): Promise<{ stores: number; payouts: number }> {
+export async function purgeLegacyBankAccountData(): Promise<{ privateAccounts: number; stores: number; payouts: number }> {
   if (!auth.currentUser || !isOwnerEmail(auth.currentUser.email)) {
-    throw new Error('Only the owner can migrate private store finance data.');
+    throw new Error('Only the owner can remove legacy bank-account data.');
   }
-  const [storeSnap, payoutSnap] = await Promise.all([
-    getDocs(query(collection(db, 'stores'), limit(1000))),
-    getDocs(query(collection(db, 'payouts'), limit(1000))),
+  const [storeSnap, payoutSnap, privateFinanceSnap] = await Promise.all([
+    getDocs(collection(db, 'stores')),
+    getDocs(collection(db, 'payouts')),
+    getDocs(collection(db, 'storePrivateFinance')),
   ]);
-  const stores = storeSnap.docs.filter((d) => d.data().payoutAccount || d.data().payoutMethod);
-  const payouts = payoutSnap.docs.filter((d) => d.data().payoutAccount);
+  const storeDocs = storeSnap.docs.filter((d) => 'payoutAccount' in d.data() || 'payoutMethod' in d.data());
+  const payoutDocs = payoutSnap.docs.filter((d) => 'payoutAccount' in d.data());
+  const privateDocs = privateFinanceSnap.docs;
   const operations: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
-  for (const item of stores) {
-    const data = item.data();
-    operations.push((batch) => {
-      if (data.payoutAccount && data.payoutMethod) {
-        batch.set(doc(db, 'storePrivateFinance', item.id), {
-          storeId: item.id,
-          ownerUid: data.ownerUid,
-          payoutMethod: data.payoutMethod,
-          payoutAccount: data.payoutAccount,
-          updatedAt: serverTimestamp(),
-        }, { merge: true });
-      }
-      batch.update(doc(db, 'stores', item.id), {
-        payoutAccount: deleteField(),
-        payoutMethod: deleteField(),
-        updatedAt: serverTimestamp(),
-      });
-    });
+  for (const item of storeDocs) {
+    operations.push((batch) => batch.update(doc(db, 'stores', item.id), {
+      payoutAccount: deleteField(),
+      payoutMethod: deleteField(),
+      updatedAt: serverTimestamp(),
+    }));
   }
-  for (const item of payouts) {
+  for (const item of payoutDocs) {
     operations.push((batch) => batch.update(doc(db, 'payouts', item.id), { payoutAccount: deleteField() }));
   }
-  for (let i = 0; i < operations.length; i += 200) {
+  for (const item of privateDocs) {
+    operations.push((batch) => batch.delete(doc(db, 'storePrivateFinance', item.id)));
+  }
+  for (let i = 0; i < operations.length; i += 400) {
     const batch = writeBatch(db);
-    operations.slice(i, i + 200).forEach((operation) => operation(batch));
+    operations.slice(i, i + 400).forEach((operation) => operation(batch));
     await batch.commit();
   }
-  return { stores: stores.length, payouts: payouts.length };
+  return { privateAccounts: privateDocs.length, stores: storeDocs.length, payouts: payoutDocs.length };
 }
 
 // --- Staff & Owner Governance ---

@@ -48,7 +48,7 @@ import {
   updateStoreGovernance,
   upsertStaffPermission,
   subscribeAllStorePrivateFinance,
-  migrateLegacyStoreFinanceData,
+  purgeLegacyBankAccountData,
 } from '../services/firestoreService';
 import { ChatBoardHighManagement } from './ChatBoardHighManagement';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
@@ -609,8 +609,6 @@ export function OwnerAdminPortal({
       ownerName: newStoreOwnerName,
       email: newStoreEmail || firebaseUser.email || OWNER_DISPLAY_EMAIL,
       phone: newStorePhone,
-      payoutMethod: newStorePayoutMethod,
-      payoutAccount: newStorePayoutAccount,
       governorateId: newStoreGovId,
       city: newStoreCity,
       category: newStoreCategory,
@@ -1446,23 +1444,7 @@ export function OwnerAdminPortal({
                     placeholder="+963 9..."
                     className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
                   />
-                  <select
-                    value={newStorePayoutMethod}
-                    onChange={(e) => setNewStorePayoutMethod(e.target.value as 'iban' | 'sham_cash')}
-                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
-                  >
-                    <option value="sham_cash">{lang === 'ar' ? 'كاش شام' : 'Sham Cash'}</option>
-                    <option value="iban">{lang === 'ar' ? 'تحويل بنكي IBAN' : 'Bank IBAN'}</option>
-                  </select>
-                  <input
-                    type="text"
-                    required
-                    dir="ltr"
-                    value={newStorePayoutAccount}
-                    onChange={(e) => setNewStorePayoutAccount(e.target.value)}
-                    placeholder={lang === 'ar' ? 'رقم كاش شام أو الآيبان' : 'Sham Cash / IBAN'}
-                    className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
-                  />
+                  <p className="text-xs text-amber-800">{lang === 'ar' ? 'لن يتم تسجيل أو اعتماد أي حساب بنكي حالياً. ستتم إضافة بيانات التحويل لاحقاً بعد التحقق منها.' : 'No payout account is collected or activated now. Verified payout details can be added later.'}</p>
                   <select
                     value={newStoreGovId}
                     onChange={(e) => setNewStoreGovId(e.target.value)}
@@ -1532,7 +1514,7 @@ export function OwnerAdminPortal({
                       {STORE_CATEGORY_LABELS[st.category][lang]} · {st.phone}
                     </div>
                     <div className="text-[11px] font-mono-code text-[#7D756C]">
-                      {privateFinanceByStore[st.storeId] ? `${privateFinanceByStore[st.storeId].payoutMethod.toUpperCase()}: ${privateFinanceByStore[st.storeId].payoutAccount}` : (lang === 'ar' ? 'بيانات الحساب البنكي غير متاحة' : 'Bank details unavailable')}
+                      (lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')
                     </div>
                   </div>
 
@@ -1779,15 +1761,16 @@ export function OwnerAdminPortal({
 
           {isOwner && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
-              <div className="font-bold text-sm text-amber-950">{lang === 'ar' ? 'تأمين بيانات الحسابات البنكية القديمة' : 'Secure legacy bank-account data'}</div>
-              <p className="text-xs text-amber-900">{lang === 'ar' ? 'ينقل هذا الإجراء بيانات الحسابات القديمة إلى مساحة خاصة، ثم يحذفها من سجلات المتاجر والتحويلات التي يقرأها الموظفون. نفّذه مرة واحدة بعد تسجيل دخولك كمالك.' : 'Moves legacy bank details into a private collection and removes them from store and payout records accessible to staff. Run once as owner.'}</p>
+              <div className="font-bold text-sm text-red-900">{lang === 'ar' ? 'إلغاء وحذف بيانات الحسابات البنكية الوهمية' : 'Invalidate and delete fake bank-account data'}</div>
+              <p className="text-xs text-red-900">{lang === 'ar' ? 'لا توجد حالياً حسابات بنكية معتمدة. هذا الإجراء يحذف بيانات الحسابات القديمة من السجلات الخاصة والمتاجر والتحويلات، ولا يحذف أرصدة المتاجر أو سجل التحويلات المالي.' : 'No bank account is currently verified. This removes old bank details from private finance, store and payout records. It does not delete merchant balances or payout history.'}</p>
               <button type="button" disabled={financeMigrationBusy} onClick={async () => {
+                if (!window.confirm(lang === 'ar' ? 'تأكيد حذف جميع بيانات الحسابات البنكية القديمة غير المعتمدة؟' : 'Confirm deletion of all unverified legacy bank-account data?')) return;
                 setFinanceMigrationBusy(true); setFinanceMigrationStatus('');
-                try { const result = await migrateLegacyStoreFinanceData(); setFinanceMigrationStatus(lang === 'ar' ? `اكتمل نقل بيانات ${result.stores} متجر و${result.payouts} سجل تحويل.` : `Migrated ${result.stores} stores and ${result.payouts} payout records.`); }
-                catch (error) { setFinanceMigrationStatus(error instanceof Error ? error.message : 'Migration failed'); }
+                try { const result = await purgeLegacyBankAccountData(); setFinanceMigrationStatus(lang === 'ar' ? `تم حذف بيانات الحسابات من ${result.privateAccounts} سجل خاص، وتنظيف ${result.stores} متجر و${result.payouts} سجل تحويل.` : `Removed bank details from ${result.privateAccounts} private records, cleaned ${result.stores} stores and ${result.payouts} payouts.`); }
+                catch (error) { setFinanceMigrationStatus(error instanceof Error ? error.message : 'Cleanup failed'); }
                 finally { setFinanceMigrationBusy(false); }
-              }} className="px-4 py-2 rounded-lg bg-[#7A4B00] text-white text-xs font-bold disabled:opacity-50">{financeMigrationBusy ? (lang === 'ar' ? 'جارٍ التأمين...' : 'Securing...') : (lang === 'ar' ? 'نقل وتأمين بيانات الحسابات الآن' : 'Migrate & secure bank details')}</button>
-              {financeMigrationStatus && <p className="text-xs font-semibold text-amber-950">{financeMigrationStatus}</p>}
+              }} className="px-4 py-2 rounded-lg bg-red-700 text-white text-xs font-bold disabled:opacity-50">{financeMigrationBusy ? (lang === 'ar' ? 'جارٍ الحذف...' : 'Deleting...') : (lang === 'ar' ? 'حذف بيانات الحسابات الوهمية' : 'Delete fake bank-account data')}</button>
+              {financeMigrationStatus && <p className="text-xs font-semibold text-red-950">{financeMigrationStatus}</p>}
             </div>
           )}
           <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
@@ -1811,7 +1794,7 @@ export function OwnerAdminPortal({
                     <tr key={row.store.storeId}>
                       <td className="py-3 font-semibold text-[#141517]">{row.store.storeName}</td>
                       <td className="py-3 font-mono-code">
-                        {(isOwner || staffPerm?.canViewPayoutAccounts) && privateFinanceByStore[row.store.storeId] ? `${privateFinanceByStore[row.store.storeId].payoutMethod.toUpperCase()}: ${privateFinanceByStore[row.store.storeId].payoutAccount}` : (lang === 'ar' ? 'مقيّد حسب الصلاحية' : 'Restricted by permission')}
+                        {(lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')}
                       </td>
                       <td className="py-3 tabular-nums">
                         {formatMoney(row.netUSD, currency, lang)}
@@ -1941,7 +1924,7 @@ export function OwnerAdminPortal({
                       {storePayouts.map((p) => (
                         <div key={p.payoutId} className="py-2 flex justify-between">
                           <span>
-                            {p.referenceNumber} · {p.payoutMethod} · {(isOwner || staffPerm?.canViewPayoutAccounts) ? (privateFinanceByStore[p.storeId]?.payoutAccount || (lang === 'ar' ? 'غير مسجل' : 'Not configured')) : (lang === 'ar' ? 'بيانات الحساب محجوبة' : 'Bank details hidden')}
+                            {p.referenceNumber} · {p.payoutMethod} · {(lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')}
                           </span>
                           <span className="font-bold text-[#007A3D] tabular-nums">
                             +{formatMoney(p.amountUSD, currency, lang)}
