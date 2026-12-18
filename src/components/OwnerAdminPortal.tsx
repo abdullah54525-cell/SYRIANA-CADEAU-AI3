@@ -198,12 +198,16 @@ export function OwnerAdminPortal({
     if (isOwner) {
       void fetchScaleCounts().then(setScaleCounts);
       void fetchAllUsersForOwner().then(setUsers);
-      void fetchAllStaffPermissions().then(setStaffList);
       void fetchAllAdminRecords().then(setAdminRecords);
     }
+    if (isOwner || canManageTeam) {
+      void fetchAllStaffPermissions().then(setStaffList);
+    }
 
-    const unsubRequests = subscribeStaffActivationRequests(setActivationRequests);
-    const u1 = subscribeAllStores(setStores);
+    const unsubRequests = (isOwner || canManageTeam)
+      ? subscribeStaffActivationRequests(setActivationRequests)
+      : () => undefined;
+    const u1 = (isOwner || canManageStores) ? subscribeAllStores(setStores) : () => undefined;
     const u2 = canManageOrders ? subscribeAllOrders(setOrders) : () => undefined;
     const u3 = canManageAccounting ? subscribeAllPayouts(setPayouts) : () => undefined;
     const u4 = canManageOrders ? subscribeIssuesForStaffOrOwner(setIssues) : () => undefined;
@@ -214,7 +218,7 @@ export function OwnerAdminPortal({
       u3();
       u4();
     };
-  }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting]);
+  }, [firebaseUser, hasConsoleAccess, isOwner, canManageTeam, canManageStores, canManageOrders, canManageAccounting]);
 
   const treasurySummary = useMemo(() => {
     const activeOrders = orders.filter((o) => o.status !== 'rejected');
@@ -573,7 +577,7 @@ export function OwnerAdminPortal({
   };
 
   const tab = (key: AdminTab, label: string): { key: AdminTab; label: string } => ({ key, label });
-  const tabs: Array<{ key: AdminTab; label: string }> = [
+  const allTabs: Array<{ key: AdminTab; label: string }> = [
     { key: 'overview', label: lang === 'ar' ? 'نظرة شاملة (Dashboard)' : 'Overview' },
     { key: 'chat_high_mgmt', label: lang === 'ar' ? '💬 لوحة الدردشة: الإدارة العليا' : 'High Mgmt Chat' },
     { key: 'chat_store_mgmt', label: lang === 'ar' ? '🏬 لوحة الدردشة: إدارة المتاجر' : 'Store Mgmt Chat' },
@@ -603,17 +607,39 @@ export function OwnerAdminPortal({
     { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
+  const tabs = allTabs.filter(({ key }) => {
+    if (isOwner) return true;
+    switch (key) {
+      case 'overview': return true;
+      case 'chat_high_mgmt': return canAccessHighMgmt;
+      case 'chat_store_mgmt': return canManageStores || canManageOrders;
+      case 'staff': return canManageTeam;
+      case 'stores': return canManageStores;
+      case 'orders': return canManageOrders;
+      case 'treasury':
+      case 'accounting': return canManageAccounting;
+      case 'catalog':
+      case 'content': return canManageCatalog;
+      case 'security': return false;
+      default: return false;
+    }
+  });
+
+  useEffect(() => {
+    if (!tabs.some((item) => item.key === activeTab)) setActiveTab('overview');
+  }, [activeTab, isOwner, canAccessHighMgmt, canManageStores, canManageOrders, canManageTeam, canManageAccounting, canManageCatalog]);
+
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
-      {/* Owner Header */}
+      {/* Owner / Staff Header */}
       <div className="bg-gradient-to-br from-[#073B21] via-[#0B532F] to-[#141517] text-white border-b-4 border-[#CE1126] rounded-xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#6EE7B7]">
             <Crown className="w-4 h-4 text-[#CE1126]" />
             <span>
               {lang === 'ar'
-                ? 'المالك الوحيد والأدمن · شركة سريانا للتجارة (قطر)'
-                : 'Sole Owner & Super Admin · Syriana Trading (Qatar)'}
+                ? (isOwner ? 'المالك الوحيد والأدمن · شركة سريانا للتجارة (قطر)' : 'لوحة الموظفين والصلاحيات الممنوحة') 
+                : (isOwner ? 'Sole Owner & Super Admin · Syriana Trading (Qatar)' : 'Staff Console · Assigned Permissions')}
             </span>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
@@ -621,8 +647,8 @@ export function OwnerAdminPortal({
           </h1>
           <p className="text-xs text-[#E9EFEA]">
             {lang === 'ar'
-              ? 'صلاحية مطلقة على إضافة الموظفين وتحديد صلاحياتهم، اعتماد المتاجر، مراقبة الطلبات، تنفيذ التحويلات المالية، وكشوفات الحساب.'
-              : 'Full governance over staff creation & permissions, store approvals, orders, financial payouts, and platform statements.'}
+              ? (isOwner ? 'صلاحية المالك الكاملة لإدارة التطبيق.' : 'تظهر هنا الأقسام والإجراءات التي تسمح بها صلاحيات حسابك فقط.')
+              : (isOwner ? 'Full owner governance over the platform.' : 'Only sections and actions allowed by your assigned permissions are available.')}
           </p>
         </div>
 
@@ -650,7 +676,7 @@ export function OwnerAdminPortal({
       </div>
 
       {/* Pending Store Approvals Alert */}
-      {pendingStores.length > 0 && (
+      {(isOwner || staffPerm?.canApproveStores) && pendingStores.length > 0 && (
         <div className="bg-[#FCFBF8] border border-[#007A3D] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-bold text-[#007A3D]">
@@ -1211,7 +1237,7 @@ export function OwnerAdminPortal({
               <h2 className="font-display text-2xl font-bold text-[#141517]">
                 {lang === 'ar' ? `إدارة كافة المتاجر (${stores.length})` : `All Stores (${stores.length})`}
               </h2>
-              <button
+              {(isOwner || staffPerm?.canAddStores) && <button
                 type="button"
                 onClick={() => setShowAddStoreForm((prev) => !prev)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer"
@@ -1220,7 +1246,7 @@ export function OwnerAdminPortal({
                 <span>
                   {lang === 'ar' ? 'إضافة وتفعيل متجر مباشر' : 'Add & Activate Store'}
                 </span>
-              </button>
+              </button>}
             </div>
 
             {storeFeedbackMsg && (
@@ -1383,7 +1409,7 @@ export function OwnerAdminPortal({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
+                    {(isOwner || staffPerm?.canApproveStores) && <button
                       type="button"
                       onClick={() =>
                         void updateStoreGovernance({
@@ -1406,7 +1432,7 @@ export function OwnerAdminPortal({
                         : lang === 'ar'
                           ? 'اعتماد المتجر الآن'
                           : 'Approve Store'}
-                    </button>
+                    </button>}
                     <button
                       type="button"
                       onClick={() => {
@@ -1417,7 +1443,7 @@ export function OwnerAdminPortal({
                     >
                       {lang === 'ar' ? 'كشف حساب المتجر' : 'Statement'}
                     </button>
-                    <button
+                    {(isOwner || staffPerm?.canRemoveStores) && <button
                       type="button"
                       onClick={() => {
                         if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
@@ -1429,7 +1455,7 @@ export function OwnerAdminPortal({
                     >
                       <Trash2 className="w-4 h-4" />
                       <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
-                    </button>
+                    </button>}
                   </div>
                 </div>
               ))}

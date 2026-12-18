@@ -28,8 +28,8 @@ const IMG_CAR_RENTAL = `${LOCAL_ASSET}car_rental.svg`;
 const IMG_MEDICAL_CENTER = `${LOCAL_ASSET}medical_center.svg`;
 
 export const PROD_IMAGES = {
-  fashion: `${LOCAL_ASSET}div_fashion_atelier_1796692278230.jpg`,
-  shoes: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
+  fashion: `${LOCAL_ASSET}cat_luxury_fashion_1796689510852.jpg`,
+  shoes: `${LOCAL_ASSET}category_shoes.svg`,
   accessories: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
   electronics: `${LOCAL_ASSET}div_electronics_hub_1796692279458.jpg`,
   electronicsDevices: IMG_ELECTRONICS_DEVICES,
@@ -124,15 +124,15 @@ export const CURATED_GIFT_GALLERY: Array<{
   {
     id: 'gallery-watches-luxury',
     category: 'electronics_telecom',
-    image: PROD_IMAGES.accessories,
-    collectionTag: { ar: 'ساعات وإكسسوارات', en: 'Timepieces & Accessories' },
+    image: PROD_IMAGES.electronicsDevices,
+    collectionTag: { ar: 'أجهزة إلكترونية', en: 'Electronics & Devices' },
     title: {
-      ar: 'ساعات يد فاخرة وإكسسوارات هدايا',
-      en: 'Signature Dress Watches & Gift Accessories',
+      ar: 'أجهزة إلكترونية ومستلزمات ذكية',
+      en: 'Smart Electronics & Devices',
     },
     description: {
-      ar: 'تشكيلة ساعات كلاسيكية وأطقم إكسسوارات رجالية ونسائية مغلفة في علب هدايا أنيقة.',
-      en: 'Classic men’s and women’s timepieces presented in luxury hinged boxes for milestone occasions.',
+      ar: 'أجهزة إلكترونية عملية تناسب الاستخدام اليومي والهدايا العصرية.',
+      en: 'Practical electronic devices for everyday use and modern gifting.',
     },
     startingPriceUSD: 135,
   },
@@ -521,13 +521,8 @@ export function getFlagshipProductsForGovernorate(
 }
 
 export function getSyrianGovernorates(): Governorate[] {
-  try {
-    const raw = localStorage.getItem('sc_custom_governorates');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {}
+  // The delivery network is Syria-only. Ignore legacy/custom browser data so
+  // Qatar or any non-Syrian locations can never reappear in the storefront.
   return SYRIAN_GOVERNORATES;
 }
 

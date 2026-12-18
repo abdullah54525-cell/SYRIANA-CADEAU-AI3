@@ -940,26 +940,31 @@ export async function executeOwnerPayoutTransfer(params: {
   referenceNumber: string;
   notes: string;
 }): Promise<PayoutTransfer> {
+  if (!auth.currentUser || !isOwnerEmail(auth.currentUser.email)) {
+    throw new Error('Only the authenticated owner can execute payouts.');
+  }
+  const amountUSD = Number(params.amountUSD);
+  if (!Number.isFinite(amountUSD) || amountUSD <= 0) throw new Error('Payout amount must be greater than zero.');
+  if (!params.referenceNumber.trim()) throw new Error('A transfer reference is required.');
   const payoutId = sanitizeId(`PAY-${Date.now()}`);
   const payoutDoc: PayoutTransfer = {
     payoutId,
     storeId: params.store.storeId,
     storeName: params.store.storeName,
     merchantUid: params.store.ownerUid,
-    amountUSD: Number(params.amountUSD),
+    amountUSD,
     payoutMethod: params.store.payoutMethod,
     payoutAccount: params.store.payoutAccount,
     referenceNumber: params.referenceNumber.trim(),
     ...(params.notes.trim() ? { notes: params.notes.trim() } : {}),
-    executedByEmail: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
+    executedByEmail: auth.currentUser.email || OWNER_DISPLAY_EMAIL,
     createdAt: serverTimestamp(),
   };
-
   try {
     const batch = writeBatch(db);
     batch.set(doc(db, 'payouts', payoutId), payoutDoc);
     batch.update(doc(db, 'stores', params.store.storeId), {
-      totalPaidOutUSD: increment(Number(params.amountUSD)),
+      totalPaidOutUSD: increment(amountUSD),
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
