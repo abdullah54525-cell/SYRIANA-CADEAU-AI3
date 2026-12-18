@@ -36,6 +36,8 @@ jobs:
 
       - name: Build application
         run: npm run build
+        env:
+          VITE_BASE_PATH: '/'
 
       - name: Configure Firebase credentials
         env:
