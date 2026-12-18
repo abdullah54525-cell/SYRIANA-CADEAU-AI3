@@ -23,12 +23,13 @@ export function canonicalDeliveryCity(governorateId: string, city: string | null
 export function deliveryCityLabel(
   governorateId: string,
   city: string | null | undefined,
-  language: Language
+  language: Language,
+  configuredCities?: Governorate['cities']
 ): string | null {
   if (!city?.trim()) return null;
   const governorate = SYRIAN_GOVERNORATES.find((entry) => entry.id === governorateId);
-  if (!governorate) return null;
-  const cities = governorate.cities.length > 0 ? governorate.cities : [governorate.name];
+  if (!governorate && !configuredCities) return null;
+  const cities = configuredCities?.length ? configuredCities : governorate?.cities.length ? governorate.cities : governorate ? [governorate.name] : [];
   const requested = normalize(city);
   return cities.find((entry) => normalize(entry.ar) === requested || normalize(entry.en) === requested)?.[language] ?? null;
 }
