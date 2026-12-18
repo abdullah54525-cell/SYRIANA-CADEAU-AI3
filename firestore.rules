@@ -53,41 +53,75 @@ service cloud.firestore {
     }
     match /stores/{id} {
       allow read: if owner() || staff() || (signedIn() && resource.data.ownerUid == request.auth.uid);
-      allow create: if owner() || perm('canAddStores') || (signedIn()
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.canPublishProducts == false
-        && request.resource.data.expressVerified == false);
-      allow update: if owner() || perm('canApproveStores') || (signedIn()
-        && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'ownerName', 'phone', 'email', 'payoutMethod', 'payoutAccount', 'city', 'updatedAt']));
+      // Only the owner may create an already-approved store. Staff-created and
+      // merchant-created stores must enter the pending review queue.
+      allow create: if owner()
+        || (perm('canAddStores')
+          && request.resource.data.status == 'pending'
+          && request.resource.data.canPublishProducts == false
+          && request.resource.data.expressVerified == false)
+        || (signedIn()
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.canPublishProducts == false
+          && request.resource.data.expressVerified == false);
+      allow update: if owner()
+        || (perm('canApproveStores')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'canPublishProducts', 'expressVerified', 'updatedAt'])
+          && request.resource.data.status in ['approved', 'suspended']
+          && request.resource.data.canPublishProducts == (request.resource.data.status == 'approved')
+          && request.resource.data.expressVerified is bool)
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'ownerName', 'phone', 'email', 'payoutMethod', 'payoutAccount', 'city', 'updatedAt']));
       allow delete: if owner() || perm('canRemoveStores');
     }
     match /products/{id} {
       allow read: if true;
       allow create: if owner() || perm('canManageCatalog') || (ownsApprovedStore(request.resource.data.storeId)
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.active == true);
+        && request.resource.data.active == true
+        && request.resource.data.priceUSD is number
+        && request.resource.data.priceUSD > 0
+        && request.resource.data.titleAr is string
+        && request.resource.data.titleEn is string);
       allow update: if owner() || perm('canManageCatalog') || (ownsApprovedStore(resource.data.storeId)
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.storeId == resource.data.storeId);
+        && request.resource.data.storeId == resource.data.storeId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titleAr', 'titleEn', 'descriptionAr', 'descriptionEn', 'priceUSD', 'imageUrl', 'audience', 'sizes', 'active'])
+        && (!('priceUSD' in request.resource.data) || (request.resource.data.priceUSD is number && request.resource.data.priceUSD > 0)));
       allow delete: if owner() || perm('canManageCatalog') || perm('canRemoveStores')
         || (ownsStore(resource.data.storeId) && resource.data.ownerUid == request.auth.uid);
+    }
+    function validOrderProgression() {
+      return request.resource.data.status == resource.data.status
+        || (resource.data.status == 'pending_merchant' && request.resource.data.status in ['accepted', 'rejected'])
+        || (resource.data.status == 'accepted' && request.resource.data.status in ['preparing', 'rejected'])
+        || (resource.data.status == 'preparing' && request.resource.data.status == 'out_for_delivery')
+        || (resource.data.status == 'out_for_delivery' && request.resource.data.status == 'delivered');
     }
     match /orders/{id} {
       allow read: if owner() || staff() || (signedIn()
         && (resource.data.customerUid == request.auth.uid || resource.data.merchantUid == request.auth.uid));
-      // Checkout stays closed until a trusted payment provider verifies a payment server-side.
+      // Checkout stays closed until trusted server-side order validation exists.
       allow create: if false;
       allow update: if owner()
-        || (staff() && (perm('canMonitorOrders') || perm('canTrackDeliveries'))
+        || (staff() && perm('canMonitorOrders')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'courierName', 'etaMinutes'])
-          && request.resource.data.status in ['pending_merchant', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected'])
+          && request.resource.data.status in ['pending_merchant', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected']
+          && validOrderProgression())
+        || (staff() && perm('canTrackDeliveries')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'courierName', 'etaMinutes'])
+          && request.resource.data.status in ['preparing', 'out_for_delivery', 'delivered']
+          && (request.resource.data.status == resource.data.status
+            || (resource.data.status == 'preparing' && request.resource.data.status == 'out_for_delivery')
+            || (resource.data.status == 'out_for_delivery' && request.resource.data.status == 'delivered')))
         || (signedIn()
           && resource.data.merchantUid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'rejectionReason', 'courierName', 'etaMinutes'])
+          && validOrderProgression()
           && request.resource.data.status in ['accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected']);
       allow delete: if owner();
     }
