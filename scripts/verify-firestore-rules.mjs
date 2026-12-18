@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails,
+} from '@firebase/rules-unit-testing';
+import {
+  doc,
+  getDoc,
+  setDoc,
+  writeBatch,
+  updateDoc,
+  serverTimestamp,
+} from 'firebase/firestore';
+
+const projectId = 'demo-syriana-cadeau-rules';
+const rules = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
+const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules } });
+
+const ownerEmail = 'abdullah54525@gmail.com';
+const staffUid = 'staff_add_store';
+const merchantUid = 'merchant_owner';
+const accountantUid = 'accountant_1';
+const customerUid = 'customer_private';
+
+try {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'staffPermissions', staffUid), {
+      uid: staffUid,
+      active: true,
+      canAddStores: true,
+      canManageTeam: true,
+    });
+    await setDoc(doc(db, 'staffPermissions', accountantUid), {
+      uid: accountantUid,
+      active: true,
+      canManageAccounting: true,
+    });
+    await setDoc(doc(db, 'payouts', 'payout_existing'), {
+      payoutId: 'payout_existing',
+      merchantUid,
+      amountUSD: 25,
+      status: 'pending',
+    });
+    await setDoc(doc(db, 'users', customerUid), {
+      uid: customerUid,
+      role: 'customer',
+      email: 'customer@example.com',
+      phone: '+963900000000',
+      residenceLocation: 'Damascus',
+    });
+    await setDoc(doc(db, 'staffRequests', 'request_1'), {
+      uid: 'requester_1',
+      email: 'requester@example.com',
+      fullName: 'Requester',
+      status: 'pending',
+    });
+  });
+
+  const staffDb = testEnv.authenticatedContext(staffUid, {
+    email: 'staff@example.com',
+    email_verified: true,
+  }).firestore();
+  const ownerDb = testEnv.authenticatedContext('owner_uid', {
+    email: ownerEmail,
+    email_verified: true,
+  }).firestore();
+  const accountantDb = testEnv.authenticatedContext(accountantUid, {
+    email: 'accountant@example.com',
+    email_verified: true,
+  }).firestore();
+  const merchantDb = testEnv.authenticatedContext(merchantUid, {
+    email: 'merchant@example.com',
+    email_verified: true,
+  }).firestore();
+  const customerDb = testEnv.authenticatedContext(customerUid, {
+    email: 'customer@example.com',
+    email_verified: true,
+  }).firestore();
+
+  await assertSucceeds(getDoc(doc(customerDb, 'users', customerUid)));
+  await assertFails(getDoc(doc(staffDb, 'users', customerUid)));
+  await assertSucceeds(getDoc(doc(ownerDb, 'users', customerUid)));
+
+  await assertFails(setDoc(doc(merchantDb, 'payouts', 'merchant_attempt'), {
+    merchantUid,
+    amountUSD: 1000,
+    status: 'paid',
+  }));
+  await assertFails(updateDoc(doc(accountantDb, 'payouts', 'payout_existing'), {
+    status: 'paid',
+  }));
+  await assertSucceeds(updateDoc(doc(ownerDb, 'payouts', 'payout_existing'), {
+    status: 'approved',
+  }));
+  await assertFails(setDoc(doc(customerDb, 'orders', 'client_created_order'), {
+    customerUid,
+    status: 'paid',
+  }));
+
+  const batch = writeBatch(staffDb);
+  batch.set(doc(staffDb, 'stores', 'staff_pending_store'), {
+    storeId: 'staff_pending_store',
+    ownerUid: merchantUid,
+    storeName: 'Pending Store',
+    ownerName: 'Merchant',
+    email: 'merchant@example.com',
+    phone: '+963911111111',
+    governorateId: 'damascus',
+    city: 'Damascus',
+    category: 'gifts',
+    status: 'pending',
+    canPublishProducts: false,
+    expressVerified: false,
+  });
+  batch.set(doc(staffDb, 'storePublicProfiles', 'staff_pending_store'), {
+    storeId: 'staff_pending_store',
+    ownerUid: merchantUid,
+    storeName: 'Pending Store',
+    governorateId: 'damascus',
+    city: 'Damascus',
+    category: 'gifts',
+    updatedAt: new Date(),
+  });
+  await assertSucceeds(batch.commit());
+
+  const invalidStoreBatch = writeBatch(staffDb);
+  invalidStoreBatch.set(doc(staffDb, 'stores', 'staff_approved_store'), {
+    storeId: 'staff_approved_store',
+    ownerUid: merchantUid,
+    status: 'approved',
+    canPublishProducts: true,
+    expressVerified: true,
+  });
+  await assertFails(invalidStoreBatch.commit());
+
+  await assertFails(updateDoc(doc(staffDb, 'staffRequests', 'request_1'), {
+    status: 'approved',
+    reviewedBy: 'staff@example.com',
+    reviewedAt: serverTimestamp(),
+    grantedRole: 'admin',
+  }));
+  await assertSucceeds(updateDoc(doc(staffDb, 'staffRequests', 'request_1'), {
+    status: 'approved',
+    reviewedBy: 'staff@example.com',
+    reviewedAt: serverTimestamp(),
+  }));
+
+  console.log('Firestore rules checks passed: user PII access, pending staff store creation, restricted staff-request review, payout write authorization, and blocked client order creation.');
+} finally {
+  await testEnv.cleanup();
+}

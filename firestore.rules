@@ -41,7 +41,8 @@ service cloud.firestore {
     match /admins/{uid} { allow read: if owner() || self(uid); allow write: if owner(); }
     match /staffPermissions/{uid} { allow read: if owner() || self(uid); allow write: if owner(); }
     match /users/{uid} {
-      allow read: if owner() || staff() || self(uid);
+      // User profiles contain contact and residence data: only the owner and the profile subject may read them.
+      allow read: if owner() || self(uid);
       allow create: if owner() || (self(uid)
         && request.resource.data.uid == uid
         && request.resource.data.email == request.auth.token.email
@@ -89,10 +90,16 @@ service cloud.firestore {
       allow create: if owner()
         || (signedIn()
           && existsAfter(/databases/$(database)/documents/stores/$(storeId))
-          && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.resource.data.ownerUid
           && request.resource.data.storeId == storeId
-          && request.resource.data.ownerUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'updatedAt']));
+          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'updatedAt'])
+          && (
+            request.resource.data.ownerUid == request.auth.uid
+            || (perm('canAddStores')
+              && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.status == 'pending'
+              && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.canPublishProducts == false
+              && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.expressVerified == false)
+          ));
       allow update: if owner()
         || (ownsStore(storeId)
           && request.resource.data.ownerUid == resource.data.ownerUid
@@ -283,7 +290,14 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending';
-      allow update: if owner() || perm('canManageTeam');
+      allow update: if owner() || (perm('canManageTeam')
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.auth.token.email is string
+        && request.resource.data.reviewedBy == request.auth.token.email
+        && request.resource.data.reviewedAt == request.time);
       allow delete: if owner();
     }
   }
