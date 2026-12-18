@@ -147,8 +147,18 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
     updateDraft({ occasionItems: value.split('\n').map((label) => label.trim()).filter(Boolean).map((label, index) => ({ id: `occasion-${index}`, label: { ar: label, en: label }, visible: true, order: index })) });
   };
 
-  const removeCustomCategory = (categoryId: string) => {
-    updateDraft({ customCategories: (draft.customCategories || []).filter((category) => category.id !== categoryId) });
+  const removeCustomCategory = async (categoryId: string) => {
+    const nextConfig = {
+      ...draft,
+      customCategories: (draft.customCategories || []).filter((category) => category.id !== categoryId),
+      categoryImages: Object.fromEntries(
+        Object.entries(draft.categoryImages || {}).filter(([id]) => id !== categoryId)
+      ),
+    };
+    await persistConfig(
+      nextConfig,
+      lang === 'ar' ? 'تم حذف القسم وحفظ التعديل مباشرة.' : 'Category removed and saved immediately.'
+    );
   };
 
   return (
