@@ -37,3 +37,5 @@ jobs:
         run: npx firebase emulators:exec --only firestore --project demo-syriana-cadeau-rules "node scripts/verify-firestore-rules.mjs"
       - name: Verify order safety invariants
         run: npm run test:order-safety
+      - name: Verify Syrian catalog invariants
+        run: npm run test:catalog-invariants
