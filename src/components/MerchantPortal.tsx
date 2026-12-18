@@ -964,11 +964,16 @@ export function MerchantPortal({
         </form>
       ) : (
         <>
+          <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-6 text-amber-950">
+            {lang === 'ar'
+              ? 'تنبيه مالي: بوابة الدفع الإلكتروني متوقفة. قيمة الطلبات وحصة المتجر أرقام تقديرية من الطلبات المسجلة وليست مبالغ محصلة أو مستحقة للصرف تلقائياً. التحويلات المعروضة هي التحويلات المسجلة في النظام فقط.'
+              : 'Financial notice: online payments are disabled. Order value and merchant share are estimates from recorded orders, not collected funds or automatically payable amounts. Transfers shown are only those recorded in the system.'}
+          </div>
           {/* Financial KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'إجمالي المبيعات المعتمدة' : 'Gross Approved Sales'}
+                {lang === 'ar' ? 'قيمة الطلبات المسجلة' : 'Recorded Order Value'}
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-1 tabular-nums">
                 {formatMoney(financialSummary.grossSalesUSD, currency, lang)}
@@ -976,7 +981,7 @@ export function MerchantPortal({
             </div>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'صافي أرباحك (٩٠٪)' : 'Your Net Earnings (90%)'}
+                {lang === 'ar' ? 'حصة متجرك التقديرية غير المحصلة' : 'Estimated Merchant Share (not collected)'}
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-1 tabular-nums">
                 {formatMoney(financialSummary.netEarningsUSD, currency, lang)}
@@ -984,7 +989,7 @@ export function MerchantPortal({
             </div>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'المبالغ المحولة والمستلمة' : 'Received Payouts'}
+                {lang === 'ar' ? 'التحويلات المسجلة' : 'Recorded Transfers'}
               </div>
               <div className="text-2xl font-bold text-[#007A3D] mt-1 tabular-nums">
                 {formatMoney(financialSummary.totalReceivedUSD, currency, lang)}
@@ -992,7 +997,7 @@ export function MerchantPortal({
             </div>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'الرصيد المتبقي لك' : 'Remaining Balance Owed'}
+                {lang === 'ar' ? 'الرصيد التقديري غير المسوى' : 'Estimated Unsettled Balance'}
               </div>
               <div className="text-2xl font-bold text-[#CE1126] mt-1 tabular-nums">
                 {formatMoney(financialSummary.remainingBalanceUSD, currency, lang)}
