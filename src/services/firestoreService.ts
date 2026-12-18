@@ -524,7 +524,6 @@ export async function createGiftOrder(params: {
   recipientPhone: string;
   orderNotes: string;
   cardMessage: string;
-  paymentMethod: GiftOrder['paymentMethod'];
   subtotalUSD: number;
   itemSummary: string;
   etaMinutes: string;
@@ -548,8 +547,8 @@ export async function createGiftOrder(params: {
     recipientPhone: params.recipientPhone.trim(),
     ...(params.orderNotes.trim() ? { orderNotes: params.orderNotes.trim() } : {}),
     ...(params.cardMessage.trim() ? { cardMessage: params.cardMessage.trim() } : {}),
-    paymentMethod: params.paymentMethod,
-    paymentStatus: 'paid_online',
+    paymentMethod: 'not_configured',
+    paymentStatus: 'pending_payment_setup',
     status: 'pending_merchant',
     subtotalUSD: Number(params.subtotalUSD.toFixed(2)),
     platformFeeUSD,
