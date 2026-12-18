@@ -40,30 +40,43 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
   const cities = draft.governorateCities[selectedGov.id] || selectedGov.cities;
 
   const updateDraft = (next: Partial<PlatformCatalogConfig>) => setDraft((prev) => ({ ...prev, ...next }));
-  const save = async () => {
+  const persistConfig = async (nextConfig: PlatformCatalogConfig, successMessage?: string) => {
     setBusy(true);
     setMessage('');
     try {
-      await onSave(draft);
-      setMessage(lang === 'ar' ? 'تم حفظ إعدادات المحافظات والمدن والأقسام.' : 'Catalog settings saved.');
+      await onSave(nextConfig);
+      setDraft(nextConfig);
+      setMessage(successMessage || (lang === 'ar' ? 'تم حفظ إعدادات المحافظات والمدن والأقسام.' : 'Catalog settings saved.'));
+      return true;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر الحفظ.' : 'Save failed.');
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const addCity = () => {
-    if (!newCityAr.trim()) return;
-    const nextCities = [...cities, { ar: newCityAr.trim(), en: newCityEn.trim() || newCityAr.trim() }];
-    updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } });
-    setNewCityAr('');
-    setNewCityEn('');
+  const save = async () => { await persistConfig(draft); };
+
+  const addCity = async () => {
+    const cityAr = newCityAr.trim();
+    if (!cityAr) { setMessage(lang === 'ar' ? 'أدخل اسم المدينة بالعربية.' : 'Enter the city name.'); return; }
+    if (cities.some((city) => city.ar.trim().toLocaleLowerCase() === cityAr.toLocaleLowerCase() || city.en.trim().toLocaleLowerCase() === (newCityEn.trim() || cityAr).toLocaleLowerCase())) {
+      setMessage(lang === 'ar' ? 'هذه المدينة موجودة بالفعل.' : 'This city already exists.');
+      return;
+    }
+    const nextCities = [...cities, { ar: cityAr, en: newCityEn.trim() || cityAr }];
+    const nextConfig = { ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } };
+    if (await persistConfig(nextConfig, lang === 'ar' ? 'تمت إضافة المدينة وحفظها مباشرة.' : 'City added and saved.')) {
+      setNewCityAr('');
+      setNewCityEn('');
+    }
   };
 
-  const removeCity = (index: number) => {
+  const removeCity = async (index: number) => {
     const nextCities = cities.filter((_, cityIndex) => cityIndex !== index);
-    updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } });
+    const nextConfig = { ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } };
+    await persistConfig(nextConfig, lang === 'ar' ? 'تم حذف المدينة وحفظ التعديل.' : 'City removed and saved.');
   };
 
   const setGovImage = (image: string) => {
@@ -98,20 +111,26 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
     updateDraft({ hiddenCategoryIds: hidden.includes(categoryId) ? hidden.filter((id) => id !== categoryId) : [...hidden, categoryId] });
   };
 
-  const addCategory = () => {
+  const addCategory = async () => {
     const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
     if (!newCategoryAr.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم القسم.' : 'Enter a category name.'); return; }
+    if (newCategoryImage.trim() && !/^https:\/\//i.test(newCategoryImage.trim())) {
+      setMessage(lang === 'ar' ? 'رابط الصورة يجب أن يبدأ بـ https://' : 'Image URL must start with https://');
+      return;
+    }
     const next = [...(draft.customCategories || []), {
       id,
       label: { ar: newCategoryAr.trim(), en: newCategoryEn.trim() || newCategoryAr.trim() },
       subLabel: { ar: 'قسم جديد', en: 'New division' },
       image: newCategoryImage.trim(),
     }];
-    updateDraft({ customCategories: next });
-    setNewCategoryId('');
-    setNewCategoryAr('');
-    setNewCategoryEn('');
-    setNewCategoryImage('');
+    const nextConfig = { ...draft, customCategories: next };
+    if (await persistConfig(nextConfig, lang === 'ar' ? 'تمت إضافة القسم وحفظه مباشرة.' : 'Category added and saved.')) {
+      setNewCategoryId('');
+      setNewCategoryAr('');
+      setNewCategoryEn('');
+      setNewCategoryImage('');
+    }
   };
 
   const addHeroSlide = () => {
@@ -176,8 +195,8 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
                 <ImagePlus className="h-4 w-4 shrink-0 text-[#007A3D]" />
               </div>
               <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'مدن المحافظة' : 'Cities'}</label>
-              <div className="flex flex-wrap gap-2">{cities.map((city, index) => <span key={`${city.ar}-${index}`} className="inline-flex items-center gap-1 rounded-full border border-[#DCD7CB] bg-[#F8FAF9] px-2.5 py-1 text-[11px]">{city[lang]}<button type="button" onClick={() => removeCity(index)} className="text-[#CE1126] cursor-pointer"><Trash2 className="h-3 w-3" /></button></span>)}</div>
-              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input value={newCityAr} onChange={(event) => setNewCityAr(event.target.value)} placeholder="اسم المدينة بالعربية" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input dir="ltr" value={newCityEn} onChange={(event) => setNewCityEn(event.target.value)} placeholder="City name in English" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><button type="button" onClick={addCity} className="inline-flex items-center justify-center rounded-lg bg-[#141517] px-3 py-2 text-white cursor-pointer"><Plus className="h-4 w-4" /></button></div>
+              <div className="flex flex-wrap gap-2">{cities.map((city, index) => <span key={`${city.ar}-${index}`} className="inline-flex items-center gap-1 rounded-full border border-[#DCD7CB] bg-[#F8FAF9] px-2.5 py-1 text-[11px]">{city[lang]}<button type="button" onClick={() => void removeCity(index)} className="text-[#CE1126] cursor-pointer"><Trash2 className="h-3 w-3" /></button></span>)}</div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input value={newCityAr} onChange={(event) => setNewCityAr(event.target.value)} placeholder="اسم المدينة بالعربية" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input dir="ltr" value={newCityEn} onChange={(event) => setNewCityEn(event.target.value)} placeholder="City name in English" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><button type="button" disabled={busy} onClick={() => void addCity()} className="inline-flex items-center justify-center rounded-lg bg-[#141517] px-3 py-2 text-white cursor-pointer"><Plus className="h-4 w-4" /></button></div>
             </div>
           </div>
         </div>
@@ -191,9 +210,10 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
             
             <input value={newCategoryAr} onChange={(event) => setNewCategoryAr(event.target.value)} placeholder="اسم القسم بالعربية" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
             <input dir="ltr" value={newCategoryEn} onChange={(event) => setNewCategoryEn(event.target.value)} placeholder="English name" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs"><Upload className="h-4 w-4" />{lang === 'ar' ? 'اختيار صورة' : 'Choose image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], 'catalog', newCategoryId || 'new-category', setNewCategoryImage)} /></label>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs"><Upload className="h-4 w-4" />{lang === 'ar' ? 'رفع صورة' : 'Upload image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], 'catalog', newCategoryId || 'new-category', setNewCategoryImage)} /></label>
+            <input type="url" dir="ltr" value={newCategoryImage} onChange={(event) => setNewCategoryImage(event.target.value)} placeholder={lang === 'ar' ? 'أو الصق رابط صورة مباشر https://' : 'Or paste a direct image URL https://'} className="sm:col-span-4 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
           </div>
-          <button type="button" onClick={addCategory} className="inline-flex items-center gap-1 rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white cursor-pointer"><Plus className="h-3.5 w-3.5" />{lang === 'ar' ? 'إضافة القسم إلى الكتالوج' : 'Add division'}</button>
+          <button type="button" disabled={busy} onClick={() => void addCategory()} className="inline-flex items-center gap-1 rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white cursor-pointer"><Plus className="h-3.5 w-3.5" />{lang === 'ar' ? 'إضافة القسم إلى الكتالوج' : 'Add division'}</button>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {CATEGORY_CARDS.map((category) => {
