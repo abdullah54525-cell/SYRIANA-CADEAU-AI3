@@ -219,15 +219,9 @@ export interface GiftOrder {
   recipientPhone: string;
   orderNotes?: string;
   cardMessage?: string;
-  paymentMethod:
-    | 'credit_visa'
-    | 'debit_visa'
-    | 'credit_mastercard'
-    | 'debit_mastercard'
-    | 'apple_pay'
-    | 'qpay'
-    | 'visa_mastercard';
-  paymentStatus: 'paid_online';
+  // Payment gateway is intentionally disabled until a provider is integrated.
+  paymentMethod: 'not_configured';
+  paymentStatus: 'pending_payment_setup';
   status: OrderStatus;
   rejectionReason?: string;
   subtotalUSD: number;
