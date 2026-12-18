@@ -764,7 +764,7 @@ export function OwnerAdminPortal({
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="flex items-center gap-2 text-xs text-[#5B554E]">
                 <Building2 className="w-4 h-4 text-[#CE1126]" />
-                <span>{lang === 'ar' ? 'مستحقات المتاجر المتبقية' : 'Owed to Stores'}</span>
+                <span>{lang === 'ar' ? 'حصة المتاجر التقديرية غير المحصلة' : 'Estimated Merchant Share (not collected)'}</span>
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-2 tabular-nums">
                 {formatMoney(treasurySummary.remainingOwedUSD, currency, lang)}
