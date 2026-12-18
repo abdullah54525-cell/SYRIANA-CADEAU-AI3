@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PROD_IMAGES, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { CATEGORY_CARDS, PROD_IMAGES, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
@@ -953,10 +953,11 @@ export function MerchantPortal({
                 onChange={(e) => setCategory(e.target.value as StoreCategory)}
                 className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
               >
-                {(Object.keys(STORE_CATEGORY_LABELS) as StoreCategory[]).map((key) => (
-                  <option key={key} value={key}>
-                    {STORE_CATEGORY_LABELS[key][lang]}
-                  </option>
+                {[
+                  ...CATEGORY_CARDS.map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label })),
+                  ...(platformCatalog?.customCategories || []).map((item) => ({ id: item.id, label: item.label })),
+                ].filter((item) => !(platformCatalog?.hiddenCategoryIds || []).includes(item.id)).map((item) => (
+                  <option key={item.id} value={item.id}>{item.label[lang]}</option>
                 ))}
               </select>
             </div>
