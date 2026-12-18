@@ -312,7 +312,8 @@ export function StaffPortal({
       governorateId: selectedGov.id,
       city: newCity,
       category: newCategory,
-      autoApprove: true,
+      // Staff-created stores must remain pending until an authorized approval.
+      autoApprove: false,
     });
     setNewStoreName('');
     setNewOwnerName('');
