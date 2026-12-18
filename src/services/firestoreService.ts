@@ -919,6 +919,39 @@ export async function createStaffAccountByOwner(params: {
   }
 }
 
+/** Owner-only reset of administrative access. Keeps the owner and all merchant/customer profiles intact.
+ * Firebase Authentication identities are not deleted by this client-side operation.
+ */
+export async function clearAllNonOwnerAdminAccounts(): Promise<{ staff: number; admins: number; demotedUsers: number }> {
+  if (!auth.currentUser || !isOwnerEmail(auth.currentUser.email)) {
+    throw new Error('Only the owner can clear administrative accounts.');
+  }
+  const [staffSnap, adminSnap, usersSnap] = await Promise.all([
+    getDocs(collection(db, 'staffPermissions')),
+    getDocs(collection(db, 'admins')),
+    getDocs(collection(db, 'users')),
+  ]);
+  const staffDocs = staffSnap.docs.filter((item) => !isOwnerEmail(String(item.data().email || '')));
+  const adminDocs = adminSnap.docs.filter((item) => !isOwnerEmail(String(item.data().email || '')));
+  const userDocs = usersSnap.docs.filter((item) => {
+    const data = item.data() as UserProfile;
+    return !isOwnerEmail(data.email) && (data.role === 'staff' || (data.role as string) === 'admin');
+  });
+  const operations: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
+  staffDocs.forEach((item) => operations.push((batch) => batch.delete(item.ref)));
+  adminDocs.forEach((item) => operations.push((batch) => batch.delete(item.ref)));
+  userDocs.forEach((item) => operations.push((batch) => batch.update(item.ref, {
+    role: 'customer',
+    updatedAt: serverTimestamp(),
+  })));
+  for (let index = 0; index < operations.length; index += 400) {
+    const batch = writeBatch(db);
+    operations.slice(index, index + 400).forEach((operation) => operation(batch));
+    await batch.commit();
+  }
+  return { staff: staffDocs.length, admins: adminDocs.length, demotedUsers: userDocs.length };
+}
+
 export async function removeStaffPermission(uid: string): Promise<void> {
   const cleanUid = sanitizeId(uid);
   try {
