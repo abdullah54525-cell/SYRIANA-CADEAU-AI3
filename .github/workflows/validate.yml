@@ -39,3 +39,5 @@ jobs:
         run: npm run test:order-safety
       - name: Verify Syrian catalog invariants
         run: npm run test:catalog-invariants
+      - name: Verify merchant registration flow
+        run: npm run test:merchant-registration
