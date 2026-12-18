@@ -21,6 +21,7 @@ const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules 
 const ownerEmail = 'abdullah54525@gmail.com';
 const staffUid = 'staff_add_store';
 const merchantUid = 'merchant_owner';
+const accountantUid = 'accountant_1';
 const customerUid = 'customer_private';
 
 try {
@@ -31,6 +32,17 @@ try {
       active: true,
       canAddStores: true,
       canManageTeam: true,
+    });
+    await setDoc(doc(db, 'staffPermissions', accountantUid), {
+      uid: accountantUid,
+      active: true,
+      canManageAccounting: true,
+    });
+    await setDoc(doc(db, 'payouts', 'payout_existing'), {
+      payoutId: 'payout_existing',
+      merchantUid,
+      amountUSD: 25,
+      status: 'pending',
     });
     await setDoc(doc(db, 'users', customerUid), {
       uid: customerUid,
@@ -55,6 +67,14 @@ try {
     email: ownerEmail,
     email_verified: true,
   }).firestore();
+  const accountantDb = testEnv.authenticatedContext(accountantUid, {
+    email: 'accountant@example.com',
+    email_verified: true,
+  }).firestore();
+  const merchantDb = testEnv.authenticatedContext(merchantUid, {
+    email: 'merchant@example.com',
+    email_verified: true,
+  }).firestore();
   const customerDb = testEnv.authenticatedContext(customerUid, {
     email: 'customer@example.com',
     email_verified: true,
@@ -63,6 +83,22 @@ try {
   await assertSucceeds(getDoc(doc(customerDb, 'users', customerUid)));
   await assertFails(getDoc(doc(staffDb, 'users', customerUid)));
   await assertSucceeds(getDoc(doc(ownerDb, 'users', customerUid)));
+
+  await assertFails(setDoc(doc(merchantDb, 'payouts', 'merchant_attempt'), {
+    merchantUid,
+    amountUSD: 1000,
+    status: 'paid',
+  }));
+  await assertFails(updateDoc(doc(accountantDb, 'payouts', 'payout_existing'), {
+    status: 'paid',
+  }));
+  await assertSucceeds(updateDoc(doc(ownerDb, 'payouts', 'payout_existing'), {
+    status: 'approved',
+  }));
+  await assertFails(setDoc(doc(customerDb, 'orders', 'client_created_order'), {
+    customerUid,
+    status: 'paid',
+  }));
 
   const batch = writeBatch(staffDb);
   batch.set(doc(staffDb, 'stores', 'staff_pending_store'), {
@@ -112,7 +148,7 @@ try {
     reviewedAt: serverTimestamp(),
   }));
 
-  console.log('Firestore rules checks passed: user PII access, pending staff store creation, and restricted staff-request review.');
+  console.log('Firestore rules checks passed: user PII access, pending staff store creation, restricted staff-request review, payout write authorization, and blocked client order creation.');
 } finally {
   await testEnv.cleanup();
 }
