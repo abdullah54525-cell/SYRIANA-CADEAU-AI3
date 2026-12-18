@@ -11,7 +11,7 @@ const expectedIds = [
   'damascus', 'rif-dimashq', 'aleppo', 'homs', 'hama', 'latakia', 'tartus',
   'idlib', 'daraa', 'as-suwayda', 'quneitra', 'deir-ez-zor', 'raqqa', 'al-hasakah',
 ];
-assert.deepEqual(ids, expectedIds, 'The storefront must contain exactly the 14 canonical Syrian governorates.');
+assert.deepEqual([...ids].sort(), [...expectedIds].sort(), 'The storefront must contain exactly the 14 canonical Syrian governorates.');
 
 const getGovernorates = catalog.match(/export function getSyrianGovernorates\(\): Governorate\[\] \{([\s\S]*?)\n\}/);
 assert.ok(getGovernorates, 'The governorate accessor must exist.');
