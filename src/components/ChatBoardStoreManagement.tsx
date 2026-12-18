@@ -115,7 +115,7 @@ export function ChatBoardStoreManagement({
     setChatAudioMuted(next);
   };
 
-  const handleAssignWorker = (workerUid: string) => {
+  const handleAssignWorker = async (workerUid: string) => {
     if (!isAdmin && !isOwner) return;
     const nextMapping = { ...settings.assignedStaffPerStore };
     if (!workerUid) {
@@ -129,7 +129,8 @@ export function ChatBoardStoreManagement({
       lastUpdatedBy: currentUser?.email || 'Admin',
       lastUpdatedAt: Date.now(),
     };
-    saveChatPermissionSettings(updated);
+    try { await saveChatPermissionSettings(updated); }
+    catch (error) { window.alert(error instanceof Error ? error.message : String(error)); }
   };
 
   const activeStore = registeredStores.find((s) => s.id === selectedStoreId);
