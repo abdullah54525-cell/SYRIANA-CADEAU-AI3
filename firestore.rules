@@ -218,7 +218,7 @@ service cloud.firestore {
     // Employee self-activation: the employee files a pending request with their own uid,
     // then the owner / admin / team manager approves it.
     match /staffRequests/{requestId} {
-      allow read: if owner() || staff() || isAdminStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if owner() || isAdminStaff() || perm('canManageTeam') || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending';
