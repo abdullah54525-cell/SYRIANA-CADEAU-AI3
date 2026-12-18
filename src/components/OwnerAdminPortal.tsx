@@ -189,6 +189,7 @@ export function OwnerAdminPortal({
   );
   const [newStoreCategory, setNewStoreCategory] = useState<StoreCategory | string>('gift_stores');
   const [storeFeedbackMsg, setStoreFeedbackMsg] = useState('');
+  const [storeSaving, setStoreSaving] = useState(false);
 
   // Order courier/resolution drafts
   const [courierDraft, setCourierDraft] = useState<Record<string, string>>({});
@@ -601,29 +602,37 @@ export function OwnerAdminPortal({
 
   const handleOwnerCreateStore = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (storeSaving) return;
+    setStoreSaving(true);
     setStoreFeedbackMsg('');
     const targetOwnerUid = newStoreOwnerUid.trim() || firebaseUser.uid;
-    await registerMerchantStore({
-      ownerUid: targetOwnerUid,
-      storeName: newStoreName,
-      ownerName: newStoreOwnerName,
-      email: newStoreEmail || firebaseUser.email || OWNER_DISPLAY_EMAIL,
-      phone: newStorePhone,
-      governorateId: newStoreGovId,
-      city: newStoreCity,
-      category: newStoreCategory,
-      autoApprove: true,
-    });
-    setStoreFeedbackMsg(
-      lang === 'ar'
-        ? `تمت إضافة وتفعيل متجر (${newStoreName}) مباشرة مع صلاحية النشر في الواجهة.`
-        : `Store (${newStoreName}) added and immediately approved.`
-    );
-    setNewStoreName('');
-    setNewStoreOwnerName('');
-    setNewStoreEmail('');
-    setNewStorePayoutAccount('');
-    setShowAddStoreForm(false);
+    try {
+      await registerMerchantStore({
+        ownerUid: targetOwnerUid,
+        storeName: newStoreName,
+        ownerName: newStoreOwnerName,
+        email: newStoreEmail || firebaseUser.email || OWNER_DISPLAY_EMAIL,
+        phone: newStorePhone,
+        governorateId: newStoreGovId,
+        city: newStoreCity,
+        category: newStoreCategory,
+        autoApprove: true,
+      });
+      setStoreFeedbackMsg(
+        lang === 'ar'
+          ? `تمت إضافة وتفعيل متجر (${newStoreName}) مباشرة مع صلاحية النشر في الواجهة.`
+          : `Store (${newStoreName}) added and immediately approved.`
+      );
+      setNewStoreName('');
+      setNewStoreOwnerName('');
+      setNewStoreEmail('');
+      setNewStorePayoutAccount('');
+      setShowAddStoreForm(false);
+    } catch (error) {
+      setStoreFeedbackMsg(error instanceof Error ? error.message : String(error));
+    } finally {
+      setStoreSaving(false);
+    }
   };
 
   const handleExecutePayout = async (e: React.FormEvent) => {
