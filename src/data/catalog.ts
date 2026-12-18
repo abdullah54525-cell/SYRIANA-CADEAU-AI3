@@ -29,7 +29,7 @@ const IMG_MEDICAL_CENTER = `${LOCAL_ASSET}medical_center.svg`;
 
 export const PROD_IMAGES = {
   fashion: `${LOCAL_ASSET}div_fashion_atelier_1796692278230.jpg`,
-  shoes: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
+  shoes: `${LOCAL_ASSET}category_shoes.svg`,
   accessories: `${LOCAL_ASSET}gift_fashion_watches.jpg`,
   electronics: `${LOCAL_ASSET}div_electronics_hub_1796692279458.jpg`,
   electronicsDevices: IMG_ELECTRONICS_DEVICES,
@@ -123,7 +123,7 @@ export const CURATED_GIFT_GALLERY: Array<{
   },
   {
     id: 'gallery-watches-luxury',
-    category: 'electronics_telecom',
+    category: 'gift_stores',
     image: PROD_IMAGES.accessories,
     collectionTag: { ar: 'ساعات وإكسسوارات', en: 'Timepieces & Accessories' },
     title: {
@@ -187,11 +187,11 @@ export const CATEGORY_SUBCATEGORIES: Record<string, LocalizedText[]> = {
   gift_stores: [
     { ar: 'متاجر التحف والقطع الفنية', en: 'Antiques & Art Pieces Stores' },
     { ar: 'متاجر الهدايا الراقية والفاخرة', en: 'Luxury & Fine Gift Stores' },
+    { ar: 'متاجر الساعات', en: 'Watches Stores' },
+    { ar: 'متاجر الإكسسوارات والهدايا الشخصية', en: 'Accessories & Personal Gifts Stores' },
+    { ar: 'هدايا المناسبات', en: 'Occasion Gifts' },
   ],
   electronics_telecom: [
-    { ar: 'متاجر الساعات', en: 'Watches Stores' },
-    { ar: 'متاجر الإكسسوارات', en: 'Accessories Stores' },
-    { ar: 'هدايا المناسبات والهدايا الشخصية', en: 'Occasion & Personal Gifts' },
     { ar: 'متاجر الموبايلات', en: 'Mobile Stores' },
     { ar: 'باقات الجوال والشرائح', en: 'Mobile Bundles & SIM' },
     { ar: 'خدمات تعبئة رصيد الاتصالات', en: 'Telecom Recharge Services' },
@@ -521,13 +521,8 @@ export function getFlagshipProductsForGovernorate(
 }
 
 export function getSyrianGovernorates(): Governorate[] {
-  try {
-    const raw = localStorage.getItem('sc_custom_governorates');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {}
+  // The platform serves the canonical 14 Syrian governorates only.
+  // Ignore legacy localStorage overrides so non-Syrian locations cannot reappear.
   return SYRIAN_GOVERNORATES;
 }
 

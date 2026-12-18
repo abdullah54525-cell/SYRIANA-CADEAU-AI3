@@ -31,14 +31,14 @@ const tileRows: Array<{ id: string; title: string; icon: string; tiles: Tile[] }
     { id: 'men', label: 'ملابس رجالية', image: `${import.meta.env.BASE_URL}src/assets/images/div_fashion_atelier_1796692278230.jpg`, category: 'fashion_shoes_accessories' },
     { id: 'kids', label: 'ملابس أطفال', image: `${import.meta.env.BASE_URL}src/assets/images/div_beauty_baby_1796692279915.jpg`, category: 'kids_toys' },
     { id: 'lingerie', label: 'محلات لانجري', image: `${import.meta.env.BASE_URL}src/assets/images/gift_fashion_watches.jpg`, category: 'fashion_shoes_accessories' },
-    { id: 'shoes', label: 'محلات الأحذية', image: `${import.meta.env.BASE_URL}src/assets/images/cat_luxury_fashion_1796689510852.jpg`, category: 'fashion_shoes_accessories' },
+    { id: 'shoes', label: 'محلات الأحذية', image: PROD_IMAGES.shoes, category: 'fashion_shoes_accessories' },
   ] },
   { id: 'shopping', title: 'الإلكترونيات والتسوق', icon: '▣', tiles: [
     { id: 'appliances', label: 'أجهزة كهربائية', image: PROD_IMAGES.home_appliances, category: 'home_supplies' },
     { id: 'electronics', label: 'إلكترونيات', image: PROD_IMAGES.electronics, category: 'electronics_telecom' },
     { id: 'phones', label: 'اتصالات وهواتف', image: PROD_IMAGES.electronicsDevices, category: 'electronics_telecom' },
     { id: 'recharge', label: 'تعبئة رصيد', image: PROD_IMAGES.mobileBundles, category: 'electronics_telecom' },
-    { id: 'watches', label: 'إكسسوارات وساعات', image: PROD_IMAGES.accessories, category: 'electronics_telecom' },
+    { id: 'watches', label: 'إكسسوارات وساعات', image: PROD_IMAGES.accessories, category: 'gift_stores' },
     { id: 'antiques', label: 'تحف وهدايا', image: PROD_IMAGES.pearl, category: 'gift_stores' },
   ] },
   { id: 'food', title: 'المطاعم والمناسبات', icon: '🍴', tiles: [
