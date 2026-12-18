@@ -502,13 +502,15 @@ export function StorefrontView({
   const CardChevron = lang === 'ar' ? ChevronLeft : ChevronRight;
   const inlineHomeActive = showInlineStorefront || hasSelectedDestination;
 
-  if (drillLevel === 'governorates' && !searchOpen && !inlineHomeActive) {
+  if (drillLevel === 'governorates' && !searchOpen) {
     return (
       <SyrianRedesignedHome
         lang={lang}
         currency={currency}
         selectedGovernorate={selectedGovernorate}
         governorates={governorates}
+        deliveryCity={deliveryCity}
+        onSelectDeliveryCity={onSelectDeliveryCity}
         hasSelectedDestination={hasSelectedDestination}
         liveProducts={liveAllProducts}
         platformCatalog={platformCatalog}
