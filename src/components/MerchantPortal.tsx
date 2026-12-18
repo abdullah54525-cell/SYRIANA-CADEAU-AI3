@@ -13,6 +13,7 @@ import {
   Settings,
   Store as StoreIcon,
   Trash2,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
