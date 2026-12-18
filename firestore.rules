@@ -89,10 +89,16 @@ service cloud.firestore {
       allow create: if owner()
         || (signedIn()
           && existsAfter(/databases/$(database)/documents/stores/$(storeId))
-          && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.resource.data.ownerUid
           && request.resource.data.storeId == storeId
-          && request.resource.data.ownerUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'updatedAt']));
+          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'updatedAt'])
+          && (
+            request.resource.data.ownerUid == request.auth.uid
+            || (perm('canAddStores')
+              && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.status == 'pending'
+              && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.canPublishProducts == false
+              && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.expressVerified == false)
+          ));
       allow update: if owner()
         || (ownsStore(storeId)
           && request.resource.data.ownerUid == resource.data.ownerUid
