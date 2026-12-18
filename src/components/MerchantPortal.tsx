@@ -36,6 +36,7 @@ import {
   subscribeMerchantOrders,
   subscribeMerchantPayouts,
   subscribeMerchantStores,
+  subscribeStorePrivateFinance,
   subscribeStoreProducts,
   updateMerchantOrderStatus,
   updateMerchantStoreDetails,
@@ -48,6 +49,7 @@ import {
   GiftOrder,
   Language,
   PayoutTransfer,
+  StorePrivateFinance,
   Store,
   StoreCategory,
   StoreProduct,
@@ -104,6 +106,7 @@ export function MerchantPortal({
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
+  const [privateFinance, setPrivateFinance] = useState<StorePrivateFinance | null>(null);
   const [adminChatOpen, setAdminChatOpen] = useState(false);
   const [customerConversations, setCustomerConversations] = useState<MerchantChatConversation[]>([]);
   const [activeCustomerChat, setActiveCustomerChat] = useState<MerchantChatConversation | null>(null);
@@ -200,9 +203,14 @@ export function MerchantPortal({
     setEditStoreName(activeStore.storeName);
     setEditOwnerName(activeStore.ownerName);
     setEditStorePhone(activeStore.phone);
-    setEditPayoutMethod(activeStore.payoutMethod);
-    setEditPayoutAccount(activeStore.payoutAccount);
-  }, [activeStore]);
+    setEditPayoutMethod(privateFinance?.payoutMethod || 'sham_cash');
+    setEditPayoutAccount(privateFinance?.payoutAccount || '');
+  }, [activeStore, privateFinance]);
+
+  useEffect(() => {
+    if (!activeStore) { setPrivateFinance(null); return; }
+    return subscribeStorePrivateFinance(activeStore.storeId, setPrivateFinance);
+  }, [activeStore?.storeId]);
 
   const storeProducts = useMemo(() => {
     if (!activeStore) return [];
@@ -1450,8 +1458,7 @@ export function MerchantPortal({
                   {lang === 'ar' ? 'كشف حساب مالي — سريانا كدو' : 'Financial Account Statement'}
                 </h3>
                 <p className="text-xs text-[#5B554E]">
-                  {activeStore.storeName} · {activeStore.payoutMethod.toUpperCase()}:{' '}
-                  {activeStore.payoutAccount}
+                  {activeStore.storeName} · {privateFinance ? `${privateFinance.payoutMethod.toUpperCase()}: ${privateFinance.payoutAccount}` : (lang === 'ar' ? 'بيانات الحساب غير متاحة' : 'Account details unavailable')}
                 </p>
               </div>
               <button
@@ -1535,7 +1542,7 @@ export function MerchantPortal({
                     <div key={pay.payoutId} className="py-2 flex justify-between gap-4">
                       <div>
                         <span className="font-mono-code font-semibold">{pay.referenceNumber}</span>{' '}
-                        · {pay.payoutMethod} ({pay.payoutAccount})
+                        · {pay.payoutMethod}
                       </div>
                       <span className="font-bold text-[#007A3D] tabular-nums">
                         +{formatMoney(pay.amountUSD, currency, lang)}
