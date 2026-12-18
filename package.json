@@ -14,7 +14,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
     "test:order-safety": "node scripts/verify-order-safety.mjs",
-    "test:catalog-invariants": "node scripts/verify-catalog-invariants.mjs"
+    "test:catalog-invariants": "node scripts/verify-catalog-invariants.mjs",
+    "test:merchant-registration": "node scripts/verify-merchant-registration.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
