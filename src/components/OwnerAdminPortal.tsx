@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail, OWNER_DISPLAY_EMAIL } from '../firebase';
+import { createAccountingExpense, subscribeAccountingExpenses } from '../services/accountingService';
 import {
   approveStaffActivationRequest,
   createStaffAccountByOwner,
@@ -129,6 +130,13 @@ export function OwnerAdminPortal({
   const [stores, setStores] = useState<Store[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
+  const [expenses, setExpenses] = useState<AccountingExpense[]>([]);
+  const [expenseCategory, setExpenseCategory] = useState<AccountingExpense['category']>('operations');
+  const [expenseDescription, setExpenseDescription] = useState('');
+  const [expenseAmount, setExpenseAmount] = useState('');
+  const [expenseReference, setExpenseReference] = useState('');
+  const [expenseMessage, setExpenseMessage] = useState('');
+  const [expenseBusy, setExpenseBusy] = useState(false);
   const [issues, setIssues] = useState<SupportIssue[]>([]);
 
   // Staff Provisioning Mode ('create_new' creates real Firebase Auth + user + permission; 'promote_existing' promotes a registered user)
@@ -208,14 +216,38 @@ export function OwnerAdminPortal({
     const u2 = canManageOrders ? subscribeAllOrders(setOrders) : () => undefined;
     const u3 = canManageAccounting ? subscribeAllPayouts(setPayouts) : () => undefined;
     const u4 = canManageOrders ? subscribeIssuesForStaffOrOwner(setIssues) : () => undefined;
+    const u5 = canManageAccounting ? subscribeAccountingExpenses(setExpenses) : () => undefined;
     return () => {
       unsubRequests();
       u1();
       u2();
       u3();
       u4();
+      u5();
     };
   }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting]);
+
+  const handleAddExpense = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setExpenseBusy(true);
+    setExpenseMessage('');
+    try {
+      await createAccountingExpense({
+        category: expenseCategory,
+        description: expenseDescription,
+        amountUSD: Number(expenseAmount),
+        reference: expenseReference,
+      });
+      setExpenseDescription('');
+      setExpenseAmount('');
+      setExpenseReference('');
+      setExpenseMessage(lang === 'ar' ? 'تم تسجيل المصروف.' : 'Expense recorded.');
+    } catch (error) {
+      setExpenseMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر تسجيل المصروف.' : 'Could not record expense.');
+    } finally {
+      setExpenseBusy(false);
+    }
+  };
 
   const treasurySummary = useMemo(() => {
     const activeOrders = orders.filter((o) => o.status !== 'rejected');
@@ -1944,6 +1976,41 @@ export function OwnerAdminPortal({
               <div key={payout.payoutId} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs">
                 <div><div className="font-bold">{payout.storeName}</div><div className="text-[#777]">{payout.referenceNumber} · {payout.payoutMethod}</div></div>
                 <div className="font-bold tabular-nums">{formatMoney(payout.amountUSD, currency, lang)}</div>
+              </div>
+            ))}
+          </section>
+
+          <section className="rounded-2xl border border-[#DCD7CB] bg-white p-5 space-y-4">
+            <div>
+              <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'سجل المصروفات التشغيلية والرواتب' : 'Operating Expenses & Payroll Register'}</h3>
+              <p className="mt-1 text-xs text-[#777]">{lang === 'ar' ? 'سجل إداري للمصروفات المدخلة يدوياً. لا يتم إنشاء مصروفات أو رواتب تلقائياً.' : 'Manual expense register. No expenses or payroll are generated automatically.'}</p>
+            </div>
+            {canManageAccounting && (
+              <form onSubmit={handleAddExpense} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2 rounded-xl bg-[#F8FAF9] p-3">
+                <select value={expenseCategory} onChange={(event) => setExpenseCategory(event.target.value as AccountingExpense['category'])} className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs">
+                  <option value="salary">{lang === 'ar' ? 'رواتب وأجور' : 'Salaries & wages'}</option>
+                  <option value="rent">{lang === 'ar' ? 'إيجار' : 'Rent'}</option>
+                  <option value="electricity">{lang === 'ar' ? 'كهرباء' : 'Electricity'}</option>
+                  <option value="internet">{lang === 'ar' ? 'إنترنت واتصالات' : 'Internet & telecom'}</option>
+                  <option value="marketing">{lang === 'ar' ? 'تسويق' : 'Marketing'}</option>
+                  <option value="operations">{lang === 'ar' ? 'تشغيل' : 'Operations'}</option>
+                  <option value="other">{lang === 'ar' ? 'أخرى' : 'Other'}</option>
+                </select>
+                <input required value={expenseDescription} onChange={(event) => setExpenseDescription(event.target.value)} placeholder={lang === 'ar' ? 'وصف المصروف / المستفيد' : 'Expense description / payee'} className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs" />
+                <input required type="number" min="0.01" step="0.01" value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value)} placeholder="Amount USD" className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs" />
+                <input value={expenseReference} onChange={(event) => setExpenseReference(event.target.value)} placeholder={lang === 'ar' ? 'رقم مرجعي (اختياري)' : 'Reference (optional)'} className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs" />
+                <button type="submit" disabled={expenseBusy} className="rounded-lg bg-[#0D5D43] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{expenseBusy ? (lang === 'ar' ? 'جارٍ الحفظ...' : 'Saving...') : (lang === 'ar' ? 'تسجيل المصروف' : 'Record expense')}</button>
+              </form>
+            )}
+            {expenseMessage && <p className="text-xs font-semibold text-[#0D5D43]">{expenseMessage}</p>}
+            <div className="flex items-center justify-between rounded-lg bg-[#F8FAF9] p-3 text-xs">
+              <span>{lang === 'ar' ? 'إجمالي المصروفات المسجلة' : 'Total recorded expenses'}</span>
+              <strong className="tabular-nums">{formatMoney(expenses.reduce((sum, entry) => sum + entry.amountUSD, 0), currency, lang)}</strong>
+            </div>
+            {expenses.length === 0 ? <p className="text-xs text-[#777]">{lang === 'ar' ? 'لا توجد مصروفات مدخلة.' : 'No expenses entered.'}</p> : expenses.map((entry) => (
+              <div key={entry.entryId} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs">
+                <div><div className="font-bold">{entry.description}</div><div className="text-[#777]">{entry.category} · {entry.createdByEmail} {entry.reference ? '· ' + entry.reference : ''}</div></div>
+                <strong className="tabular-nums">{formatMoney(entry.amountUSD, currency, lang)}</strong>
               </div>
             ))}
           </section>
