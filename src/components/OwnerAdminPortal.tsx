@@ -1118,6 +1118,7 @@ export function OwnerAdminPortal({
                           ['canExecutePayouts', lang === 'ar' ? 'تنفيذ التحويلات' : 'Payouts'],
                           ['canManageTeam', lang === 'ar' ? 'إدارة الفريق' : 'Manage Team'],
                           ['canAccessHighMgmtChat', lang === 'ar' ? 'دردشة الإدارة العليا' : 'High Mgmt Chat'],
+                          ['canViewPayoutAccounts', lang === 'ar' ? 'الاطلاع على الحسابات البنكية للمتاجر' : 'View Store Bank Accounts'],
                 ] as const
               ).map(([key, label]) => (
                 <label
