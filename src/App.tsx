@@ -258,10 +258,10 @@ export default function App() {
       if (selectedDeliveryCity !== null) setSelectedDeliveryCity(null);
       return;
     }
-    const currentCity = canonicalDeliveryCity(selectedGovernorate.id, selectedDeliveryCity);
+    const currentCity = canonicalDeliveryCity(selectedGovernorate.id, selectedDeliveryCity, selectedGovernorate.cities);
     const isStillAvailable = availableCities.some((city) =>
-      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.ar) ||
-      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.en)
+      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.ar, selectedGovernorate.cities) ||
+      currentCity === canonicalDeliveryCity(selectedGovernorate.id, city.en, selectedGovernorate.cities)
     );
     if (!isStillAvailable) setSelectedDeliveryCity(availableCities[0].ar);
   }, [selectedGovernorate, selectedDeliveryCity]);
