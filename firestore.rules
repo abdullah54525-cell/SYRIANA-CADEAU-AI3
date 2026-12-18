@@ -86,7 +86,7 @@ service cloud.firestore {
       allow delete: if owner();
     }
     match /payouts/{id} {
-      allow read: if owner() || (signedIn() && resource.data.merchantUid == request.auth.uid);
+      allow read: if owner() || (staff() && (perm('canManageAccounting') || perm('canExecutePayouts'))) || (signedIn() && resource.data.merchantUid == request.auth.uid);
       allow write: if owner();
     }
     match /issues/{id} {
