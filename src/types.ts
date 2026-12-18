@@ -92,6 +92,7 @@ export interface StaffPermission {
   canManageTeam?: boolean;
   canAccessHighMgmtChat?: boolean;
   canManageCatalog?: boolean;
+  canViewPayoutAccounts?: boolean;
   assignedBy: string;
   updatedAt?: unknown;
 }
@@ -151,8 +152,8 @@ export interface Store {
   nationalId?: string;
   email: string;
   phone: string;
-  payoutMethod: 'iban' | 'sham_cash';
-  payoutAccount: string;
+  payoutMethod?: 'iban' | 'sham_cash';
+  payoutAccount?: string;
   governorateId: string;
   city: string;
   category: StoreCategory | string;
@@ -246,6 +247,14 @@ export interface AccountingExpense {
   updatedAt?: unknown;
 }
 
+export interface StorePrivateFinance {
+  storeId: string;
+  ownerUid: string;
+  payoutMethod: 'iban' | 'sham_cash';
+  payoutAccount: string;
+  updatedAt?: unknown;
+}
+
 export interface PayoutTransfer {
   payoutId: string;
   storeId: string;
@@ -253,7 +262,6 @@ export interface PayoutTransfer {
   merchantUid: string;
   amountUSD: number;
   payoutMethod: 'iban' | 'sham_cash';
-  payoutAccount: string;
   referenceNumber: string;
   notes?: string;
   executedByEmail: string;
