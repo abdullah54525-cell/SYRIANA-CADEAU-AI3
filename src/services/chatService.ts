@@ -61,13 +61,13 @@ export function getChatPermissionSettings(): ChatPermissionSettings {
 }
 
 export async function saveChatPermissionSettings(settings: ChatPermissionSettings): Promise<void> {
-  try {
-    localStorage.setItem(CHAT_SETTINGS_KEY, JSON.stringify(settings));
-    window.dispatchEvent(new CustomEvent('sc_chat_settings_change', { detail: settings }));
-  } catch { /* LocalStorage may be unavailable; Firestore remains authoritative. */ }
   await setDoc(doc(db, 'platformConfig', 'chat'), {
     ...settings, updatedBy: auth.currentUser?.email || 'owner', updatedAt: serverTimestamp(),
   }, { merge: true });
+  try {
+    localStorage.setItem(CHAT_SETTINGS_KEY, JSON.stringify(settings));
+    window.dispatchEvent(new CustomEvent('sc_chat_settings_change', { detail: settings }));
+  } catch { /* LocalStorage is only a cache; Firestore has already saved the settings. */ }
 }
 
 export function subscribeChatPermissionSettings(callback: (settings: ChatPermissionSettings) => void): () => void {
