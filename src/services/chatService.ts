@@ -221,12 +221,15 @@ export function subscribeAllChannels(callback: (msgs: ChatMessage[]) => void): (
     where('channelId', '>=', 'chat_cust_'),
     where('channelId', '<=', 'chat_cust_\uf8ff'),
     orderBy('channelId', 'asc'),
-    orderBy('timestamp', 'desc'),
     limit(200)
   );
   return onSnapshot(
     messagesQuery,
-    (snap) => callback(snap.docs.map((item) => item.data() as ChatMessage).reverse()),
+    (snap) => callback(
+      snap.docs
+        .map((item) => item.data() as ChatMessage)
+        .sort((a, b) => a.timestamp - b.timestamp)
+    ),
     () => callback([])
   );
 }
