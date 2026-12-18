@@ -772,7 +772,12 @@ export async function removeStoreByStaffOrOwner(storeId: string): Promise<void> 
     await batch.commit();
   }
   try {
-    await deleteDoc(doc(db, 'stores', storeId));
+    // Remove the private store record and its public directory profile atomically.
+    // Staff deletion is permitted only when the matching store is removed in the same batch.
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'stores', storeId));
+    batch.delete(doc(db, 'storePublicProfiles', storeId));
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `stores/${storeId}`);
   }
