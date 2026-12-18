@@ -18,6 +18,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/staffPermissions/$(request.auth.uid)).data[p] == true;
     }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
+    function merchantAccount() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'merchant';
+    }
     function ownsStore(storeId) {
       return signedIn()
         && exists(/databases/$(database)/documents/stores/$(storeId))
@@ -58,7 +63,7 @@ service cloud.firestore {
           && request.resource.data.status == 'pending'
           && request.resource.data.canPublishProducts == false
           && request.resource.data.expressVerified == false)
-        || (signedIn()
+        || (merchantAccount()
           && request.resource.data.ownerUid == request.auth.uid
           && !('payoutAccount' in request.resource.data)
           && !('payoutMethod' in request.resource.data)
