@@ -1458,8 +1458,7 @@ export function MerchantPortal({
                   {lang === 'ar' ? 'كشف حساب مالي — سريانا كدو' : 'Financial Account Statement'}
                 </h3>
                 <p className="text-xs text-[#5B554E]">
-                  {activeStore.storeName} · {activeStore.payoutMethod.toUpperCase()}:{' '}
-                  {activeStore.payoutAccount}
+                  {activeStore.storeName} · {privateFinance ? `${privateFinance.payoutMethod.toUpperCase()}: ${privateFinance.payoutAccount}` : (lang === 'ar' ? 'بيانات الحساب غير متاحة' : 'Account details unavailable')}
                 </p>
               </div>
               <button
