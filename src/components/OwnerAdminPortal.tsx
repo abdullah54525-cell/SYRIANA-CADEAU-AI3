@@ -674,7 +674,7 @@ export function OwnerAdminPortal({
       </div>
 
       {/* Pending Store Approvals Alert */}
-      {(isOwner || canManageStores) && pendingStores.length > 0 && (
+      {(isOwner || staffPerm?.canApproveStores) && pendingStores.length > 0 && (
         <div className="bg-[#FCFBF8] border border-[#007A3D] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-bold text-[#007A3D]">
@@ -1235,7 +1235,7 @@ export function OwnerAdminPortal({
               <h2 className="font-display text-2xl font-bold text-[#141517]">
                 {lang === 'ar' ? `إدارة كافة المتاجر (${stores.length})` : `All Stores (${stores.length})`}
               </h2>
-              <button
+              {(isOwner || staffPerm?.canAddStores) && <button
                 type="button"
                 onClick={() => setShowAddStoreForm((prev) => !prev)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer"
@@ -1244,7 +1244,7 @@ export function OwnerAdminPortal({
                 <span>
                   {lang === 'ar' ? 'إضافة وتفعيل متجر مباشر' : 'Add & Activate Store'}
                 </span>
-              </button>
+              </button>}
             </div>
 
             {storeFeedbackMsg && (
@@ -1407,7 +1407,7 @@ export function OwnerAdminPortal({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
+                    {(isOwner || staffPerm?.canApproveStores) && <button
                       type="button"
                       onClick={() =>
                         void updateStoreGovernance({
@@ -1430,7 +1430,7 @@ export function OwnerAdminPortal({
                         : lang === 'ar'
                           ? 'اعتماد المتجر الآن'
                           : 'Approve Store'}
-                    </button>
+                    </button>}
                     <button
                       type="button"
                       onClick={() => {
@@ -1441,7 +1441,7 @@ export function OwnerAdminPortal({
                     >
                       {lang === 'ar' ? 'كشف حساب المتجر' : 'Statement'}
                     </button>
-                    <button
+                    {(isOwner || staffPerm?.canRemoveStores) && <button
                       type="button"
                       onClick={() => {
                         if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
@@ -1453,7 +1453,7 @@ export function OwnerAdminPortal({
                     >
                       <Trash2 className="w-4 h-4" />
                       <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
-                    </button>
+                    </button>}
                   </div>
                 </div>
               ))}
