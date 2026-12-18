@@ -33,6 +33,41 @@ try {
       canAddStores: true,
       canManageTeam: true,
     });
+    await setDoc(doc(db, 'staffPermissions', 'staff_remove_store'), {
+      uid: 'staff_remove_store',
+      active: true,
+      canRemoveStores: true,
+    });
+    await setDoc(doc(db, 'stores', 'store_to_remove'), {
+      storeId: 'store_to_remove',
+      ownerUid: merchantUid,
+      status: 'pending',
+      canPublishProducts: false,
+      expressVerified: false,
+    });
+    await setDoc(doc(db, 'storePublicProfiles', 'store_to_remove'), {
+      storeId: 'store_to_remove',
+      ownerUid: merchantUid,
+      storeName: 'Store to remove',
+      governorateId: 'damascus',
+      city: 'Damascus',
+      category: 'gifts',
+    });
+    await setDoc(doc(db, 'stores', 'store_keep_profile'), {
+      storeId: 'store_keep_profile',
+      ownerUid: merchantUid,
+      status: 'pending',
+      canPublishProducts: false,
+      expressVerified: false,
+    });
+    await setDoc(doc(db, 'storePublicProfiles', 'store_keep_profile'), {
+      storeId: 'store_keep_profile',
+      ownerUid: merchantUid,
+      storeName: 'Store that must remain',
+      governorateId: 'damascus',
+      city: 'Damascus',
+      category: 'gifts',
+    });
     await setDoc(doc(db, 'staffPermissions', accountantUid), {
       uid: accountantUid,
       active: true,
@@ -66,6 +101,10 @@ try {
     email: 'staff@example.com',
     email_verified: true,
   }).firestore();
+  const storeRemovalStaffDb = testEnv.authenticatedContext('staff_remove_store', {
+    email: 'store-removal@example.com',
+    email_verified: true,
+  }).firestore();
   const ownerDb = testEnv.authenticatedContext('owner_uid', {
     email: ownerEmail,
     email_verified: true,
@@ -97,6 +136,16 @@ try {
   }));
   await assertFails(getDoc(doc(staffDb, 'orders', 'order_private')));
   await assertFails(getDoc(doc(accountantDb, 'orders', 'order_private')));
+
+  await assertFails((async () => {
+    const profileOnly = writeBatch(storeRemovalStaffDb);
+    profileOnly.delete(doc(storeRemovalStaffDb, 'storePublicProfiles', 'store_keep_profile'));
+    await profileOnly.commit();
+  })());
+  const removeStoreBatch = writeBatch(storeRemovalStaffDb);
+  removeStoreBatch.delete(doc(storeRemovalStaffDb, 'stores', 'store_to_remove'));
+  removeStoreBatch.delete(doc(storeRemovalStaffDb, 'storePublicProfiles', 'store_to_remove'));
+  await assertSucceeds(removeStoreBatch.commit());
 
   await assertFails(setDoc(doc(merchantDb, 'payouts', 'merchant_attempt'), {
     merchantUid,

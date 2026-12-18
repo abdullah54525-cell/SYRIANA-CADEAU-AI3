@@ -106,7 +106,9 @@ service cloud.firestore {
         || (ownsStore(storeId)
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'updatedAt']));
-      allow delete: if owner();
+      allow delete: if owner()
+        || (perm('canRemoveStores')
+          && !existsAfter(/databases/$(database)/documents/stores/$(storeId)));
     }
 
     match /products/{id} {
