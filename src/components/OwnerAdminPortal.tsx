@@ -1935,7 +1935,7 @@ export function OwnerAdminPortal({
                       {storePayouts.map((p) => (
                         <div key={p.payoutId} className="py-2 flex justify-between">
                           <span>
-                            {p.referenceNumber} · {p.payoutMethod} ({p.payoutAccount})
+                            {p.referenceNumber} · {p.payoutMethod} · {(isOwner || staffPerm?.canViewPayoutAccounts) ? (privateFinanceByStore[p.storeId]?.payoutAccount || (lang === 'ar' ? 'غير مسجل' : 'Not configured')) : (lang === 'ar' ? 'بيانات الحساب محجوبة' : 'Bank details hidden')}
                           </span>
                           <span className="font-bold text-[#007A3D] tabular-nums">
                             +{formatMoney(p.amountUSD, currency, lang)}
