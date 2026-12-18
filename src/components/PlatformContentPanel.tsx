@@ -322,7 +322,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
                   </button>
                 </div>
               </div>
-              {imageField(ar ? 'صورة المتجر أو البضاعة' : 'Store or goods image', item.image, (image) => updateFeatured(item.id, { image }))}
+              {imageField(ar ? 'صورة المتجر أو البضاعة' : 'Store or goods image', item.image, (image) => updateFeatured(item.id, { image }), item.id)}
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
                   <span className={labelClass}>{ar ? 'اسم المتجر (عربي)' : 'Store name (Arabic)'}</span>
@@ -500,8 +500,8 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                {imageField(ar ? 'صورة قبل' : 'Before image', offer.beforeImage, (image) => updateOffer(offer.id, { beforeImage: image }))}
-                {imageField(ar ? 'صورة بعد' : 'After image', offer.afterImage, (image) => updateOffer(offer.id, { afterImage: image }))}
+                {imageField(ar ? 'صورة قبل' : 'Before image', offer.beforeImage, (image) => updateOffer(offer.id, { beforeImage: image }), `${offer.id}-before`)}
+                {imageField(ar ? 'صورة بعد' : 'After image', offer.afterImage, (image) => updateOffer(offer.id, { afterImage: image }), `${offer.id}-after`)}
               </div>
             </div>
           ))}
