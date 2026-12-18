@@ -26,7 +26,6 @@ import {
   rejectStaffActivationRequest,
   sendAccountPasswordReset,
   subscribeStaffActivationRequests,
-  executeOwnerPayoutTransfer,
   fetchAllAdminRecords,
   fetchAllStaffPermissions,
   fetchAllUsersForOwner,
@@ -629,23 +628,12 @@ export function OwnerAdminPortal({
 
   const handleExecutePayout = async (e: React.FormEvent) => {
     e.preventDefault();
-    const target = stores.find((s) => s.storeId === payoutStoreId);
-    if (!target) return;
-    await executeOwnerPayoutTransfer({
-      store: target,
-      amountUSD: Number(payoutAmount),
-      referenceNumber: payoutRef || `QTR-${Date.now().toString().slice(-6)}`,
-      notes: payoutNotes,
-    });
-    setPayoutAmount('');
-    setPayoutRef('');
-    setPayoutNotes('');
     setPayoutStatusMsg(
       lang === 'ar'
-        ? `تم تنفيذ التحويل المالي إلى ${target.storeName} وتحديث كشف الحساب فوراً.`
-        : `Transfer executed to ${target.storeName} and ledger updated.`
+        ? 'التحويلات المالية متوقفة مؤقتاً حتى ربط خدمة مالية آمنة على الخادم. لم يتم تنفيذ أي تحويل.'
+        : 'Payouts are temporarily disabled until a secure server-side financial service is connected. No transfer was executed.'
     );
-  };
+  };;
 
   const tab = (key: AdminTab, label: string): { key: AdminTab; label: string } => ({ key, label });
   const tabs: Array<{ key: AdminTab; label: string }> = [
@@ -1784,7 +1772,8 @@ export function OwnerAdminPortal({
 
             <button
               type="submit"
-              className="px-6 py-3 text-xs sm:text-sm font-semibold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+              disabled
+              className="px-6 py-3 text-xs sm:text-sm font-semibold bg-gray-400 text-white rounded-lg cursor-not-allowed"
             >
               {lang === 'ar' ? 'تأكيد وتنفيذ التحويل الآن' : 'Execute & Record Transfer'}
             </button>
