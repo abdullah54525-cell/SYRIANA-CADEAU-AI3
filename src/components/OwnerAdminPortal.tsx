@@ -47,6 +47,8 @@ import {
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
   upsertStaffPermission,
+  subscribeAllStorePrivateFinance,
+  migrateLegacyStoreFinanceData,
 } from '../services/firestoreService';
 import { ChatBoardHighManagement } from './ChatBoardHighManagement';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
@@ -61,6 +63,7 @@ import {
   OrderStatus,
   PayoutTransfer,
   StaffPermission,
+  StorePrivateFinance,
   Store,
   StoreCategory,
   SupportIssue,
@@ -131,6 +134,9 @@ export function OwnerAdminPortal({
   const [adminRecords, setAdminRecords] = useState<Array<{ uid: string; email: string }>>([]);
   const [activationRequests, setActivationRequests] = useState<StaffActivationRequest[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
+  const [privateFinanceByStore, setPrivateFinanceByStore] = useState<Record<string, StorePrivateFinance>>({});
+  const [financeMigrationStatus, setFinanceMigrationStatus] = useState('');
+  const [financeMigrationBusy, setFinanceMigrationBusy] = useState(false);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
   const [expenses, setExpenses] = useState<AccountingExpense[]>([]);
@@ -228,6 +234,9 @@ export function OwnerAdminPortal({
     const u3 = canManageAccounting ? subscribeAllPayouts(setPayouts) : () => undefined;
     const u4 = canManageOrders ? subscribeIssuesForStaffOrOwner(setIssues) : () => undefined;
     const u5 = canManageAccounting ? subscribeAccountingExpenses(setExpenses) : () => undefined;
+    const u6 = isOwner || staffPerm?.canViewPayoutAccounts
+      ? subscribeAllStorePrivateFinance((items) => setPrivateFinanceByStore(Object.fromEntries(items.map((item) => [item.storeId, item]))))
+      : () => undefined;
     return () => {
       unsubRequests();
       u1();
@@ -235,8 +244,9 @@ export function OwnerAdminPortal({
       u3();
       u4();
       u5();
+      u6();
     };
-  }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting]);
+  }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting, staffPerm?.canViewPayoutAccounts]);
 
   const handleAddExpense = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -1516,7 +1526,7 @@ export function OwnerAdminPortal({
                       {STORE_CATEGORY_LABELS[st.category][lang]} · {st.phone}
                     </div>
                     <div className="text-[11px] font-mono-code text-[#7D756C]">
-                      {st.payoutMethod.toUpperCase()}: {st.payoutAccount}
+                      {privateFinanceByStore[st.storeId] ? `${privateFinanceByStore[st.storeId].payoutMethod.toUpperCase()}: ${privateFinanceByStore[st.storeId].payoutAccount}` : (lang === 'ar' ? 'بيانات الحساب البنكي غير متاحة' : 'Bank details unavailable')}
                     </div>
                   </div>
 
@@ -1761,6 +1771,19 @@ export function OwnerAdminPortal({
             </button>
           </form>
 
+          {isOwner && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+              <div className="font-bold text-sm text-amber-950">{lang === 'ar' ? 'تأمين بيانات الحسابات البنكية القديمة' : 'Secure legacy bank-account data'}</div>
+              <p className="text-xs text-amber-900">{lang === 'ar' ? 'ينقل هذا الإجراء بيانات الحسابات القديمة إلى مساحة خاصة، ثم يحذفها من سجلات المتاجر والتحويلات التي يقرأها الموظفون. نفّذه مرة واحدة بعد تسجيل دخولك كمالك.' : 'Moves legacy bank details into a private collection and removes them from store and payout records accessible to staff. Run once as owner.'}</p>
+              <button type="button" disabled={financeMigrationBusy} onClick={async () => {
+                setFinanceMigrationBusy(true); setFinanceMigrationStatus('');
+                try { const result = await migrateLegacyStoreFinanceData(); setFinanceMigrationStatus(lang === 'ar' ? `اكتمل نقل بيانات ${result.stores} متجر و${result.payouts} سجل تحويل.` : `Migrated ${result.stores} stores and ${result.payouts} payout records.`); }
+                catch (error) { setFinanceMigrationStatus(error instanceof Error ? error.message : 'Migration failed'); }
+                finally { setFinanceMigrationBusy(false); }
+              }} className="px-4 py-2 rounded-lg bg-[#7A4B00] text-white text-xs font-bold disabled:opacity-50">{financeMigrationBusy ? (lang === 'ar' ? 'جارٍ التأمين...' : 'Securing...') : (lang === 'ar' ? 'نقل وتأمين بيانات الحسابات الآن' : 'Migrate & secure bank details')}</button>
+              {financeMigrationStatus && <p className="text-xs font-semibold text-amber-950">{financeMigrationStatus}</p>}
+            </div>
+          )}
           <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
             <h3 className="font-display text-xl font-bold text-[#141517]">
               {lang === 'ar' ? 'كشف أرصدة المتاجر ومبالغها' : 'Store Financial Balances'}
@@ -1782,7 +1805,7 @@ export function OwnerAdminPortal({
                     <tr key={row.store.storeId}>
                       <td className="py-3 font-semibold text-[#141517]">{row.store.storeName}</td>
                       <td className="py-3 font-mono-code">
-                        {row.store.payoutMethod.toUpperCase()}: {row.store.payoutAccount}
+                        {(isOwner || staffPerm?.canViewPayoutAccounts) && privateFinanceByStore[row.store.storeId] ? `${privateFinanceByStore[row.store.storeId].payoutMethod.toUpperCase()}: ${privateFinanceByStore[row.store.storeId].payoutAccount}` : (lang === 'ar' ? 'مقيّد حسب الصلاحية' : 'Restricted by permission')}
                       </td>
                       <td className="py-3 tabular-nums">
                         {formatMoney(row.netUSD, currency, lang)}
