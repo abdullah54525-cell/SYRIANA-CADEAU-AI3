@@ -78,7 +78,7 @@ service cloud.firestore {
       allow create: if false;
       allow update: if owner() || staff() || (signedIn()
         && resource.data.merchantUid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'rejectionReason', 'courierName']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'rejectionReason', 'courierName', 'etaMinutes']));
       allow delete: if owner();
     }
     match /payouts/{id} {
