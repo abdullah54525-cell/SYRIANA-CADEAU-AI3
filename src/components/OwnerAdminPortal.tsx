@@ -747,6 +747,7 @@ export function OwnerAdminPortal({
               </div>
             </div>
 
+            {canManageAccounting && <>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="flex items-center gap-2 text-xs text-[#5B554E]">
                 <Banknote className="w-4 h-4 text-[#007A3D]" />
@@ -774,6 +775,7 @@ export function OwnerAdminPortal({
                 {formatMoney(treasurySummary.totalTransferredUSD, currency, lang)}
               </div>
             </div>
+            </>}
           </div>
 
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
