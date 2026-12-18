@@ -53,6 +53,7 @@ import {
   UserProfile,
 } from '../types';
 import { playOrderAlertSound } from '../utils/soundAlert';
+import { uploadImageFromDevice } from '../services/mediaService';
 
 interface MerchantPortalProps {
   lang: Language;
@@ -130,7 +131,7 @@ export function MerchantPortal({
   const [titleEn, setTitleEn] = useState('');
   const [descAr, setDescAr] = useState('');
   const [priceUSD, setPriceUSD] = useState('95');
-  const [imageUrl, setImageUrl] = useState(PROD_IMAGES.fashion);
+  const [imageUrl, setImageUrl] = useState('');
   const [audience, setAudience] = useState<AudienceType>('unisex');
   const [sizesText, setSizesText] = useState('S, M, L, XL');
 
@@ -328,6 +329,7 @@ export function MerchantPortal({
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeStore) return;
+    if (!imageUrl) { setMerchantFeedback(lang === 'ar' ? 'اختر صورة للمنتج من جهازك أولاً.' : 'Choose a product image from your device first.'); return; }
     const isWearable = activeStore.category === 'fashion_shoes_accessories';
     const parsedSizes = isWearable
       ? sizesText
@@ -350,6 +352,7 @@ export function MerchantPortal({
     });
     setTitleAr('');
     setTitleEn('');
+    setImageUrl('');
     setDescAr('');
     setMerchantFeedback(
       lang === 'ar' ? 'تم نشر المنتج في متجرك وظهر للعملاء مباشرة.' : 'Product published live.'
@@ -1218,25 +1221,17 @@ export function MerchantPortal({
                     placeholder="Price USD"
                     className="w-full px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg tabular-nums"
                   />
-                  <select
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-                  >
-                    {PRESET_PRODUCT_IMAGES.map((img) => (
-                      <option key={img.url} value={img.url}>
-                        {img.label}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs font-bold cursor-pointer">
+                    <Upload className="h-4 w-4" />{lang === 'ar' ? 'اختيار صورة من الجهاز' : 'Choose image'}
+                    <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !activeStore) return;
+                      try { setImageUrl(await uploadImageFromDevice(file, 'products', activeStore.storeId)); }
+                      catch (error) { setMerchantFeedback(error instanceof Error ? error.message : 'Image upload failed'); }
+                    }} />
+                  </label>
                 </div>
-                <input
-                  type="url"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder={lang === 'ar' ? 'أو ضع رابط صورة المنتج المباشر' : 'Or custom image URL'}
-                  className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-                />
+                {imageUrl && <img src={imageUrl} alt="" className="h-24 w-32 rounded-lg border object-cover" />}
                 {activeStore.category === 'fashion_shoes_accessories' && (
                   <div className="grid grid-cols-2 gap-3">
                     <select
@@ -1392,14 +1387,18 @@ export function MerchantPortal({
               placeholder="Price USD"
               className="w-full px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg tabular-nums"
             />
-            <input
-              type="url"
-              required
-              value={editProdImage}
-              onChange={(e) => setEditProdImage(e.target.value)}
-              placeholder="Image URL"
-              className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-            />
+            <div className="flex items-center gap-3">
+              {editProdImage && <img src={editProdImage} alt="" className="h-16 w-20 rounded-lg object-cover" />}
+              <label className="inline-flex items-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs font-bold cursor-pointer">
+                <Upload className="h-4 w-4" />{lang === 'ar' ? 'استبدال الصورة من الجهاز' : 'Replace image'}
+                <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file || !editingProduct) return;
+                  try { setEditProdImage(await uploadImageFromDevice(file, 'products', editingProduct.storeId)); }
+                  catch (error) { setMerchantFeedback(error instanceof Error ? error.message : 'Image upload failed'); }
+                }} />
+              </label>
+            </div>
             <textarea
               rows={2}
               value={editProdDesc}
