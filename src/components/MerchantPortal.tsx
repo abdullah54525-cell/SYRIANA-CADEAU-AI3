@@ -511,11 +511,6 @@ export function MerchantPortal({
     );
   }
 
-  const activeGovCities = activeStore
-    ? (SYRIAN_GOVERNORATES.find((g) => g.id === activeStore.governorateId) || SYRIAN_GOVERNORATES[0])
-        .cities
-    : selectedGov.cities;
-
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
       {/* Live Audio & Visual New-Order Alert Banner */}
