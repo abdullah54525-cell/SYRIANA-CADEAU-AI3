@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { useEffect, useState } from 'react';
-import { STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
 import {
@@ -392,171 +392,103 @@ export function StaffPortal({
         ))}
       </div>
 
-      {/* TAB: DELIVERY KANBAN (PDF PAGE 32) */}
+      {/* OPERATIONS CONTROL CENTER - LIVE FIRESTORE DATA */}
       {activeStaffTab === 'delivery_kanban' && (
-        <div className="space-y-8 animate-fadeIn">
-          {/* Top KPI Cards from PDF Page 30 */}
+        <div className="space-y-6 animate-fadeIn">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
-              <div className="text-xs text-[#5B554E] font-medium">متاجر بانتظار الاعتماد</div>
-              <div className="text-2xl font-bold text-[#141517] mt-1 tabular-nums">7</div>
-              <div className="text-[10px] text-[#5A6B63]">منذ 24 ساعة</div>
-            </div>
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
-              <div className="text-xs text-[#5B554E] font-medium">طلبات اليوم</div>
-              <div className="text-2xl font-bold text-[#007A3D] mt-1 tabular-nums">214</div>
-              <div className="text-[10px] text-emerald-600 font-bold">▲ +6% مقارنة بالأمس</div>
-            </div>
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
-              <div className="text-xs text-[#5B554E] font-medium">شكاوى مفتوحة</div>
-              <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">12</div>
-              <div className="text-[10px] text-red-600 font-bold">3 عاجلة تحتاج تدخل</div>
-            </div>
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
-              <div className="text-xs text-[#5B554E] font-medium">اعتراضات تسوية</div>
-              <div className="text-2xl font-bold text-[#141517] mt-1 tabular-nums">3</div>
-              <div className="text-[10px] text-[#5A6B63]">قيد المراجعة المالية</div>
-            </div>
+            {[
+              { label: lang === 'ar' ? 'متاجر بانتظار الاعتماد' : 'Stores awaiting approval', value: stores.filter((store) => store.status === 'pending').length },
+              { label: lang === 'ar' ? 'إجمالي الطلبات المسجلة' : 'Recorded orders', value: orders.length },
+              { label: lang === 'ar' ? 'شكاوى تحتاج متابعة' : 'Open support issues', value: issues.filter((issue) => issue.status !== 'resolved').length },
+              { label: lang === 'ar' ? 'طلبات قيد التوصيل' : 'Out for delivery', value: orders.filter((order) => order.status === 'out_for_delivery').length },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-[#DCD7CB] bg-white p-5">
+                <div className="text-xs text-[#5B554E]">{item.label}</div>
+                <div className="mt-2 text-2xl font-bold tabular-nums text-[#0D5D43]">{item.value.toLocaleString()}</div>
+              </div>
+            ))}
           </div>
 
-          {/* Kanban Board Columns (Page 32) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-[#16241E]">
-                مراقبة التوصيل المركزية (Delivery Monitoring Kanban)
-              </h3>
-              <span className="text-xs text-[#5A6B63]">
-                المراقبة لا تعني امتلاك المنصة لأسطول توصيل؛ التوصيل مسؤولية كل متجر مستقل
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              {/* Col 1: Ready (6) */}
-              <div className="bg-[#F8FAF9] border border-[#DCE5DF] rounded-2xl p-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between border-b border-[#E2EAE5] pb-2">
-                  <span className="font-bold text-xs text-[#16241E]">1. جاهز للتوصيل (6)</span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                </div>
-                <div className="space-y-2.5">
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE5DF] shadow-xs text-xs space-y-1">
-                    <div className="font-mono font-bold text-[#0D5D43]">SC-100240-B</div>
-                    <div className="font-semibold text-[#16241E]">حلويات حلب • حلب</div>
-                    <div className="text-[11px] text-[#5A6B63]">بقلاوة مشكلة 1 كغ • جاهز بالمتجر</div>
-                  </div>
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE5DF] shadow-xs text-xs space-y-1">
-                    <div className="font-mono font-bold text-[#0D5D43]">SC-100241-A</div>
-                    <div className="font-semibold text-[#16241E]">ألعاب الشام • دمشق</div>
-                    <div className="text-[11px] text-[#5A6B63]">لعبة تركيب خشبية • جاهز للتسليم</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Col 2: Out for delivery (9) */}
-              <div className="bg-[#F8FAF9] border border-[#DCE5DF] rounded-2xl p-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between border-b border-[#E2EAE5] pb-2">
-                  <span className="font-bold text-xs text-[#16241E]">2. خارج للتوصيل (9)</span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-                </div>
-                <div className="space-y-2.5">
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE5DF] shadow-xs text-xs space-y-1">
-                    <div className="font-mono font-bold text-[#0D5D43]">SC-100231-A</div>
-                    <div className="font-semibold text-[#16241E]">الورد الدمشقي • دمشق</div>
-                    <div className="text-[11px] text-emerald-700 font-bold">باقة ورد فاخرة • متبقي 25 دقيقة</div>
-                  </div>
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE5DF] shadow-xs text-xs space-y-1">
-                    <div className="font-mono font-bold text-[#0D5D43]">SC-100237-C</div>
-                    <div className="font-semibold text-[#16241E]">شركة تنظيف النخبة • حلب</div>
-                    <div className="text-[11px] text-emerald-700 font-bold">طاقم تنظيف في الطريق للعميل</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Col 3: Delayed (4) */}
-              <div className="bg-[#FFF5F5] border border-red-200 rounded-2xl p-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between border-b border-red-100 pb-2">
-                  <span className="font-bold text-xs text-red-900">3. متأخر يحتاج متابعة (4)</span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping" />
-                </div>
-                <div className="space-y-2.5">
-                  <div className="p-3 bg-white rounded-xl border border-red-200 shadow-xs text-xs space-y-2">
-                    <div className="font-mono font-bold text-red-700">SC-100222-B</div>
-                    <div className="text-[#16241E] font-medium">تأخر 55 د • السبب: ازدحام خان الوزير</div>
-                    <button
-                      type="button"
-                      className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] cursor-pointer"
-                    >
-                      تنبيه المتجر بالدردشة
-                    </button>
-                  </div>
-                  <div className="p-3 bg-white rounded-xl border border-red-200 shadow-xs text-xs space-y-2">
-                    <div className="font-mono font-bold text-red-700">SC-100219-A</div>
-                    <div className="text-[#16241E] font-medium">تأخر ساعتين • بلا سبب مسجل</div>
-                    <button
-                      type="button"
-                      className="w-full py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] cursor-pointer"
-                    >
-                      تصعيد للإدارة العليا
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Col 4: Delivered (38) */}
-              <div className="bg-[#F8FAF9] border border-[#DCE5DF] rounded-2xl p-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between border-b border-[#E2EAE5] pb-2">
-                  <span className="font-bold text-xs text-[#0D5D43]">4. مسلّم مع إثبات (38)</span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-                </div>
-                <div className="space-y-2.5">
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE5DF] shadow-xs text-xs space-y-1">
-                    <div className="font-mono font-bold text-[#0D5D43]">SC-100228-A</div>
-                    <div className="font-semibold text-[#16241E]">الورد الدمشقي • المزة</div>
-                    <div className="text-[11px] text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded">
-                      إثبات: صورة تسليم موثقة
-                    </div>
-                  </div>
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE5DF] shadow-xs text-xs space-y-1">
-                    <div className="font-mono font-bold text-[#0D5D43]">SC-100226-A</div>
-                    <div className="font-semibold text-[#16241E]">حلويات حلب • الشهباء</div>
-                    <div className="text-[11px] text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded">
-                      إثبات: توقيع المستلم موثق
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs leading-6 text-amber-950">
+            {lang === 'ar'
+              ? 'مركز متابعة العمليات يعرض البيانات المسجلة فعلياً. لا يوجد أسطول توصيل مركزي؛ المتجر مسؤول عن التسليم، والمنصة تراقب الحالة فقط. الدفع الإلكتروني متوقف حالياً.'
+              : 'This operations center shows actual recorded data. Stores handle their own deliveries; the platform monitors status only. Online payments are currently disabled.'}
           </div>
 
-          {/* Store Performance Table (Page 32) */}
-          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-3">
-            <h4 className="font-bold text-sm text-[#16241E]">أداء المتاجر في التوصيل (آخر 30 يوماً)</h4>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-right border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAF9] text-[#42544C] border-b border-[#DCE5DF]">
-                    <th className="py-2.5 px-4 font-bold">المتجر</th>
-                    <th className="py-2.5 px-4 font-bold">نسبة التسليم بالوقت</th>
-                    <th className="py-2.5 px-4 font-bold">متوسط التجهيز</th>
-                    <th className="py-2.5 px-4 font-bold">شكاوى التوصيل</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EAEFEA]">
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold">الورد الدمشقي</td>
-                    <td className="py-2.5 px-4 text-emerald-700 font-bold">96%</td>
-                    <td className="py-2.5 px-4">18 دقيقة</td>
-                    <td className="py-2.5 px-4">1 شكوى (محلولة)</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold">حلويات حلب الفاخرة</td>
-                    <td className="py-2.5 px-4 text-emerald-700 font-bold">88%</td>
-                    <td className="py-2.5 px-4">31 دقيقة</td>
-                    <td className="py-2.5 px-4 text-amber-700 font-bold">4 شكاوى</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <div className="grid grid-cols-1 xl:grid-cols-4 gap-4">
+            {([
+              { status: 'pending_merchant', title: lang === 'ar' ? 'بانتظار قبول المتجر' : 'Awaiting merchant', color: 'border-amber-300' },
+              { status: 'preparing', title: lang === 'ar' ? 'قيد التجهيز' : 'Preparing', color: 'border-blue-300' },
+              { status: 'out_for_delivery', title: lang === 'ar' ? 'مع المتجر للتسليم' : 'Out for delivery', color: 'border-violet-300' },
+              { status: 'delivered', title: lang === 'ar' ? 'تم التسليم' : 'Delivered', color: 'border-emerald-300' },
+            ] as const).map((column) => {
+              const columnOrders = orders.filter((order) =>
+                column.status === 'preparing'
+                  ? order.status === 'accepted' || order.status === 'preparing'
+                  : order.status === column.status
+              );
+              return (
+                <section key={column.status} className={`min-w-0 rounded-2xl border-t-4 ${column.color} border border-[#DCD7CB] bg-[#FCFBF8] p-3 space-y-3`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#16241E]">{column.title}</h3>
+                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold tabular-nums">{columnOrders.length}</span>
+                  </div>
+                  {columnOrders.length === 0 ? (
+                    <p className="rounded-lg bg-white p-4 text-center text-xs text-[#777]">{lang === 'ar' ? 'لا توجد طلبات في هذه الحالة' : 'No orders in this status'}</p>
+                  ) : columnOrders.map((order) => (
+                    <article key={order.orderId} className="rounded-xl border border-[#E5E0D5] bg-white p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-bold text-[#0D5D43]">{order.orderId}</span>
+                        <span className="text-[10px] text-[#777]">{order.status}</span>
+                      </div>
+                      <div className="text-xs font-bold text-[#16241E]">{order.storeName}</div>
+                      <div className="text-[11px] text-[#5B554E]">{order.itemSummary}</div>
+                      <div className="text-[11px] text-[#5B554E]">{order.governorateId} · {order.recipientAddress}</div>
+                      <div className="text-[11px] text-[#5B554E]">{lang === 'ar' ? 'المستلم:' : 'Recipient:'} {order.recipientName} · <span dir="ltr">{order.recipientPhone}</span></div>
+                      {order.status !== 'delivered' && order.status !== 'rejected' && (
+                        <div className="space-y-2 border-t border-[#EEE] pt-2">
+                          <input
+                            value={courierDraft[order.orderId] ?? order.courierName ?? ''}
+                            onChange={(event) => setCourierDraft((prev) => ({ ...prev, [order.orderId]: event.target.value }))}
+                            placeholder={lang === 'ar' ? 'اسم مسؤول التوصيل لدى المتجر' : 'Merchant delivery contact'}
+                            className="w-full rounded-lg border border-[#DCD7CB] px-2 py-1.5 text-[11px]"
+                          />
+                          <div className="flex flex-wrap gap-1.5">
+                            {(['preparing', 'out_for_delivery', 'delivered'] as const)
+                              .filter((nextStatus) => nextStatus !== order.status && (
+                                nextStatus === 'preparing' ? order.status === 'accepted' || order.status === 'pending_merchant' :
+                                nextStatus === 'out_for_delivery' ? order.status === 'preparing' || order.status === 'accepted' :
+                                order.status === 'out_for_delivery'
+                              ))
+                              .map((nextStatus) => (
+                                <button key={nextStatus} type="button" onClick={() => void staffUpdateDeliveryTracking({
+                                  orderId: order.orderId,
+                                  status: nextStatus,
+                                  courierName: courierDraft[order.orderId] ?? order.courierName ?? '',
+                                  etaMinutes: order.etaMinutes || '',
+                                })} className="rounded-md bg-[#0D5D43] px-2 py-1.5 text-[10px] font-bold text-white">
+                                  {nextStatus === 'preparing' ? (lang === 'ar' ? 'بدء التجهيز' : 'Start prep') : nextStatus === 'out_for_delivery' ? (lang === 'ar' ? 'بدء التسليم' : 'Start delivery') : (lang === 'ar' ? 'تأكيد التسليم' : 'Confirm delivered')}
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </section>
+              );
+            })}
           </div>
+
+          <section className="rounded-2xl border border-[#DCD7CB] bg-white p-5 space-y-3">
+            <h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'المتاجر وحالة الاعتماد' : 'Stores & approval status'}</h3>
+            {stores.length === 0 ? <p className="text-xs text-[#777]">{lang === 'ar' ? 'لا توجد بيانات متاجر متاحة لحسابك.' : 'No store records are available to this account.'}</p> : (
+              <div className="overflow-x-auto"><table className="w-full text-xs text-start">
+                <thead><tr className="border-b bg-[#F8FAF9]"><th className="p-2">{lang === 'ar' ? 'المتجر' : 'Store'}</th><th className="p-2">{lang === 'ar' ? 'المحافظة' : 'Governorate'}</th><th className="p-2">{lang === 'ar' ? 'الحالة' : 'Status'}</th><th className="p-2">{lang === 'ar' ? 'الطلبات' : 'Orders'}</th></tr></thead>
+                <tbody>{stores.map((store) => <tr key={store.storeId} className="border-b"><td className="p-2 font-bold">{store.storeName}</td><td className="p-2">{store.governorateId}</td><td className="p-2">{store.status}</td><td className="p-2 tabular-nums">{orders.filter((order) => order.storeId === store.storeId).length}</td></tr>)}</tbody>
+              </table></div>
+            )}
+          </section>
         </div>
       )}
 
@@ -694,10 +626,11 @@ export function StaffPortal({
               onChange={(e) => setNewCategory(e.target.value as StoreCategory)}
               className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
             >
-              {(Object.keys(STORE_CATEGORY_LABELS) as StoreCategory[]).map((k) => (
-                <option key={k} value={k}>
-                  {STORE_CATEGORY_LABELS[k][lang]}
-                </option>
+              {[
+                ...CATEGORY_CARDS.map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label })),
+                ...(platformCatalog?.customCategories || []).map((item) => ({ id: item.id, label: item.label })),
+              ].filter((item) => !(platformCatalog?.hiddenCategoryIds || []).includes(item.id)).map((item) => (
+                <option key={item.id} value={item.id}>{item.label[lang]}</option>
               ))}
             </select>
           </div>
@@ -726,7 +659,7 @@ export function StaffPortal({
                 <div className="font-semibold text-sm text-[#141517]">{st.storeName}</div>
                 <div className="text-xs text-[#5B554E]">
                   {st.ownerName} · {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]} ({st.city}) ·{' '}
-                  {STORE_CATEGORY_LABELS[st.category][lang]}
+                  {STORE_CATEGORY_LABELS[st.category as StoreCategory]?.[lang] || platformCatalog?.customCategories?.find((item) => item.id === st.category)?.label[lang] || st.category}
                 </div>
               </div>
 

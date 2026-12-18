@@ -2,6 +2,7 @@ import { ImagePlus, MapPin, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { Governorate, Language, LocalizedText, PlatformCatalogConfig } from '../types';
+import { deleteUploadedImage, uploadImageFromDevice } from '../services/mediaService';
 
 interface Props {
   lang: Language;
@@ -11,32 +12,6 @@ interface Props {
 
 const emptyText = (): LocalizedText => ({ ar: '', en: '' });
 
-function compressImageFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = () => reject(new Error('ملف الصورة غير صالح'));
-      image.onload = () => {
-        const maxSide = 1200;
-        const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.width * ratio));
-        canvas.height = Math.max(1, Math.round(image.height * ratio));
-        const context = canvas.getContext('2d');
-        if (!context) {
-          reject(new Error('تعذر تجهيز الصورة'));
-          return;
-        }
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
-      };
-      image.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
   const [draft, setDraft] = useState<PlatformCatalogConfig>(config);
@@ -99,17 +74,22 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
     updateDraft({ categoryImages: { ...draft.categoryImages, [categoryId]: image.trim() } });
   };
 
-  const handleImageUpload = async (file: File | undefined, onImage: (image: string) => void) => {
+  const handleImageUpload = async (
+    file: File | undefined,
+    area: 'catalog' | 'content',
+    entityId: string,
+    onImage: (image: string) => void
+  ) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setMessage(lang === 'ar' ? 'يرجى اختيار ملف صورة فقط.' : 'Please choose an image file.');
-      return;
-    }
+    setBusy(true);
     try {
-      onImage(await compressImageFile(file));
-      setMessage(lang === 'ar' ? 'تم تحميل الصورة. اضغط حفظ كل التعديلات لتثبيتها.' : 'Image uploaded. Press Save all changes to apply it.');
+      const image = await uploadImageFromDevice(file, area, entityId);
+      onImage(image);
+      setMessage(lang === 'ar' ? 'تم رفع الصورة إلى التخزين السحابي. احفظ التعديلات لتظهر للجميع.' : 'Image uploaded to cloud storage. Save changes to publish it.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر تحميل الصورة.' : 'Image upload failed.');
+      setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر رفع الصورة.' : 'Image upload failed.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -119,8 +99,8 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
   };
 
   const addCategory = () => {
-    const id = newCategoryId.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-    if (!id || !newCategoryAr.trim()) return;
+    const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
+    if (!newCategoryAr.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم القسم.' : 'Enter a category name.'); return; }
     const next = [...(draft.customCategories || []), {
       id,
       label: { ar: newCategoryAr.trim(), en: newCategoryEn.trim() || newCategoryAr.trim() },
@@ -170,7 +150,7 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
           <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3">
             <h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'شرائح البنر المتحرك' : 'Hero carousel slides'}</h3>
             {(draft.heroSlides || []).sort((a, b) => a.order - b.order).map((slide) => <div key={slide.id} className="flex items-center gap-2 rounded-lg bg-[#F4F2EC] p-2"><img src={slide.image} alt="" className="h-10 w-14 rounded object-cover" /><span className="flex-1 text-xs font-bold">{slide.title[lang]}</span><button type="button" onClick={() => updateDraft({ heroSlides: (draft.heroSlides || []).filter((item) => item.id !== slide.id) })} className="text-xs font-bold text-red-700 cursor-pointer">حذف</button></div>)}
-            <input dir="ltr" value={newHeroImage} onChange={(event) => setNewHeroImage(event.target.value)} placeholder="رابط صورة البنر أو مسارها" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
+            <div className="flex items-center gap-3"><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white"><Upload className="h-4 w-4" />{lang === 'ar' ? 'اختيار صورة البنر من الجهاز' : 'Choose banner image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], 'content', 'hero-banner', setNewHeroImage)} /></label>{newHeroImage && <img src={newHeroImage} alt="" className="h-12 w-20 rounded object-cover" />}</div>
             <input value={newHeroTitle} onChange={(event) => setNewHeroTitle(event.target.value)} placeholder="عنوان الشريحة" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
             <input value={newHeroSubtitle} onChange={(event) => setNewHeroSubtitle(event.target.value)} placeholder="النص الفرعي" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
             <button type="button" onClick={addHeroSlide} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white cursor-pointer">إضافة شريحة</button>
@@ -190,9 +170,9 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
             <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3">
               <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'صورة المحافظة' : 'Governorate image'}</label>
               <div className="flex flex-wrap items-center gap-2">
-                <input dir="ltr" value={draft.governorateImages[selectedGov.id] || selectedGov.landmarkImage} onChange={(event) => setGovImage(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
-                <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#007A3D] px-3 py-2 text-[11px] font-bold text-white cursor-pointer"><Upload className="h-3.5 w-3.5" />{lang === 'ar' ? 'رفع من الجهاز' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], (image) => setGovImage(image))} /></label>
-                <button type="button" onClick={() => setGovImage('')} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-2 text-[11px] font-bold text-red-700 cursor-pointer"><X className="h-3.5 w-3.5" />{lang === 'ar' ? 'إزالة' : 'Remove'}</button>
+                <img src={draft.governorateImages[selectedGov.id] || selectedGov.landmarkImage} alt="" className="h-16 w-24 rounded-lg object-cover" />
+                <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#007A3D] px-3 py-2 text-[11px] font-bold text-white cursor-pointer"><Upload className="h-3.5 w-3.5" />{lang === 'ar' ? 'رفع من الجهاز' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], 'catalog', selectedGov.id, (image) => setGovImage(image))} /></label>
+                <button type="button" onClick={() => { void deleteUploadedImage(draft.governorateImages[selectedGov.id] || '').catch((error) => setMessage(error instanceof Error ? error.message : 'Image delete failed')); setGovImage(''); }} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-2 text-[11px] font-bold text-red-700 cursor-pointer"><X className="h-3.5 w-3.5" />{lang === 'ar' ? 'إزالة' : 'Remove'}</button>
                 <ImagePlus className="h-4 w-4 shrink-0 text-[#007A3D]" />
               </div>
               <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'مدن المحافظة' : 'Cities'}</label>
@@ -208,10 +188,10 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
         <div className="rounded-xl border border-[#C6DDD1] bg-[#EAF4EE] p-3 space-y-2">
           <div className="text-xs font-bold text-[#073B21]">{lang === 'ar' ? 'إضافة قسم جديد أو إخفاء قسم' : 'Add or hide a division'}</div>
           <div className="grid gap-2 sm:grid-cols-4">
-            <input value={newCategoryId} onChange={(event) => setNewCategoryId(event.target.value)} placeholder="category-id" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+            
             <input value={newCategoryAr} onChange={(event) => setNewCategoryAr(event.target.value)} placeholder="اسم القسم بالعربية" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
             <input dir="ltr" value={newCategoryEn} onChange={(event) => setNewCategoryEn(event.target.value)} placeholder="English name" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
-            <input dir="ltr" value={newCategoryImage} onChange={(event) => setNewCategoryImage(event.target.value)} placeholder="Image URL (optional)" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs"><Upload className="h-4 w-4" />{lang === 'ar' ? 'اختيار صورة' : 'Choose image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], 'catalog', newCategoryId || 'new-category', setNewCategoryImage)} /></label>
           </div>
           <button type="button" onClick={addCategory} className="inline-flex items-center gap-1 rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white cursor-pointer"><Plus className="h-3.5 w-3.5" />{lang === 'ar' ? 'إضافة القسم إلى الكتالوج' : 'Add division'}</button>
         </div>
@@ -219,9 +199,15 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
           {CATEGORY_CARDS.map((category) => {
             const label = draft.categoryLabels[category.id] || STORE_CATEGORY_LABELS[category.id] || category.label;
             const hidden = (draft.hiddenCategoryIds || []).includes(category.id);
-            return <div key={category.id} className={`rounded-xl border bg-white p-3 space-y-2 ${hidden ? 'border-red-200 opacity-60' : 'border-[#DCD7CB]'}`}><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#16241E]">{label[lang]}</div><button type="button" onClick={() => toggleCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{hidden ? 'إظهار' : 'إخفاء'}</button></div><input dir="ltr" value={draft.categoryImages[category.id] || category.image} onChange={(event) => setCategoryImage(category.id, event.target.value)} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-[11px]" /><div className="flex gap-2"><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], (image) => setCategoryImage(category.id, image))} /></label><button type="button" onClick={() => setCategoryImage(category.id, '')} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[10px] font-bold text-red-700 cursor-pointer"><X className="h-3 w-3" />{lang === 'ar' ? 'إزالة الصورة' : 'Remove image'}</button></div></div>;
+            return <div key={category.id} className={`rounded-xl border bg-white p-3 space-y-2 ${hidden ? 'border-red-200 opacity-60' : 'border-[#DCD7CB]'}`}><div className="flex items-center justify-between gap-2"><div className="grid grid-cols-2 gap-2">
+              <input value={label.ar} onChange={(event) => updateDraft({ categoryLabels: { ...draft.categoryLabels, [category.id]: { ...label, ar: event.target.value } } })} aria-label="اسم القسم بالعربية" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
+              <input dir="ltr" value={label.en} onChange={(event) => updateDraft({ categoryLabels: { ...draft.categoryLabels, [category.id]: { ...label, en: event.target.value } } })} aria-label="Category name in English" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
+            </div><button type="button" onClick={() => toggleCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{hidden ? 'إظهار' : 'إخفاء'}</button></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><div className="flex gap-2"><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], 'catalog', category.id, (image) => setCategoryImage(category.id, image))} /></label><button type="button" onClick={() => { void deleteUploadedImage(draft.categoryImages[category.id] || '').catch((error) => setMessage(error instanceof Error ? error.message : 'Image delete failed')); setCategoryImage(category.id, ''); }} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[10px] font-bold text-red-700 cursor-pointer"><X className="h-3 w-3" />{lang === 'ar' ? 'إزالة الصورة' : 'Remove image'}</button></div></div>;
           })}
-          {(draft.customCategories || []).map((category) => <div key={category.id} className="rounded-xl border border-[#007A3D] bg-white p-3 space-y-2"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#16241E]">{category.label[lang]}</div><button type="button" onClick={() => removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button></div><input dir="ltr" value={draft.categoryImages[category.id] || category.image} onChange={(event) => setCategoryImage(category.id, event.target.value)} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-[11px]" /><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], (image) => setCategoryImage(category.id, image))} /></label></div>)}
+          {(draft.customCategories || []).map((category) => <div key={category.id} className="rounded-xl border border-[#007A3D] bg-white p-3 space-y-2"><div className="flex items-center justify-between gap-2"><div className="grid grid-cols-2 gap-2">
+            <input value={category.label.ar} onChange={(event) => updateDraft({ customCategories: (draft.customCategories || []).map((item) => item.id === category.id ? { ...item, label: { ...item.label, ar: event.target.value } } : item) })} aria-label="اسم القسم بالعربية" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
+            <input dir="ltr" value={category.label.en} onChange={(event) => updateDraft({ customCategories: (draft.customCategories || []).map((item) => item.id === category.id ? { ...item, label: { ...item.label, en: event.target.value } } : item) })} aria-label="Category name in English" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
+          </div><button type="button" onClick={() => removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => void handleImageUpload(event.target.files?.[0], 'catalog', category.id, (image) => setCategoryImage(category.id, image))} /></label></div>)}
         </div>
       </div>
     </div>

@@ -1486,6 +1486,7 @@ export function StorefrontView({
               .filter((cat) => !(platformCatalog?.hiddenCategoryIds || []).includes(cat.id))
               .map((cat) => {
               const active = selectedCategory === cat.id;
+              const categoryLabel = platformCatalog?.categoryLabels?.[cat.id] || cat.label;
               const count = categoryCounts[cat.id] || 0;
               return (
                 <button
@@ -1509,13 +1510,13 @@ export function StorefrontView({
                   <div className={`mx-auto w-full aspect-square rounded-full overflow-hidden border-4 ${active ? 'border-[#0D5D43]' : 'border-[#EAF3ED]'} bg-[#E3EDE7]`}>
                     <img
                       src={platformCatalog?.categoryImages[cat.id] || cat.image}
-                      alt={cat.label[lang]}
+                      alt={categoryLabel[lang]}
                       referrerPolicy="no-referrer"
                       className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${count === 0 ? 'opacity-70' : ''}`}
                     />
                   </div>
                   <div className="px-1 pb-1">
-                    <div className={`text-xs font-bold leading-tight line-clamp-2 ${active ? 'text-[#0D5D43]' : 'text-[#16241E]'}`}>{cat.label[lang]}</div>
+                    <div className={`text-xs font-bold leading-tight line-clamp-2 ${active ? 'text-[#0D5D43]' : 'text-[#16241E]'}`}>{categoryLabel[lang]}</div>
                     <div className="text-[10px] text-[#5A6B63] line-clamp-1 mt-0.5">
                       {count > 0
                         ? cat.subLabel[lang]

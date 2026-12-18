@@ -13,12 +13,13 @@ import {
   Settings,
   Store as StoreIcon,
   Trash2,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PROD_IMAGES, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail } from '../firebase';
 import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
@@ -51,8 +52,10 @@ import {
   StoreCategory,
   StoreProduct,
   UserProfile,
+  PlatformCatalogConfig,
 } from '../types';
 import { playOrderAlertSound } from '../utils/soundAlert';
+import { deleteUploadedImage, uploadImageFromDevice } from '../services/mediaService';
 
 interface MerchantPortalProps {
   lang: Language;
@@ -60,21 +63,10 @@ interface MerchantPortalProps {
   firebaseUser: AppUser | null;
   profile: UserProfile | null;
   onProfileUpdated: (p: UserProfile) => void;
+  platformCatalog?: PlatformCatalogConfig;
 }
 
-const PRESET_PRODUCT_IMAGES = [
-  { label: 'فاشن وأزياء · Luxury Fashion', url: PROD_IMAGES.fashion },
-  { label: 'أحذية فاخرة · Luxury Shoes', url: PROD_IMAGES.shoes },
-  { label: 'ساعات وإكسسوارات · Watches & Accessories', url: PROD_IMAGES.accessories },
-  { label: 'موبايلات ولابتوبات · Mobiles & Laptops', url: PROD_IMAGES.electronics },
-  { label: 'مطاعم وكافيهات · Restaurants & Cafés', url: PROD_IMAGES.restaurants },
-  { label: 'سوبرماركت ومؤونة · Supermarket Hamper', url: PROD_IMAGES.supermarket },
-  { label: 'أدوات منزلية · Home Appliances', url: PROD_IMAGES.home_appliances },
-  { label: 'عطور · Fine Perfume', url: PROD_IMAGES.perfumes },
-  { label: 'بخور ومباخر · Oud & Incense', url: PROD_IMAGES.oud },
-  { label: 'باقة ورد دمشقي · Damask Roses', url: PROD_IMAGES.roses },
-  { label: 'هدايا وتحف صدف · Mother-of-Pearl', url: PROD_IMAGES.pearl },
-];
+
 
 export function MerchantPortal({
   lang,
@@ -82,6 +74,7 @@ export function MerchantPortal({
   firebaseUser,
   profile,
   onProfileUpdated,
+  platformCatalog,
 }: MerchantPortalProps) {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authEmail, setAuthEmail] = useState('');
@@ -130,7 +123,7 @@ export function MerchantPortal({
   const [titleEn, setTitleEn] = useState('');
   const [descAr, setDescAr] = useState('');
   const [priceUSD, setPriceUSD] = useState('95');
-  const [imageUrl, setImageUrl] = useState(PROD_IMAGES.fashion);
+  const [imageUrl, setImageUrl] = useState('');
   const [audience, setAudience] = useState<AudienceType>('unisex');
   const [sizesText, setSizesText] = useState('S, M, L, XL');
 
@@ -328,6 +321,7 @@ export function MerchantPortal({
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeStore) return;
+    if (!imageUrl) { setMerchantFeedback(lang === 'ar' ? 'اختر صورة للمنتج من جهازك أولاً.' : 'Choose a product image from your device first.'); return; }
     const isWearable = activeStore.category === 'fashion_shoes_accessories';
     const parsedSizes = isWearable
       ? sizesText
@@ -350,6 +344,7 @@ export function MerchantPortal({
     });
     setTitleAr('');
     setTitleEn('');
+    setImageUrl('');
     setDescAr('');
     setMerchantFeedback(
       lang === 'ar' ? 'تم نشر المنتج في متجرك وظهر للعملاء مباشرة.' : 'Product published live.'
@@ -368,6 +363,7 @@ export function MerchantPortal({
   const handleSaveEditedProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
+    const previousImage = editingProduct.imageUrl;
     await updateStoreProduct(editingProduct.productId, {
       titleAr: editProdTitleAr,
       titleEn: editProdTitleEn || editProdTitleAr,
@@ -376,6 +372,7 @@ export function MerchantPortal({
       descriptionAr: editProdDesc,
       descriptionEn: editProdDesc,
     });
+    if (previousImage !== editProdImage) await deleteUploadedImage(previousImage).catch(() => undefined);
     setEditingProduct(null);
     setMerchantFeedback(lang === 'ar' ? 'تم تعديل تفاصيل وسعر المنتج بنجاح.' : 'Product updated.');
   };
@@ -950,10 +947,11 @@ export function MerchantPortal({
                 onChange={(e) => setCategory(e.target.value as StoreCategory)}
                 className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
               >
-                {(Object.keys(STORE_CATEGORY_LABELS) as StoreCategory[]).map((key) => (
-                  <option key={key} value={key}>
-                    {STORE_CATEGORY_LABELS[key][lang]}
-                  </option>
+                {[
+                  ...CATEGORY_CARDS.map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label })),
+                  ...(platformCatalog?.customCategories || []).map((item) => ({ id: item.id, label: item.label })),
+                ].filter((item) => !(platformCatalog?.hiddenCategoryIds || []).includes(item.id)).map((item) => (
+                  <option key={item.id} value={item.id}>{item.label[lang]}</option>
                 ))}
               </select>
             </div>
@@ -968,11 +966,16 @@ export function MerchantPortal({
         </form>
       ) : (
         <>
+          <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-6 text-amber-950">
+            {lang === 'ar'
+              ? 'تنبيه مالي: بوابة الدفع الإلكتروني متوقفة. قيمة الطلبات وحصة المتجر أرقام تقديرية من الطلبات المسجلة وليست مبالغ محصلة أو مستحقة للصرف تلقائياً. التحويلات المعروضة هي التحويلات المسجلة في النظام فقط.'
+              : 'Financial notice: online payments are disabled. Order value and merchant share are estimates from recorded orders, not collected funds or automatically payable amounts. Transfers shown are only those recorded in the system.'}
+          </div>
           {/* Financial KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'إجمالي المبيعات المعتمدة' : 'Gross Approved Sales'}
+                {lang === 'ar' ? 'قيمة الطلبات المسجلة' : 'Recorded Order Value'}
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-1 tabular-nums">
                 {formatMoney(financialSummary.grossSalesUSD, currency, lang)}
@@ -980,7 +983,7 @@ export function MerchantPortal({
             </div>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'صافي أرباحك (٩٠٪)' : 'Your Net Earnings (90%)'}
+                {lang === 'ar' ? 'حصة متجرك التقديرية غير المحصلة' : 'Estimated Merchant Share (not collected)'}
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-1 tabular-nums">
                 {formatMoney(financialSummary.netEarningsUSD, currency, lang)}
@@ -988,7 +991,7 @@ export function MerchantPortal({
             </div>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'المبالغ المحولة والمستلمة' : 'Received Payouts'}
+                {lang === 'ar' ? 'التحويلات المسجلة' : 'Recorded Transfers'}
               </div>
               <div className="text-2xl font-bold text-[#007A3D] mt-1 tabular-nums">
                 {formatMoney(financialSummary.totalReceivedUSD, currency, lang)}
@@ -996,7 +999,7 @@ export function MerchantPortal({
             </div>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="text-xs text-[#5B554E]">
-                {lang === 'ar' ? 'الرصيد المتبقي لك' : 'Remaining Balance Owed'}
+                {lang === 'ar' ? 'الرصيد التقديري غير المسوى' : 'Estimated Unsettled Balance'}
               </div>
               <div className="text-2xl font-bold text-[#CE1126] mt-1 tabular-nums">
                 {formatMoney(financialSummary.remainingBalanceUSD, currency, lang)}
@@ -1218,25 +1221,17 @@ export function MerchantPortal({
                     placeholder="Price USD"
                     className="w-full px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg tabular-nums"
                   />
-                  <select
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-                  >
-                    {PRESET_PRODUCT_IMAGES.map((img) => (
-                      <option key={img.url} value={img.url}>
-                        {img.label}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs font-bold cursor-pointer">
+                    <Upload className="h-4 w-4" />{lang === 'ar' ? 'اختيار صورة من الجهاز' : 'Choose image'}
+                    <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !activeStore) return;
+                      try { setImageUrl(await uploadImageFromDevice(file, 'products', activeStore.storeId)); }
+                      catch (error) { setMerchantFeedback(error instanceof Error ? error.message : 'Image upload failed'); }
+                    }} />
+                  </label>
                 </div>
-                <input
-                  type="url"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder={lang === 'ar' ? 'أو ضع رابط صورة المنتج المباشر' : 'Or custom image URL'}
-                  className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-                />
+                {imageUrl && <img src={imageUrl} alt="" className="h-24 w-32 rounded-lg border object-cover" />}
                 {activeStore.category === 'fashion_shoes_accessories' && (
                   <div className="grid grid-cols-2 gap-3">
                     <select
@@ -1341,7 +1336,7 @@ export function MerchantPortal({
                         </button>
                         <button
                           type="button"
-                          onClick={() => void deleteStoreProduct(prod.productId)}
+                          onClick={async () => { await deleteStoreProduct(prod.productId); await deleteUploadedImage(prod.imageUrl).catch(() => undefined); }}
                           className="p-1.5 text-[#7D756C] hover:text-[#CE1126] cursor-pointer"
                           aria-label="Delete product"
                         >
@@ -1392,14 +1387,18 @@ export function MerchantPortal({
               placeholder="Price USD"
               className="w-full px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg tabular-nums"
             />
-            <input
-              type="url"
-              required
-              value={editProdImage}
-              onChange={(e) => setEditProdImage(e.target.value)}
-              placeholder="Image URL"
-              className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-            />
+            <div className="flex items-center gap-3">
+              {editProdImage && <img src={editProdImage} alt="" className="h-16 w-20 rounded-lg object-cover" />}
+              <label className="inline-flex items-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs font-bold cursor-pointer">
+                <Upload className="h-4 w-4" />{lang === 'ar' ? 'استبدال الصورة من الجهاز' : 'Replace image'}
+                <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file || !editingProduct) return;
+                  try { setEditProdImage(await uploadImageFromDevice(file, 'products', editingProduct.storeId)); }
+                  catch (error) { setMerchantFeedback(error instanceof Error ? error.message : 'Image upload failed'); }
+                }} />
+              </label>
+            </div>
             <textarea
               rows={2}
               value={editProdDesc}

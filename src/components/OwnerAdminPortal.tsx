@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import { isOwnerEmail, OWNER_DISPLAY_EMAIL } from '../firebase';
+import { createAccountingExpense, subscribeAccountingExpenses } from '../services/accountingService';
 import {
   approveStaffActivationRequest,
   createStaffAccountByOwner,
@@ -67,6 +68,7 @@ import {
   PlatformCatalogConfig,
   PlatformContentConfig,
   StaffActivationRequest,
+  AccountingExpense,
 } from '../types';
 
 interface OwnerAdminPortalProps {
@@ -105,8 +107,10 @@ export function OwnerAdminPortal({
   const canManageCatalog = isOwner || Boolean(staffPerm?.canManageCatalog);
   const canManageTeam = isOwner || Boolean(staffPerm?.canManageTeam);
   const canManageStores = isOwner || Boolean(staffPerm?.canAddStores || staffPerm?.canApproveStores || staffPerm?.canRemoveStores);
+  const canApproveStores = isOwner || Boolean(staffPerm?.canApproveStores);
   const canManageOrders = isOwner || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries || staffPerm?.canResolveIssues);
   const canManageAccounting = isOwner || Boolean(staffPerm?.canManageAccounting || staffPerm?.canExecutePayouts);
+  const canRecordExpenses = isOwner || Boolean(staffPerm?.canManageAccounting);
   const canAccessHighMgmt = isOwner || Boolean(staffPerm?.canAccessHighMgmtChat);
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
@@ -128,6 +132,13 @@ export function OwnerAdminPortal({
   const [stores, setStores] = useState<Store[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [payouts, setPayouts] = useState<PayoutTransfer[]>([]);
+  const [expenses, setExpenses] = useState<AccountingExpense[]>([]);
+  const [expenseCategory, setExpenseCategory] = useState<AccountingExpense['category']>('operations');
+  const [expenseDescription, setExpenseDescription] = useState('');
+  const [expenseAmount, setExpenseAmount] = useState('');
+  const [expenseReference, setExpenseReference] = useState('');
+  const [expenseMessage, setExpenseMessage] = useState('');
+  const [expenseBusy, setExpenseBusy] = useState(false);
   const [issues, setIssues] = useState<SupportIssue[]>([]);
 
   // Staff Provisioning Mode ('create_new' creates real Firebase Auth + user + permission; 'promote_existing' promotes a registered user)
@@ -207,14 +218,38 @@ export function OwnerAdminPortal({
     const u2 = canManageOrders ? subscribeAllOrders(setOrders) : () => undefined;
     const u3 = canManageAccounting ? subscribeAllPayouts(setPayouts) : () => undefined;
     const u4 = canManageOrders ? subscribeIssuesForStaffOrOwner(setIssues) : () => undefined;
+    const u5 = canManageAccounting ? subscribeAccountingExpenses(setExpenses) : () => undefined;
     return () => {
       unsubRequests();
       u1();
       u2();
       u3();
       u4();
+      u5();
     };
   }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting]);
+
+  const handleAddExpense = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setExpenseBusy(true);
+    setExpenseMessage('');
+    try {
+      await createAccountingExpense({
+        category: expenseCategory,
+        description: expenseDescription,
+        amountUSD: Number(expenseAmount),
+        reference: expenseReference,
+      });
+      setExpenseDescription('');
+      setExpenseAmount('');
+      setExpenseReference('');
+      setExpenseMessage(lang === 'ar' ? 'تم تسجيل المصروف.' : 'Expense recorded.');
+    } catch (error) {
+      setExpenseMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر تسجيل المصروف.' : 'Could not record expense.');
+    } finally {
+      setExpenseBusy(false);
+    }
+  };
 
   const treasurySummary = useMemo(() => {
     const activeOrders = orders.filter((o) => o.status !== 'rejected');
@@ -603,6 +638,18 @@ export function OwnerAdminPortal({
     { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
+  const visibleTabs = isOwner ? tabs : tabs.filter((item) => {
+    if (item.key === 'overview') return true;
+    if (item.key === 'staff' || item.key === 'security') return canManageTeam;
+    if (item.key === 'stores') return canManageStores;
+    if (item.key === 'orders') return canManageOrders;
+    if (item.key === 'treasury' || item.key === 'accounting') return canManageAccounting;
+    if (item.key === 'catalog' || item.key === 'content') return canManageCatalog;
+    if (item.key === 'chat_high_mgmt') return canAccessHighMgmt;
+    if (item.key === 'chat_store_mgmt') return canManageStores || canManageOrders;
+    return false;
+  });
+
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
       {/* Owner Header */}
@@ -611,9 +658,7 @@ export function OwnerAdminPortal({
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#6EE7B7]">
             <Crown className="w-4 h-4 text-[#CE1126]" />
             <span>
-              {lang === 'ar'
-                ? 'المالك الوحيد والأدمن · شركة سريانا للتجارة (قطر)'
-                : 'Sole Owner & Super Admin · Syriana Trading (Qatar)'}
+              {isOwner ? (lang === 'ar' ? 'المالك الأعلى · شركة سريانا للتجارة (قطر)' : 'Platform Owner · Syriana Trading (Qatar)') : (lang === 'ar' ? 'مركز الموظفين والإدارة' : 'Staff Administration Console')}
             </span>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">
@@ -627,7 +672,7 @@ export function OwnerAdminPortal({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
+          {canManageAccounting && <button
             type="button"
             onClick={() => {
               setStatementTargetStoreId('ALL');
@@ -637,7 +682,7 @@ export function OwnerAdminPortal({
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>{lang === 'ar' ? 'كشف حساب التطبيق الكامل' : 'Full Platform Statement'}</span>
-          </button>
+          </button>}
           <button
             type="button"
             onClick={() => void logoutUser()}
@@ -650,7 +695,7 @@ export function OwnerAdminPortal({
       </div>
 
       {/* Pending Store Approvals Alert */}
-      {pendingStores.length > 0 && (
+      {canApproveStores && pendingStores.length > 0 && (
         <div className="bg-[#FCFBF8] border border-[#007A3D] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-sm font-bold text-[#007A3D]">
@@ -689,7 +734,7 @@ export function OwnerAdminPortal({
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#DCD7CB]">
-        {tabs.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -735,16 +780,17 @@ export function OwnerAdminPortal({
               </div>
             </div>
 
+            {canManageAccounting && <>
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="flex items-center gap-2 text-xs text-[#5B554E]">
                 <Banknote className="w-4 h-4 text-[#007A3D]" />
-                <span>{lang === 'ar' ? 'إجمالي الأموال المستلمة' : 'Gross Funds Collected'}</span>
+                <span>{lang === 'ar' ? 'قيمة الطلبات المسجلة' : 'Recorded Order Value'}</span>
               </div>
               <div className="text-2xl font-bold text-[#007A3D] mt-2 tabular-nums">
                 {formatMoney(treasurySummary.totalCollectedUSD, currency, lang)}
               </div>
               <div className="text-[11px] text-[#7D756C] mt-1">
-                {lang === 'ar' ? 'عمولة المنصة (١٠٪): ' : 'Platform Fee (10%): '}
+                {lang === 'ar' ? 'عمولة تقديرية غير محصلة (١٠٪): ' : 'Estimated platform fee (not collected, 10%): '}
                 {formatMoney(treasurySummary.platformRevenueUSD, currency, lang)}
               </div>
             </div>
@@ -752,15 +798,72 @@ export function OwnerAdminPortal({
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="flex items-center gap-2 text-xs text-[#5B554E]">
                 <Building2 className="w-4 h-4 text-[#CE1126]" />
-                <span>{lang === 'ar' ? 'مستحقات المتاجر المتبقية' : 'Owed to Stores'}</span>
+                <span>{lang === 'ar' ? 'حصة المتاجر التقديرية غير المحصلة' : 'Estimated Merchant Share (not collected)'}</span>
               </div>
               <div className="text-2xl font-bold text-[#141517] mt-2 tabular-nums">
                 {formatMoney(treasurySummary.remainingOwedUSD, currency, lang)}
               </div>
               <div className="text-[11px] text-[#7D756C] mt-1">
-                {lang === 'ar' ? 'تم تحويل: ' : 'Transferred: '}
+                {lang === 'ar' ? 'تحويلات مسجلة للمتاجر: ' : 'Recorded merchant transfers: '}
                 {formatMoney(treasurySummary.totalTransferredUSD, currency, lang)}
               </div>
+            </div>
+            </>}
+          </div>
+
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="font-bold">{lang === 'ar' ? 'بوابة الدفع متوقفة حالياً' : 'Online payments are currently disabled'}</div>
+            <p className="mt-1 text-xs leading-6">{lang === 'ar'
+              ? 'الأرقام المالية أدناه تمثل قيماً وقيوداً مسجلة داخل النظام فقط، ولا تعني أن أموال العملاء تم تحصيلها. لن يتم اعتبار أي طلب مدفوع قبل ربط وسيط دفع والتحقق الخادمي.'
+              : 'Financial figures below represent records in the system only; they do not mean customer funds were collected. No order is treated as paid until a payment provider is integrated and verified server-side.'}</p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'إجمالي الطلبات' : 'Total Orders'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{orders.length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'كل الحالات المسجلة' : 'All recorded statuses'}</div>
+            </div>
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'طلبات بانتظار المتجر' : 'Awaiting Merchant'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{orders.filter((o) => o.status === 'pending_merchant').length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'تحتاج قبولاً أو رفضاً' : 'Need acceptance or rejection'}</div>
+            </div>
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'متاجر بانتظار الموافقة' : 'Stores Awaiting Approval'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{pendingStores.length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'طلبات تسجيل المتاجر' : 'Store registration requests'}</div>
+            </div>
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'الشكاوى المفتوحة' : 'Open Support Issues'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{issues.filter((issue) => issue.status !== 'resolved').length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'تحتاج متابعة الفريق' : 'Require team follow-up'}</div>
+            </div>
+          </div>
+
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'ملخص التشغيل' : 'Operations Snapshot'}</h2>
+              <span className="text-[11px] text-[#7D756C]">{lang === 'ar' ? 'بيانات مباشرة حسب صلاحيات حسابك' : 'Live data within your account permissions'}</span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              {[
+                { label: lang === 'ar' ? 'طلبات قيد التجهيز' : 'Preparing', value: orders.filter((o) => o.status === 'preparing').length },
+                { label: lang === 'ar' ? 'طلبات مع المتجر للتسليم' : 'Out for Delivery', value: orders.filter((o) => o.status === 'out_for_delivery').length },
+                { label: lang === 'ar' ? 'طلبات مكتملة' : 'Delivered', value: orders.filter((o) => o.status === 'delivered').length },
+                { label: lang === 'ar' ? 'تحويلات مسجلة' : 'Recorded Payouts', value: payouts.length },
+              ].map((item) => (
+                <div key={item.label} className="rounded-lg border border-[#E5E0D5] bg-white p-3">
+                  <div className="text-[#5B554E]">{item.label}</div>
+                  <div className="mt-2 text-xl font-bold tabular-nums text-[#0D5D43]">{item.value.toLocaleString()}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setActiveTab('orders')} className="rounded-lg bg-[#0D5D43] px-4 py-2 text-xs font-semibold text-white">{lang === 'ar' ? 'فتح إدارة الطلبات' : 'Open Orders'}</button>
+              <button type="button" onClick={() => setActiveTab('stores')} className="rounded-lg border border-[#DCD7CB] bg-white px-4 py-2 text-xs font-semibold">{lang === 'ar' ? 'إدارة المتاجر' : 'Manage Stores'}</button>
+              <button type="button" onClick={() => setActiveTab('accounting')} className="rounded-lg border border-[#DCD7CB] bg-white px-4 py-2 text-xs font-semibold">{lang === 'ar' ? 'لوحة المحاسبة' : 'Accounting'}</button>
+              <button type="button" onClick={() => setActiveTab('staff')} className="rounded-lg border border-[#DCD7CB] bg-white px-4 py-2 text-xs font-semibold">{lang === 'ar' ? 'الموظفون والصلاحيات' : 'Staff & Permissions'}</button>
             </div>
           </div>
 
@@ -1833,137 +1936,86 @@ export function OwnerAdminPortal({
         </div>
       )}
 
-      {/* TAB: DOUBLE-ENTRY ACCOUNTING (PDF PAGE 35) */}
       {activeTab === 'accounting' && (
-        <div className="space-y-8 animate-fadeIn">
-          {/* System Status Indicators */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5">
-              <div className="text-xs text-[#5B554E] font-semibold">مطابقة البوابة اليوم</div>
-              <div className="flex items-center gap-2 mt-2">
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                  متطابقة 100%
-                </span>
-                <span className="text-xs text-[#5A6B63]">(Reconciled)</span>
-              </div>
-            </div>
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5">
-              <div className="text-xs text-[#5B554E] font-semibold">قيود غير متوازنة</div>
-              <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">0</div>
-              <div className="text-[11px] text-[#5A6B63]">مجموع المدين = مجموع الدائن دائماً</div>
-            </div>
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5 flex items-center justify-between">
-              <div>
-                <div className="text-xs text-[#5B554E] font-semibold">الفترة الحالية</div>
-                <div className="text-sm font-bold text-[#141517] mt-1">ديسمبر 2026 (مفتوحة)</div>
-              </div>
-              <button
-                type="button"
-                className="px-3.5 py-2 rounded-xl bg-[#0D5D43] text-white text-xs font-bold hover:bg-[#0A4733] cursor-pointer"
-              >
-                إقفال الفترة
-              </button>
-            </div>
+        <div className="space-y-6 animate-fadeIn">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="font-bold">{lang === 'ar' ? 'الدفع الإلكتروني غير مفعّل' : 'Online payments are disabled'}</div>
+            <p className="mt-1 text-xs leading-6">{lang === 'ar'
+              ? 'الأرقام أدناه محسوبة من السجلات الموجودة فقط. قيمة الطلبات والعمولات ومستحقات المتاجر تقديرية وليست أموالاً محصلة أو إيرادات مكتسبة. لا توجد مطابقة بوابة أو قيود يومية حتى يتم ربط التحصيل والتحقق منه خادمياً.'
+              : 'Figures below are calculated only from existing records. Order value, platform fees and merchant net are estimates, not collected funds or earned revenue. No gateway reconciliation or journal entries exist until collections are integrated and verified server-side.'}</p>
           </div>
 
-          {/* Trial Balance Table (Page 35) */}
-          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-base text-[#16241E]">
-                  1. ميزان المراجعة المختصر (Trial Balance)
-                </h4>
-                <p className="text-xs text-[#5A6B63]">
-                  توازن دقيق للأصول والالتزامات وحقوق الملكية والإيرادات والمصروفات
-                </p>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            {[
+              { label: lang === 'ar' ? 'قيمة الطلبات المسجلة' : 'Recorded order value', value: orders.reduce((sum, order) => sum + (Number(order.subtotalUSD) || 0), 0) },
+              { label: lang === 'ar' ? 'عمولات تقديرية غير محصلة' : 'Estimated uncollected fees', value: orders.reduce((sum, order) => sum + (Number(order.platformFeeUSD) || 0), 0) },
+              { label: lang === 'ar' ? 'صافي المتاجر التقديري' : 'Estimated merchant net', value: orders.reduce((sum, order) => sum + (Number(order.merchantNetUSD) || 0), 0) },
+              { label: lang === 'ar' ? 'تحويلات مسجلة' : 'Recorded payouts', value: payouts.reduce((sum, payout) => sum + (Number(payout.amountUSD) || 0), 0) },
+            ].map((metric) => (
+              <div key={metric.label} className="rounded-xl border border-[#DCD7CB] bg-white p-5">
+                <div className="text-xs text-[#5B554E]">{metric.label}</div>
+                <div className="mt-2 text-xl font-bold tabular-nums text-[#0D5D43]">{formatMoney(metric.value, currency, lang)}</div>
+                <div className="mt-1 text-[10px] text-[#777]">{lang === 'ar' ? 'محسوب من البيانات المسجلة' : 'Calculated from recorded data'}</div>
               </div>
-              <span className="text-xs font-mono font-bold text-[#0D5D43] bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                متوازن: $119,410.00
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-right border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAF9] text-[#42544C] border-b border-[#DCE5DF]">
-                    <th className="py-3 px-4 font-bold">الرمز</th>
-                    <th className="py-3 px-4 font-bold">الحساب</th>
-                    <th className="py-3 px-4 font-bold text-left">مدين (Debit)</th>
-                    <th className="py-3 px-4 font-bold text-left">دائن (Credit)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EAEFEA] font-mono">
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">1200</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">مقاصة بوابة الدفع (Gateway Clearing)</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-emerald-800">$12,400.00</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">1110</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">حساب بنكي مركزي</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-emerald-800">$41,000.00</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">2100</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">أموال العملاء المحتجزة (قبل التسليم)</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$18,900.00</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">2200</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">مستحقات المتاجر (Merchant Payables)</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$86,300.00</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">4100</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">إيرادات عمولات المنصة المكتسبة</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$14,210.00</td>
-                  </tr>
-                  <tr className="bg-[#FAF3E0] font-bold text-sm text-[#7A530E] border-t-2 border-[#D4AF37]">
-                    <td className="py-3 px-4 font-sans" colSpan={2}>المجموع المتوازن (Total)</td>
-                    <td className="py-3 px-4 text-left text-emerald-900">$119,410.00</td>
-                    <td className="py-3 px-4 text-left text-emerald-900">$119,410.00</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            ))}
           </div>
 
-          {/* Sample Immutable Journal Entry (Page 35) */}
-          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-base text-[#16241E]">
-                  2. قيد تلقائي موثق JE-77120: تسليم SC-100228-A
-                </h4>
-                <p className="text-xs text-[#5A6B63]">
-                  المصدر: Suborder SC-100228-A • مفتاح منع التكرار نشط • غير قابل للتعديل (التصحيح بقيد عكسي فقط)
-                </p>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                موثق ومنفذ
-              </span>
-            </div>
+          <section className="rounded-2xl border border-[#DCD7CB] bg-white p-5 space-y-3">
+            <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'كشف الطلبات والتسويات المسجلة' : 'Orders & recorded settlements'}</h3>
+            {orders.length === 0 ? (
+              <p className="rounded-lg bg-[#F8FAF9] p-5 text-center text-xs text-[#5B554E]">{lang === 'ar' ? 'لا توجد طلبات مسجلة حالياً. لن تُنشأ قيود مالية افتراضية.' : 'No orders are currently recorded. No synthetic financial entries are created.'}</p>
+            ) : (
+              <div className="overflow-x-auto"><table className="w-full text-xs text-start">
+                <thead><tr className="border-b bg-[#F8FAF9]"><th className="p-3">{lang === 'ar' ? 'رقم الطلب' : 'Order'}</th><th className="p-3">{lang === 'ar' ? 'المتجر' : 'Store'}</th><th className="p-3">{lang === 'ar' ? 'الحالة' : 'Status'}</th><th className="p-3">{lang === 'ar' ? 'القيمة' : 'Order value'}</th><th className="p-3">{lang === 'ar' ? 'العمولة التقديرية' : 'Estimated fee'}</th><th className="p-3">{lang === 'ar' ? 'صافي المتجر التقديري' : 'Estimated merchant net'}</th><th className="p-3">{lang === 'ar' ? 'حالة الدفع' : 'Payment status'}</th></tr></thead>
+                <tbody>{orders.map((order) => <tr key={order.orderId} className="border-b"><td className="p-3 font-mono">{order.orderId}</td><td className="p-3">{order.storeName}</td><td className="p-3">{order.status}</td><td className="p-3 tabular-nums">{formatMoney(order.subtotalUSD, currency, lang)}</td><td className="p-3 tabular-nums">{formatMoney(order.platformFeeUSD, currency, lang)}</td><td className="p-3 tabular-nums">{formatMoney(order.merchantNetUSD, currency, lang)}</td><td className="p-3">{order.paymentStatus}</td></tr>)}</tbody>
+              </table></div>
+            )}
+          </section>
 
-            <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2EAE5] text-xs font-mono space-y-2">
-              <div className="flex justify-between py-1 border-b border-[#EAEFEA]">
-                <span>2100 أموال العملاء المحتجزة (مدين)</span>
-                <span className="font-bold text-emerald-800">$100.00</span>
+          <section className="rounded-2xl border border-[#DCD7CB] bg-white p-5 space-y-3">
+            <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'سجل التحويلات الفعلية المدخلة' : 'Recorded payout history'}</h3>
+            {payouts.length === 0 ? <p className="text-xs text-[#777]">{lang === 'ar' ? 'لا توجد تحويلات مسجلة.' : 'No payouts recorded.'}</p> : payouts.map((payout) => (
+              <div key={payout.payoutId} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs">
+                <div><div className="font-bold">{payout.storeName}</div><div className="text-[#777]">{payout.referenceNumber} · {payout.payoutMethod}</div></div>
+                <div className="font-bold tabular-nums">{formatMoney(payout.amountUSD, currency, lang)}</div>
               </div>
-              <div className="flex justify-between py-1 border-b border-[#EAEFEA]">
-                <span>2200 مستحقات المتجر (دائن - صافي 90%)</span>
-                <span className="font-bold text-amber-900">$90.00</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span>4100 عمولة المنصة (دائن - 10%)</span>
-                <span className="font-bold text-amber-900">$10.00</span>
-              </div>
+            ))}
+          </section>
+
+          <section className="rounded-2xl border border-[#DCD7CB] bg-white p-5 space-y-4">
+            <div>
+              <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'سجل المصروفات التشغيلية والرواتب' : 'Operating Expenses & Payroll Register'}</h3>
+              <p className="mt-1 text-xs text-[#777]">{lang === 'ar' ? 'سجل إداري للمصروفات المدخلة يدوياً. لا يتم إنشاء مصروفات أو رواتب تلقائياً.' : 'Manual expense register. No expenses or payroll are generated automatically.'}</p>
             </div>
-          </div>
+            {canRecordExpenses && (
+              <form onSubmit={handleAddExpense} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2 rounded-xl bg-[#F8FAF9] p-3">
+                <select value={expenseCategory} onChange={(event) => setExpenseCategory(event.target.value as AccountingExpense['category'])} className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs">
+                  <option value="salary">{lang === 'ar' ? 'رواتب وأجور' : 'Salaries & wages'}</option>
+                  <option value="rent">{lang === 'ar' ? 'إيجار' : 'Rent'}</option>
+                  <option value="electricity">{lang === 'ar' ? 'كهرباء' : 'Electricity'}</option>
+                  <option value="internet">{lang === 'ar' ? 'إنترنت واتصالات' : 'Internet & telecom'}</option>
+                  <option value="marketing">{lang === 'ar' ? 'تسويق' : 'Marketing'}</option>
+                  <option value="operations">{lang === 'ar' ? 'تشغيل' : 'Operations'}</option>
+                  <option value="other">{lang === 'ar' ? 'أخرى' : 'Other'}</option>
+                </select>
+                <input required value={expenseDescription} onChange={(event) => setExpenseDescription(event.target.value)} placeholder={lang === 'ar' ? 'وصف المصروف / المستفيد' : 'Expense description / payee'} className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs" />
+                <input required type="number" min="0.01" step="0.01" value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value)} placeholder="Amount USD" className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs" />
+                <input value={expenseReference} onChange={(event) => setExpenseReference(event.target.value)} placeholder={lang === 'ar' ? 'رقم مرجعي (اختياري)' : 'Reference (optional)'} className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs" />
+                <button type="submit" disabled={expenseBusy} className="rounded-lg bg-[#0D5D43] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{expenseBusy ? (lang === 'ar' ? 'جارٍ الحفظ...' : 'Saving...') : (lang === 'ar' ? 'تسجيل المصروف' : 'Record expense')}</button>
+              </form>
+            )}
+            {expenseMessage && <p className="text-xs font-semibold text-[#0D5D43]">{expenseMessage}</p>}
+            <div className="flex items-center justify-between rounded-lg bg-[#F8FAF9] p-3 text-xs">
+              <span>{lang === 'ar' ? 'إجمالي المصروفات المسجلة' : 'Total recorded expenses'}</span>
+              <strong className="tabular-nums">{formatMoney(expenses.reduce((sum, entry) => sum + entry.amountUSD, 0), currency, lang)}</strong>
+            </div>
+            {expenses.length === 0 ? <p className="text-xs text-[#777]">{lang === 'ar' ? 'لا توجد مصروفات مدخلة.' : 'No expenses entered.'}</p> : expenses.map((entry) => (
+              <div key={entry.entryId} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs">
+                <div><div className="font-bold">{entry.description}</div><div className="text-[#777]">{entry.category} · {entry.createdByEmail} {entry.reference ? '· ' + entry.reference : ''}</div></div>
+                <strong className="tabular-nums">{formatMoney(entry.amountUSD, currency, lang)}</strong>
+              </div>
+            ))}
+          </section>
         </div>
       )}
 

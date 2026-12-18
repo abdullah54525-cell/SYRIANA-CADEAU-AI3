@@ -1,0 +1,34 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function owner() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email == 'abdullah54525@gmail.com';
+    }
+    function catalogStaff() {
+      return signedIn()
+        && firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.active == true
+        && (firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.canManageCatalog == true
+          || firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin');
+    }
+    function validImage() {
+      return request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+    match /platform/{uid}/{area}/{fileName} {
+      allow read: if true;
+      allow create, update: if validImage() && (owner() || (signedIn() && uid == request.auth.uid && catalogStaff()));
+      allow delete: if owner() || (signedIn() && uid == request.auth.uid && catalogStaff());
+    }
+    match /stores/{storeId}/products/{fileName} {
+      allow read: if true;
+      allow create, update: if validImage() && (owner() || catalogStaff()
+        || (signedIn() && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid));
+      allow delete: if owner() || catalogStaff()
+        || (signedIn() && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid);
+    }
+  }
+}

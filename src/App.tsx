@@ -52,6 +52,7 @@ function getInitialPortalState(): { mode: 'customer' | 'partners'; partnerTab: P
     const portal = params.get('portal')?.toLowerCase();
     if (portal === 'owner') return { mode: 'partners', partnerTab: 'owner' };
     if (portal === 'staff') return { mode: 'partners', partnerTab: 'staff' };
+    if (portal === 'operations') return { mode: 'partners', partnerTab: 'operations' };
     if (portal === 'merchant') return { mode: 'partners', partnerTab: 'merchant' };
     if (portal === 'partners' || portal === 'admin') {
       return { mode: 'partners', partnerTab: 'owner' };
@@ -475,10 +476,11 @@ export default function App() {
                 firebaseUser={firebaseUser}
                 profile={profile}
                 onProfileUpdated={setProfile}
+                platformCatalog={platformCatalog}
               />
             )}
 
-            {activePartnerTab === 'staff' && (
+            {(activePartnerTab === 'staff' || activePartnerTab === 'operations') && (
               <StaffPortal
                 lang={lang}
                 currency={currency}

@@ -78,9 +78,23 @@ service cloud.firestore {
       allow create: if false;
       allow update: if owner() || staff() || (signedIn()
         && resource.data.merchantUid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'rejectionReason', 'courierName']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'rejectionReason', 'courierName', 'etaMinutes']));
       allow delete: if owner();
     }
+    match /accountingEntries/{entryId} {
+      allow read: if owner() || perm('canManageAccounting');
+      allow create: if owner() || (perm('canManageAccounting')
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.amountUSD is number
+        && request.resource.data.amountUSD > 0
+        && request.resource.data.category in ['salary', 'rent', 'electricity', 'internet', 'marketing', 'operations', 'other']
+        && request.resource.data.description is string);
+      allow update: if owner() || (perm('canManageAccounting')
+        && request.resource.data.createdByUid == resource.data.createdByUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'description', 'amountUSD', 'reference', 'updatedAt']));
+      allow delete: if owner();
+    }
+
     match /payouts/{id} {
       allow read: if owner() || (signedIn() && resource.data.merchantUid == request.auth.uid);
       allow write: if owner();
