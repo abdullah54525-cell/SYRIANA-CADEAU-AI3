@@ -52,7 +52,7 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Deploy Firebase Hosting and Firestore rules
-        run: firebase deploy --only hosting,firestore:rules --project syriana-cadeau-ai3 --non-interactive
+        run: firebase deploy --only hosting,firestore:rules,storage --project syriana-cadeau-ai3 --non-interactive
 
       - name: Remove temporary credentials
         if: always()
