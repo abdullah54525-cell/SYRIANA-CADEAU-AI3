@@ -194,6 +194,7 @@ export function StorefrontView({
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
   const [bannerIndex, setBannerIndex] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showInlineStorefront, setShowInlineStorefront] = useState(false);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const govSectionRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -227,6 +228,7 @@ export function StorefrontView({
       setSelectedCategory('all');
       setAudience('all');
       setSearchTerm('');
+      setShowInlineStorefront(false);
     }
   }, [homeResetKey]);
 
@@ -245,7 +247,8 @@ export function StorefrontView({
       setSelectedStoreFilter('all');
       setSelectedCategory('all');
       setAudience('all');
-      setDrillLevel('city_stores');
+      setShowInlineStorefront(true);
+      setDrillLevel('governorates');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [drillShortcut, hasSelectedDestination, onSelectDeliveryCity, selectedGovernorate.id]);
@@ -415,28 +418,29 @@ export function StorefrontView({
   ]);
 
   const handleEnterGovernorate = (id: string) => {
+    const nextGovernorate = governorates.find((entry) => entry.id === id) || selectedGovernorate;
     onSelectGovernorate(id);
-    // A governorate change must never keep a city from the previous governorate.
-    // Start at the governorate-wide view; the customer can then choose a city.
-    onSelectDeliveryCity(getDefaultDeliveryCity(id));
-    setSelectedCityObj(null);
+    // Stay on the homepage and highlight the first listed city (the center).
+    const centerCity = nextGovernorate.cities[0];
+    onSelectDeliveryCity(centerCity?.ar || getDefaultDeliveryCity(id));
+    setSelectedCityObj(centerCity || null);
+    setShowInlineStorefront(true);
     setSelectedStoreFilter('all');
     setSelectedCategory(pendingHomepageCategory || 'all');
     setPendingHomepageCategory(null);
     setAudience('all');
-    // The governorate is the required scope. City filtering remains available
-    // from the destination view, but it must not block category browsing.
-    setDrillLevel('city_stores');
+    setDrillLevel('governorates');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleEnterCity = (cityObj: LocalizedText | null) => {
     setSelectedCityObj(cityObj);
     onSelectDeliveryCity(cityObj?.ar || getDefaultDeliveryCity(selectedGovernorate.id));
+    setShowInlineStorefront(true);
     setSelectedStoreFilter('all');
     setSelectedCategory('all');
     setAudience('all');
-    setDrillLevel('city_stores');
+    setDrillLevel('governorates');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -457,7 +461,8 @@ export function StorefrontView({
     setSelectedCategory('all');
     setAudience('all');
     setSelectedStoreFilter(storeId || 'all');
-    setDrillLevel('city_stores');
+    setShowInlineStorefront(true);
+    setDrillLevel('governorates');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -473,7 +478,8 @@ export function StorefrontView({
     setSelectedStoreFilter('all');
     setSelectedCategory(cat);
     setAudience('all');
-    setDrillLevel('city_stores');
+    setShowInlineStorefront(true);
+    setDrillLevel('governorates');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -494,8 +500,9 @@ export function StorefrontView({
   const ForwardArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
   const CardChevron = lang === 'ar' ? ChevronLeft : ChevronRight;
+  const inlineHomeActive = showInlineStorefront || hasSelectedDestination;
 
-  if (drillLevel === 'governorates' && !searchOpen) {
+  if (drillLevel === 'governorates' && !searchOpen && !inlineHomeActive) {
     return (
       <SyrianRedesignedHome
         lang={lang}
@@ -572,12 +579,12 @@ export function StorefrontView({
         {searchOpen && (
           <div className="space-y-3 pt-1">
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!searchTerm.trim()) {
-                  setDrillLevel('city_stores');
-                }
-              }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!searchTerm.trim()) {
+                  setDrillLevel('governorates');
+                  }
+                }}
               className="flex items-center gap-2 bg-white border-2 border-[#0D5D43]/40 focus-within:border-[#0D5D43] rounded-2xl px-4 py-2.5 shadow-sm"
             >
               <Search className="w-4 h-4 text-[#0D5D43] shrink-0" aria-hidden="true" />
@@ -1298,9 +1305,10 @@ export function StorefrontView({
       )}
 
       {/* LEVEL 3: INSIDE GOVERNORATE + CITY — Stores, Proximity Badges & All 9 Divisions */}
-      {drillLevel === 'city_stores' && (
+      {(drillLevel === 'city_stores' || (drillLevel === 'governorates' && inlineHomeActive)) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 space-y-6">
           {/* Clean Breadcrumb */}
+          {drillLevel === 'city_stores' && (
           <div className="bg-white border border-[#DCE5DF] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
               <button
@@ -1356,6 +1364,7 @@ export function StorefrontView({
               </button>
             )}
           </div>
+          )}
 
           {/* City Switcher Strip (hidden for Damascus center-only) */}
           {selectedGovernorate.cities.length > 0 && (
