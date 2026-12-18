@@ -1889,137 +1889,51 @@ export function OwnerAdminPortal({
         </div>
       )}
 
-      {/* TAB: DOUBLE-ENTRY ACCOUNTING (PDF PAGE 35) */}
       {activeTab === 'accounting' && (
-        <div className="space-y-8 animate-fadeIn">
-          {/* System Status Indicators */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5">
-              <div className="text-xs text-[#5B554E] font-semibold">مطابقة البوابة اليوم</div>
-              <div className="flex items-center gap-2 mt-2">
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                  متطابقة 100%
-                </span>
-                <span className="text-xs text-[#5A6B63]">(Reconciled)</span>
-              </div>
-            </div>
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5">
-              <div className="text-xs text-[#5B554E] font-semibold">قيود غير متوازنة</div>
-              <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">0</div>
-              <div className="text-[11px] text-[#5A6B63]">مجموع المدين = مجموع الدائن دائماً</div>
-            </div>
-            <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-2xl p-5 flex items-center justify-between">
-              <div>
-                <div className="text-xs text-[#5B554E] font-semibold">الفترة الحالية</div>
-                <div className="text-sm font-bold text-[#141517] mt-1">ديسمبر 2026 (مفتوحة)</div>
-              </div>
-              <button
-                type="button"
-                className="px-3.5 py-2 rounded-xl bg-[#0D5D43] text-white text-xs font-bold hover:bg-[#0A4733] cursor-pointer"
-              >
-                إقفال الفترة
-              </button>
-            </div>
+        <div className="space-y-6 animate-fadeIn">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="font-bold">{lang === 'ar' ? 'الدفع الإلكتروني غير مفعّل' : 'Online payments are disabled'}</div>
+            <p className="mt-1 text-xs leading-6">{lang === 'ar'
+              ? 'الأرقام أدناه محسوبة من السجلات الموجودة فقط. قيمة الطلبات والعمولات ومستحقات المتاجر تقديرية وليست أموالاً محصلة أو إيرادات مكتسبة. لا توجد مطابقة بوابة أو قيود يومية حتى يتم ربط التحصيل والتحقق منه خادمياً.'
+              : 'Figures below are calculated only from existing records. Order value, platform fees and merchant net are estimates, not collected funds or earned revenue. No gateway reconciliation or journal entries exist until collections are integrated and verified server-side.'}</p>
           </div>
 
-          {/* Trial Balance Table (Page 35) */}
-          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-base text-[#16241E]">
-                  1. ميزان المراجعة المختصر (Trial Balance)
-                </h4>
-                <p className="text-xs text-[#5A6B63]">
-                  توازن دقيق للأصول والالتزامات وحقوق الملكية والإيرادات والمصروفات
-                </p>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            {[
+              { label: lang === 'ar' ? 'قيمة الطلبات المسجلة' : 'Recorded order value', value: orders.reduce((sum, order) => sum + (Number(order.subtotalUSD) || 0), 0) },
+              { label: lang === 'ar' ? 'عمولات تقديرية غير محصلة' : 'Estimated uncollected fees', value: orders.reduce((sum, order) => sum + (Number(order.platformFeeUSD) || 0), 0) },
+              { label: lang === 'ar' ? 'صافي المتاجر التقديري' : 'Estimated merchant net', value: orders.reduce((sum, order) => sum + (Number(order.merchantNetUSD) || 0), 0) },
+              { label: lang === 'ar' ? 'تحويلات مسجلة' : 'Recorded payouts', value: payouts.reduce((sum, payout) => sum + (Number(payout.amountUSD) || 0), 0) },
+            ].map((metric) => (
+              <div key={metric.label} className="rounded-xl border border-[#DCD7CB] bg-white p-5">
+                <div className="text-xs text-[#5B554E]">{metric.label}</div>
+                <div className="mt-2 text-xl font-bold tabular-nums text-[#0D5D43]">{formatMoney(metric.value, currency, lang)}</div>
+                <div className="mt-1 text-[10px] text-[#777]">{lang === 'ar' ? 'محسوب من البيانات المسجلة' : 'Calculated from recorded data'}</div>
               </div>
-              <span className="text-xs font-mono font-bold text-[#0D5D43] bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                متوازن: $119,410.00
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-right border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAF9] text-[#42544C] border-b border-[#DCE5DF]">
-                    <th className="py-3 px-4 font-bold">الرمز</th>
-                    <th className="py-3 px-4 font-bold">الحساب</th>
-                    <th className="py-3 px-4 font-bold text-left">مدين (Debit)</th>
-                    <th className="py-3 px-4 font-bold text-left">دائن (Credit)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EAEFEA] font-mono">
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">1200</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">مقاصة بوابة الدفع (Gateway Clearing)</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-emerald-800">$12,400.00</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">1110</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">حساب بنكي مركزي</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-emerald-800">$41,000.00</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">2100</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">أموال العملاء المحتجزة (قبل التسليم)</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$18,900.00</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">2200</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">مستحقات المتاجر (Merchant Payables)</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$86,300.00</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-[#0D5D43]">4100</td>
-                    <td className="py-2.5 px-4 font-sans text-[#16241E]">إيرادات عمولات المنصة المكتسبة</td>
-                    <td className="py-2.5 px-4 text-left text-gray-400">—</td>
-                    <td className="py-2.5 px-4 text-left font-bold text-amber-900">$14,210.00</td>
-                  </tr>
-                  <tr className="bg-[#FAF3E0] font-bold text-sm text-[#7A530E] border-t-2 border-[#D4AF37]">
-                    <td className="py-3 px-4 font-sans" colSpan={2}>المجموع المتوازن (Total)</td>
-                    <td className="py-3 px-4 text-left text-emerald-900">$119,410.00</td>
-                    <td className="py-3 px-4 text-left text-emerald-900">$119,410.00</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            ))}
           </div>
 
-          {/* Sample Immutable Journal Entry (Page 35) */}
-          <div className="bg-white border border-[#DCE5DF] rounded-3xl p-6 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-base text-[#16241E]">
-                  2. قيد تلقائي موثق JE-77120: تسليم SC-100228-A
-                </h4>
-                <p className="text-xs text-[#5A6B63]">
-                  المصدر: Suborder SC-100228-A • مفتاح منع التكرار نشط • غير قابل للتعديل (التصحيح بقيد عكسي فقط)
-                </p>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                موثق ومنفذ
-              </span>
-            </div>
+          <section className="rounded-2xl border border-[#DCD7CB] bg-white p-5 space-y-3">
+            <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'كشف الطلبات والتسويات المسجلة' : 'Orders & recorded settlements'}</h3>
+            {orders.length === 0 ? (
+              <p className="rounded-lg bg-[#F8FAF9] p-5 text-center text-xs text-[#5B554E]">{lang === 'ar' ? 'لا توجد طلبات مسجلة حالياً. لن تُنشأ قيود مالية افتراضية.' : 'No orders are currently recorded. No synthetic financial entries are created.'}</p>
+            ) : (
+              <div className="overflow-x-auto"><table className="w-full text-xs text-start">
+                <thead><tr className="border-b bg-[#F8FAF9]"><th className="p-3">{lang === 'ar' ? 'رقم الطلب' : 'Order'}</th><th className="p-3">{lang === 'ar' ? 'المتجر' : 'Store'}</th><th className="p-3">{lang === 'ar' ? 'الحالة' : 'Status'}</th><th className="p-3">{lang === 'ar' ? 'القيمة' : 'Order value'}</th><th className="p-3">{lang === 'ar' ? 'العمولة التقديرية' : 'Estimated fee'}</th><th className="p-3">{lang === 'ar' ? 'صافي المتجر التقديري' : 'Estimated merchant net'}</th><th className="p-3">{lang === 'ar' ? 'حالة الدفع' : 'Payment status'}</th></tr></thead>
+                <tbody>{orders.map((order) => <tr key={order.orderId} className="border-b"><td className="p-3 font-mono">{order.orderId}</td><td className="p-3">{order.storeName}</td><td className="p-3">{order.status}</td><td className="p-3 tabular-nums">{formatMoney(order.subtotalUSD, currency, lang)}</td><td className="p-3 tabular-nums">{formatMoney(order.platformFeeUSD, currency, lang)}</td><td className="p-3 tabular-nums">{formatMoney(order.merchantNetUSD, currency, lang)}</td><td className="p-3">{order.paymentStatus}</td></tr>)}</tbody>
+              </table></div>
+            )}
+          </section>
 
-            <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E2EAE5] text-xs font-mono space-y-2">
-              <div className="flex justify-between py-1 border-b border-[#EAEFEA]">
-                <span>2100 أموال العملاء المحتجزة (مدين)</span>
-                <span className="font-bold text-emerald-800">$100.00</span>
+          <section className="rounded-2xl border border-[#DCD7CB] bg-white p-5 space-y-3">
+            <h3 className="font-bold text-base text-[#16241E]">{lang === 'ar' ? 'سجل التحويلات الفعلية المدخلة' : 'Recorded payout history'}</h3>
+            {payouts.length === 0 ? <p className="text-xs text-[#777]">{lang === 'ar' ? 'لا توجد تحويلات مسجلة.' : 'No payouts recorded.'}</p> : payouts.map((payout) => (
+              <div key={payout.payoutId} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs">
+                <div><div className="font-bold">{payout.storeName}</div><div className="text-[#777]">{payout.referenceNumber} · {payout.payoutMethod}</div></div>
+                <div className="font-bold tabular-nums">{formatMoney(payout.amountUSD, currency, lang)}</div>
               </div>
-              <div className="flex justify-between py-1 border-b border-[#EAEFEA]">
-                <span>2200 مستحقات المتجر (دائن - صافي 90%)</span>
-                <span className="font-bold text-amber-900">$90.00</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span>4100 عمولة المنصة (دائن - 10%)</span>
-                <span className="font-bold text-amber-900">$10.00</span>
-              </div>
-            </div>
-          </div>
+            ))}
+          </section>
         </div>
       )}
 
