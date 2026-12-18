@@ -2098,43 +2098,45 @@ export function OwnerAdminPortal({
               <div className="p-4 rounded-2xl bg-[#F9FBFA] border border-[#E2EAE5] flex items-center justify-between">
                 <div>
                   <span className="font-bold text-xs text-[#16241E] block">إلزام MFA لكافة الأدوار الإدارية</span>
-                  <span className="text-[11px] text-[#5A6B63]">المصادقة الثنائية إجبارية للمالك والآدمن</span>
+                  <span className="text-[11px] text-[#5A6B63]">لم يتم ربط فرض المصادقة الثنائية تقنياً بعد.</span>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                  مفعّل إجبارياً
+                <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                  غير موصول
                 </span>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#F9FBFA] border border-[#E2EAE5] flex items-center justify-between">
                 <div>
                   <span className="font-bold text-xs text-[#16241E] block">تجميد الصرف 48 ساعة</span>
-                  <span className="text-[11px] text-[#5A6B63]">عند تغيير حساب شام كاش أو الآيبان البنكي للمتجر</span>
+                  <span className="text-[11px] text-[#5A6B63]">لا يوجد حالياً تحقق زمني أو قفل صرف آلي عند تغيير الحساب.</span>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                  نشط تلقائياً
+                <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                  غير موصول
                 </span>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#F9FBFA] border border-[#E2EAE5] flex items-center justify-between">
                 <div>
                   <span className="font-bold text-xs text-[#16241E] block">حد الصرف اليومي للآدمن</span>
-                  <span className="text-[11px] text-[#5A6B63]">أي مبلغ يتجاوز $3,000 يتطلب موافقة المالك شخصياً</span>
+                  <span className="text-[11px] text-[#5A6B63]">هذا حد مقترح للسياسة، ولم يتم فرضه برمجياً على عمليات الصرف.</span>
                 </div>
-                <span className="font-mono font-bold text-xs text-[#0D5D43] bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                  $3,000 / يومياً
+                <span className="font-mono font-bold text-xs text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                  غير مطبّق
                 </span>
               </div>
 
               <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between">
                 <div>
                   <span className="font-bold text-xs text-red-900 block">مفتاح الطوارئ: إيقاف كافة أوامر الصرف</span>
-                  <span className="text-[11px] text-red-700">تجميد فوري لجميع التحويلات في حال الاشتباه الأمني</span>
+                  <span className="text-[11px] text-red-700">ميزة الإيقاف الشامل غير موصولة؛ لا تستخدم هذا القسم كإجراء طوارئ فعلي.</span>
                 </div>
                 <button
                   type="button"
-                  className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer"
+                  disabled
+                  title="Emergency payout freeze is not implemented"
+                  className="px-3.5 py-1.5 rounded-xl bg-gray-400 text-white font-bold text-xs cursor-not-allowed opacity-70"
                 >
-                  تفعيل التجميد
+                  غير متاح حالياً
                 </button>
               </div>
             </div>
