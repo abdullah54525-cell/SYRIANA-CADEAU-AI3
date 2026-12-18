@@ -549,10 +549,14 @@ export function OwnerAdminPortal({
         field === 'canTrackDeliveries' ? !staff.canTrackDeliveries : staff.canTrackDeliveries,
       canManageCatalog:
         field === 'canManageCatalog' ? !staff.canManageCatalog : staff.canManageCatalog,
-      canManageAccounting: staff.canManageAccounting,
-      canExecutePayouts: staff.canExecutePayouts,
-      canManageTeam: staff.canManageTeam,
-      canAccessHighMgmtChat: staff.canAccessHighMgmtChat,
+      canManageAccounting:
+        field === 'canManageAccounting' ? !staff.canManageAccounting : Boolean(staff.canManageAccounting),
+      canExecutePayouts:
+        field === 'canExecutePayouts' ? !staff.canExecutePayouts : Boolean(staff.canExecutePayouts),
+      canManageTeam:
+        field === 'canManageTeam' ? !staff.canManageTeam : Boolean(staff.canManageTeam),
+      canAccessHighMgmtChat:
+        field === 'canAccessHighMgmtChat' ? !staff.canAccessHighMgmtChat : Boolean(staff.canAccessHighMgmtChat),
     });
     setStaffList(await fetchAllStaffPermissions());
   };
