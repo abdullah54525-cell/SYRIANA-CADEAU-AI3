@@ -259,6 +259,13 @@ export function StorefrontView({
     return [...matchingLive, ...flagship];
   }, [liveGovernorateProducts, selectedGovernorate.id, selectedCityObj]);
 
+  // The homepage carousel must obey exactly the same governorate/city scope as
+  // the divisions below. It must never expose a product from another city.
+  const liveProductsInSelection = useMemo(
+    () => allProductsInSelection.filter((item) => !item.isFlagshipSeed),
+    [allProductsInSelection]
+  );
+
   const storesInCurrentCity = useMemo(() => {
     const map = new Map<string, { storeName: string; city: string; productCount: number; categories: Set<string> }>();
     allProductsInSelection.forEach((p) => {
@@ -1179,7 +1186,7 @@ export function StorefrontView({
             </div>
           </section>
 
-          {liveAllProducts.length > 0 && (
+              {liveProductsInSelection.length > 0 && (
             <section className="rounded-[28px] bg-gradient-to-br from-[#0d5d43] via-[#177a59] to-[#0a4733] p-4 sm:p-6 space-y-5 shadow-[0_16px_40px_rgba(13,93,67,0.2)]">
               <div className="flex items-center justify-between gap-3 text-white">
                 <div className="flex items-center gap-2.5">
@@ -1193,7 +1200,7 @@ export function StorefrontView({
                 </div>
               </div>
               <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1">
-                {liveAllProducts.slice(0, 8).map((product) => (
+                {liveProductsInSelection.slice(0, 8).map((product) => (
                   <article key={product.productId} className="relative min-w-[218px] sm:min-w-[240px] snap-start overflow-hidden rounded-2xl bg-white border border-white/30 shadow-lg">
                     <div className="relative aspect-[4/3] bg-[#e3ede7]">
                       <img src={product.imageUrl} alt={lang === 'ar' ? product.titleAr : product.titleEn} className="w-full h-full object-cover" />
@@ -1352,7 +1359,22 @@ export function StorefrontView({
 
           {/* City Switcher Strip (hidden for Damascus center-only) */}
           {selectedGovernorate.cities.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-white border border-[#DCE5DF] rounded-2xl p-3.5 space-y-2.5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#0D5D43]">
+                  {lang === 'ar' ? 'اختر مدينة التوصيل' : 'Choose your delivery city'}
+                </div>
+                <div className="text-[11px] text-[#5A6B63]">
+                  {selectedCityObj
+                    ? lang === 'ar'
+                      ? `المدينة المحددة: ${selectedCityObj.ar}`
+                      : `Selected city: ${selectedCityObj.en}`
+                    : lang === 'ar'
+                      ? 'جميع مدن المحافظة'
+                      : 'All cities in the governorate'}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleEnterCity(null)}
@@ -1364,7 +1386,7 @@ export function StorefrontView({
               >
                 {t.steps.allCities}
               </button>
-              {selectedGovernorate.cities.map((c) => {
+              {selectedGovernorate.cities.map((c, index) => {
                 const active = selectedCityObj?.en === c.en;
                 return (
                   <button
@@ -1377,10 +1399,16 @@ export function StorefrontView({
                         : 'bg-white border border-[#DCE5DF] text-[#42544C] hover:border-[#0D5D43]'
                     }`}
                   >
-                    {c[lang]}
+                    <span>{c[lang]}</span>
+                    {(selectedGovernorate.hubCity?.en === c.en || (!selectedGovernorate.hubCity && index === 0)) && (
+                      <span className={`ms-1 text-[9px] ${active ? 'text-[#D6EDE2]' : 'text-[#0D5D43]'}`}>
+                        {lang === 'ar' ? 'المركز' : 'Center'}
+                      </span>
+                    )}
                   </button>
                 );
               })}
+              </div>
             </div>
           )}
 
@@ -1453,6 +1481,7 @@ export function StorefrontView({
                   key={cat.id}
                   type="button"
                   onClick={() => handleChooseCategory(cat.id)}
+                  disabled={count === 0}
                 className={`group relative rounded-3xl bg-white p-2.5 text-center min-h-[170px] flex flex-col justify-between border transition-all cursor-pointer ${
                     active
                       ? 'ring-2 ring-[#0D5D43] border-[#0D5D43] shadow-md'
@@ -1464,7 +1493,7 @@ export function StorefrontView({
                       count > 0 ? 'bg-[#EAF4EE] text-[#0D5D43]' : 'bg-[#F1F0EC] text-[#9AA6A0]'
                     }`}
                   >
-                    {count > 0 ? count : lang === 'ar' ? 'فارغ' : 'empty'}
+                    {count > 0 ? count : lang === 'ar' ? 'غير متاح حاليًا' : 'Currently unavailable'}
                   </span>
                   <div className={`mx-auto w-full aspect-square rounded-full overflow-hidden border-4 ${active ? 'border-[#0D5D43]' : 'border-[#EAF3ED]'} bg-[#E3EDE7]`}>
                     <img
@@ -1477,7 +1506,11 @@ export function StorefrontView({
                   <div className="px-1 pb-1">
                     <div className={`text-xs font-bold leading-tight line-clamp-2 ${active ? 'text-[#0D5D43]' : 'text-[#16241E]'}`}>{cat.label[lang]}</div>
                     <div className="text-[10px] text-[#5A6B63] line-clamp-1 mt-0.5">
-                      {count > 0 ? cat.subLabel[lang] : lang === 'ar' ? 'ينتظر متاجر هذه المحافظة' : 'Waiting for stores here'}
+                      {count > 0
+                        ? cat.subLabel[lang]
+                        : lang === 'ar'
+                          ? `لا يوجد متجر في ${selectedCityObj?.ar || selectedGovernorate.name.ar}`
+                          : `No store in ${selectedCityObj?.en || selectedGovernorate.name.en}`}
                     </div>
                   </div>
                 </button>
