@@ -1,13 +1,13 @@
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { auth, storage } from '../firebase';
 
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const safeSegment = (value: string) =>
   value.trim().replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80) || 'image';
 
 async function prepareImage(file: File): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new Error('يرجى اختيار ملف صورة فقط.');
-  if (file.size > MAX_IMAGE_BYTES) throw new Error('حجم الصورة يجب ألا يتجاوز 8 ميغابايت.');
+  if (file.size >= MAX_IMAGE_BYTES) throw new Error('حجم الصورة يجب أن يكون أقل من 5 ميغابايت.');
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('تعذرت قراءة الصورة.'));
