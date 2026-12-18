@@ -22,7 +22,7 @@ async function prepareImage(file: File): Promise<Blob> {
         const ctx = canvas.getContext('2d');
         if (!ctx) return reject(new Error('تعذر تجهيز الصورة.'));
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('تعذر ضغط الصورة.')), 'image/jpeg', 0.84);
+        canvas.toBlob((blob) => blob && blob.size < 5 * 1024 * 1024 ? resolve(blob) : reject(new Error('الصورة بعد الضغط يجب أن تكون أقل من 5 ميغابايت.')), 'image/jpeg', 0.84);
       };
       image.src = String(reader.result);
     };
