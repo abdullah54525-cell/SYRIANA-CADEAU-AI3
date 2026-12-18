@@ -1030,20 +1030,17 @@ export async function fetchScaleCounts(): Promise<{
   totalStores: number;
   totalOrders: number;
 }> {
-  try {
-    const [uSnap, sSnap, oSnap] = await Promise.all([
-      getCountFromServer(collection(db, 'users')),
-      getCountFromServer(collection(db, 'stores')),
-      getCountFromServer(collection(db, 'orders')),
-    ]);
-    return {
-      totalUsers: uSnap.data().count,
-      totalStores: sSnap.data().count,
-      totalOrders: oSnap.data().count,
-    };
-  } catch {
-    return { totalUsers: 0, totalStores: 0, totalOrders: 0 };
-  }
+  // Never turn a Firestore permission/quota/network failure into fake zero metrics.
+  const [uSnap, sSnap, oSnap] = await Promise.all([
+    getCountFromServer(collection(db, 'users')),
+    getCountFromServer(collection(db, 'stores')),
+    getCountFromServer(collection(db, 'orders')),
+  ]);
+  return {
+    totalUsers: uSnap.data().count,
+    totalStores: sSnap.data().count,
+    totalOrders: oSnap.data().count,
+  };
 }
 
 // --- Platform content: banners, featured stores, offers (owner / admin / staff managed) ---
