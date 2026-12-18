@@ -738,13 +738,13 @@ export function OwnerAdminPortal({
             <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-5">
               <div className="flex items-center gap-2 text-xs text-[#5B554E]">
                 <Banknote className="w-4 h-4 text-[#007A3D]" />
-                <span>{lang === 'ar' ? 'إجمالي الأموال المستلمة' : 'Gross Funds Collected'}</span>
+                <span>{lang === 'ar' ? 'قيمة الطلبات المسجلة' : 'Recorded Order Value'}</span>
               </div>
               <div className="text-2xl font-bold text-[#007A3D] mt-2 tabular-nums">
                 {formatMoney(treasurySummary.totalCollectedUSD, currency, lang)}
               </div>
               <div className="text-[11px] text-[#7D756C] mt-1">
-                {lang === 'ar' ? 'عمولة المنصة (١٠٪): ' : 'Platform Fee (10%): '}
+                {lang === 'ar' ? 'عمولة تقديرية غير محصلة (١٠٪): ' : 'Estimated platform fee (not collected, 10%): '}
                 {formatMoney(treasurySummary.platformRevenueUSD, currency, lang)}
               </div>
             </div>
@@ -758,9 +758,65 @@ export function OwnerAdminPortal({
                 {formatMoney(treasurySummary.remainingOwedUSD, currency, lang)}
               </div>
               <div className="text-[11px] text-[#7D756C] mt-1">
-                {lang === 'ar' ? 'تم تحويل: ' : 'Transferred: '}
+                {lang === 'ar' ? 'تحويلات مسجلة للمتاجر: ' : 'Recorded merchant transfers: '}
                 {formatMoney(treasurySummary.totalTransferredUSD, currency, lang)}
               </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="font-bold">{lang === 'ar' ? 'بوابة الدفع متوقفة حالياً' : 'Online payments are currently disabled'}</div>
+            <p className="mt-1 text-xs leading-6">{lang === 'ar'
+              ? 'الأرقام المالية أدناه تمثل قيماً وقيوداً مسجلة داخل النظام فقط، ولا تعني أن أموال العملاء تم تحصيلها. لن يتم اعتبار أي طلب مدفوع قبل ربط وسيط دفع والتحقق الخادمي.'
+              : 'Financial figures below represent records in the system only; they do not mean customer funds were collected. No order is treated as paid until a payment provider is integrated and verified server-side.'}</p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'إجمالي الطلبات' : 'Total Orders'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{orders.length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'كل الحالات المسجلة' : 'All recorded statuses'}</div>
+            </div>
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'طلبات بانتظار المتجر' : 'Awaiting Merchant'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{orders.filter((o) => o.status === 'pending_merchant').length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'تحتاج قبولاً أو رفضاً' : 'Need acceptance or rejection'}</div>
+            </div>
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'متاجر بانتظار الموافقة' : 'Stores Awaiting Approval'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{pendingStores.length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'طلبات تسجيل المتاجر' : 'Store registration requests'}</div>
+            </div>
+            <div className="bg-white border border-[#DCD7CB] rounded-xl p-4">
+              <div className="text-xs text-[#5B554E]">{lang === 'ar' ? 'الشكاوى المفتوحة' : 'Open Support Issues'}</div>
+              <div className="mt-2 text-2xl font-bold tabular-nums">{issues.filter((issue) => issue.status !== 'resolved').length.toLocaleString()}</div>
+              <div className="mt-1 text-[11px] text-[#7D756C]">{lang === 'ar' ? 'تحتاج متابعة الفريق' : 'Require team follow-up'}</div>
+            </div>
+          </div>
+
+          <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'ملخص التشغيل' : 'Operations Snapshot'}</h2>
+              <span className="text-[11px] text-[#7D756C]">{lang === 'ar' ? 'بيانات مباشرة حسب صلاحيات حسابك' : 'Live data within your account permissions'}</span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              {[
+                { label: lang === 'ar' ? 'طلبات قيد التجهيز' : 'Preparing', value: orders.filter((o) => o.status === 'preparing').length },
+                { label: lang === 'ar' ? 'طلبات مع المتجر للتسليم' : 'Out for Delivery', value: orders.filter((o) => o.status === 'out_for_delivery').length },
+                { label: lang === 'ar' ? 'طلبات مكتملة' : 'Delivered', value: orders.filter((o) => o.status === 'delivered').length },
+                { label: lang === 'ar' ? 'تحويلات مسجلة' : 'Recorded Payouts', value: payouts.length },
+              ].map((item) => (
+                <div key={item.label} className="rounded-lg border border-[#E5E0D5] bg-white p-3">
+                  <div className="text-[#5B554E]">{item.label}</div>
+                  <div className="mt-2 text-xl font-bold tabular-nums text-[#0D5D43]">{item.value.toLocaleString()}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setActiveTab('orders')} className="rounded-lg bg-[#0D5D43] px-4 py-2 text-xs font-semibold text-white">{lang === 'ar' ? 'فتح إدارة الطلبات' : 'Open Orders'}</button>
+              <button type="button" onClick={() => setActiveTab('stores')} className="rounded-lg border border-[#DCD7CB] bg-white px-4 py-2 text-xs font-semibold">{lang === 'ar' ? 'إدارة المتاجر' : 'Manage Stores'}</button>
+              <button type="button" onClick={() => setActiveTab('accounting')} className="rounded-lg border border-[#DCD7CB] bg-white px-4 py-2 text-xs font-semibold">{lang === 'ar' ? 'لوحة المحاسبة' : 'Accounting'}</button>
+              <button type="button" onClick={() => setActiveTab('staff')} className="rounded-lg border border-[#DCD7CB] bg-white px-4 py-2 text-xs font-semibold">{lang === 'ar' ? 'الموظفون والصلاحيات' : 'Staff & Permissions'}</button>
             </div>
           </div>
 
