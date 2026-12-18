@@ -43,6 +43,17 @@ export function PlatformCatalogPanel({ lang, config, onSave }: Props) {
   const persistConfig = async (nextConfig: PlatformCatalogConfig, successMessage?: string) => {
     setBusy(true);
     setMessage('');
+    const imageUrls = [
+      ...Object.values(nextConfig.governorateImages || {}),
+      ...Object.values(nextConfig.categoryImages || {}),
+      ...(nextConfig.customCategories || []).map((item) => item.image || ''),
+      ...(nextConfig.heroSlides || []).map((item) => item.image || ''),
+    ].filter(Boolean);
+    if (imageUrls.some((url) => !/^https:\/\//i.test(url))) {
+      setBusy(false);
+      setMessage(lang === 'ar' ? 'روابط الصور يجب أن تبدأ بـ https://.' : 'Image URLs must start with https://.');
+      return false;
+    }
     try {
       await onSave(nextConfig);
       setDraft(nextConfig);
