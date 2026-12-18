@@ -51,6 +51,7 @@ import {
   StoreCategory,
   StoreProduct,
   UserProfile,
+  PlatformCatalogConfig,
 } from '../types';
 import { playOrderAlertSound } from '../utils/soundAlert';
 import { uploadImageFromDevice } from '../services/mediaService';
@@ -61,6 +62,7 @@ interface MerchantPortalProps {
   firebaseUser: AppUser | null;
   profile: UserProfile | null;
   onProfileUpdated: (p: UserProfile) => void;
+  platformCatalog?: PlatformCatalogConfig;
 }
 
 const PRESET_PRODUCT_IMAGES = [
@@ -83,6 +85,7 @@ export function MerchantPortal({
   firebaseUser,
   profile,
   onProfileUpdated,
+  platformCatalog,
 }: MerchantPortalProps) {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authEmail, setAuthEmail] = useState('');
