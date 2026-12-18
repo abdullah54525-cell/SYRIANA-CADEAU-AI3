@@ -38,6 +38,9 @@ try {
       active: true,
       canManageAccounting: true,
     });
+    await setDoc(doc(db, 'orders', 'order_private'), {
+      orderId: 'order_private', customerUid: 'customer_private', merchantUid: 'merchant_owner', status: 'pending_merchant',
+    });
     await setDoc(doc(db, 'payouts', 'payout_existing'), {
       payoutId: 'payout_existing',
       merchantUid,
@@ -83,6 +86,8 @@ try {
   await assertSucceeds(getDoc(doc(customerDb, 'users', customerUid)));
   await assertFails(getDoc(doc(staffDb, 'users', customerUid)));
   await assertSucceeds(getDoc(doc(ownerDb, 'users', customerUid)));
+  await assertFails(getDoc(doc(staffDb, 'orders', 'order_private')));
+  await assertFails(getDoc(doc(accountantDb, 'orders', 'order_private')));
 
   await assertFails(setDoc(doc(merchantDb, 'payouts', 'merchant_attempt'), {
     merchantUid,
@@ -104,6 +109,16 @@ try {
   await assertFails(setDoc(doc(customerDb, 'orders', 'client_created_order'), {
     customerUid,
     status: 'paid',
+  }));
+
+  const expense = {
+    category: 'rent', description: 'Office rent', amountUSD: 500,
+    createdByUid: accountantUid, createdByEmail: 'accountant@example.com',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  };
+  await assertSucceeds(setDoc(doc(accountantDb, 'accountingEntries', 'valid_expense'), expense));
+  await assertFails(setDoc(doc(accountantDb, 'accountingEntries', 'injected_expense'), {
+    ...expense, approved: true, payoutStatus: 'paid',
   }));
 
   const batch = writeBatch(staffDb);
