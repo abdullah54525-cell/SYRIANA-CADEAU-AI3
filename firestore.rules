@@ -48,7 +48,10 @@ service cloud.firestore {
       allow delete: if owner();
     }
     match /stores/{id} {
-      allow read: if owner() || staff() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      // Store bank details must be migrated out before staff may read store documents.
+      allow read: if owner()
+        || (staff() && !('payoutAccount' in resource.data) && !('payoutMethod' in resource.data))
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
       // Only the owner may create an already-approved store. Staff-created and
       // merchant-created stores must enter the pending review queue.
       allow create: if owner()
@@ -135,8 +138,15 @@ service cloud.firestore {
       allow delete: if owner();
     }
 
+    match /storePrivateFinance/{storeId} {
+      allow read: if owner() || ownsStore(storeId) || perm('canViewPayoutAccounts');
+      allow create, update: if owner() || ownsStore(storeId);
+      allow delete: if owner();
+    }
     match /payouts/{id} {
-      allow read: if owner() || perm('canManageAccounting')
+      // Historical bank-account fields must be removed by the owner migration.
+      allow read: if owner()
+        || (perm('canManageAccounting') && !('payoutAccount' in resource.data))
         || (signedIn() && resource.data.merchantUid == request.auth.uid);
       allow write: if owner();
     }
