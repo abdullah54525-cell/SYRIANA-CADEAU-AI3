@@ -633,7 +633,7 @@ export function OwnerAdminPortal({
         ? 'التحويلات المالية متوقفة مؤقتاً حتى ربط خدمة مالية آمنة على الخادم. لم يتم تنفيذ أي تحويل.'
         : 'Payouts are temporarily disabled until a secure server-side financial service is connected. No transfer was executed.'
     );
-  };;
+  };
 
   const tab = (key: AdminTab, label: string): { key: AdminTab; label: string } => ({ key, label });
   const tabs: Array<{ key: AdminTab; label: string }> = [
@@ -1717,6 +1717,11 @@ export function OwnerAdminPortal({
                 ? 'تنفيذ تحويل مالي لمتجر (IBAN / كاش شام)'
                 : 'Execute Financial Payout Transfer to Store'}
             </h2>
+            <p className="text-sm text-amber-700">
+              {lang === 'ar'
+                ? 'تم إيقاف التحويلات من لوحة المتصفح مؤقتاً لحماية أرصدة التجار. سيُعاد تفعيلها بعد ربط خدمة مالية آمنة على الخادم.'
+                : 'Browser-based payouts are temporarily disabled to protect merchant balances. They will be re-enabled after a secure server-side financial service is connected.'}
+            </p>
 
             {payoutStatusMsg && (
               <div className="p-3 rounded-lg bg-[#EAF4EE] border border-[#007A3D]/40 text-xs text-[#073B21]">
