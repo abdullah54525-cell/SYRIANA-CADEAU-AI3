@@ -248,7 +248,7 @@ export function MerchantPortal({
 
   const readableAuthError = (error: unknown): string => {
     const raw = error instanceof Error ? error.message : String(error);
-    const code = raw.match(/auth\\/[a-z-]+/)?.[0] || '';
+    const code = raw.match(/auth\/[a-z-]+/)?.[0] || '';
     const messages: Record<string, { ar: string; en: string }> = {
       'auth/email-already-in-use': { ar: 'هذا البريد مسجل مسبقاً. اختر «دخول التاجر» بدلاً من إنشاء حساب جديد.', en: 'This email is already registered. Choose Merchant Sign In instead.' },
       'auth/invalid-email': { ar: 'صيغة البريد الإلكتروني غير صحيحة.', en: 'The email address is invalid.' },
