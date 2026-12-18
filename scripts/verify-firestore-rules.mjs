@@ -125,8 +125,48 @@ try {
     email: 'customer@example.com',
     email_verified: true,
   }).firestore();
+  const newMerchantUid = 'new_merchant_signup';
+  const newMerchantDb = testEnv.authenticatedContext(newMerchantUid, {
+    email: 'new-merchant@example.com',
+    email_verified: false,
+  }).firestore();
 
   await assertSucceeds(getDoc(doc(customerDb, 'users', customerUid)));
+  // A new merchant can create their own profile and submit a pending store
+  // registration. Publishing remains disabled until owner/staff approval.
+  await assertSucceeds(setDoc(doc(newMerchantDb, 'users', newMerchantUid), {
+    uid: newMerchantUid,
+    role: 'merchant',
+    fullName: 'New Merchant',
+    email: 'new-merchant@example.com',
+    phone: '+963900000001',
+    residenceLocation: 'Syria',
+  }));
+  const merchantStoreBatch = writeBatch(newMerchantDb);
+  merchantStoreBatch.set(doc(newMerchantDb, 'stores', 'new_merchant_store'), {
+    storeId: 'new_merchant_store',
+    ownerUid: newMerchantUid,
+    storeName: 'New Merchant Store',
+    ownerName: 'New Merchant',
+    email: 'new-merchant@example.com',
+    phone: '+963900000001',
+    governorateId: 'damascus',
+    city: 'Damascus',
+    category: 'gifts',
+    status: 'pending',
+    canPublishProducts: false,
+    expressVerified: false,
+  });
+  merchantStoreBatch.set(doc(newMerchantDb, 'storePublicProfiles', 'new_merchant_store'), {
+    storeId: 'new_merchant_store',
+    ownerUid: newMerchantUid,
+    storeName: 'New Merchant Store',
+    governorateId: 'damascus',
+    city: 'Damascus',
+    category: 'gifts',
+    updatedAt: new Date(),
+  });
+  await assertSucceeds(merchantStoreBatch.commit());
   await assertFails(getDoc(doc(staffDb, 'users', customerUid)));
   await assertSucceeds(getDoc(doc(ownerDb, 'users', customerUid)));
   await assertFails(getDoc(doc(unverifiedOwnerDb, 'users', customerUid)));
