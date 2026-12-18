@@ -90,7 +90,7 @@ export function CustomerMerchantChatModal({
     }
   };
 
-  const handleCreateCustomQuote = (e: React.FormEvent) => {
+  const handleCreateCustomQuote = async (e: React.FormEvent) => {
     e.preventDefault();
     const amount = parseFloat(quoteAmount);
     if (!quoteTitle.trim() || isNaN(amount) || amount <= 0) return;
@@ -107,34 +107,42 @@ export function CustomerMerchantChatModal({
       createdAt: Date.now(),
     };
 
-    sendChatMessage({
-      channelId,
-      senderId: currentUser?.uid || `merchant-${storeId}`,
-      senderName: storeName,
-      senderRole: 'merchant',
-      text: `عرض سعر إضافي مخصص متفق عليه: "${quote.title}" بقيمة $${amount.toFixed(2)}. يمكنك إضافته لسلتك الآن.`,
-      customQuote: quote,
-    });
-
-    setQuoteDialogOpen(false);
+    try {
+      await sendChatMessage({
+        channelId,
+        senderId: currentUser?.uid || `merchant-${storeId}`,
+        senderName: storeName,
+        senderRole: 'merchant',
+        text: `عرض سعر إضافي مخصص متفق عليه: "${quote.title}" بقيمة ${amount.toFixed(2)}. يمكنك إضافته لسلتك الآن.`,
+        customQuote: quote,
+      });
+      setQuoteDialogOpen(false);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+      return;
+    }
     setQuoteTitle('');
     setQuoteAmount('');
     setQuoteDetails('');
   };
 
-  const handleAcceptQuote = (quote: CustomQuote) => {
+  const handleAcceptQuote = async (quote: CustomQuote) => {
     if (!onAddQuoteToCart) return;
     const product = convertQuoteToCartProduct(quote);
     onAddQuoteToCart(product);
 
     // Send confirmation in chat
-    sendChatMessage({
-      channelId,
-      senderId: currentUser?.uid || 'customer-guest',
-      senderName: profile?.fullName || 'العميل',
-      senderRole: 'customer',
-      text: `✅ تم قبول التخصيص وإضافة "${quote.title}" ($${quote.amountUSD}) إلى سلة المشتريات بنجاح.`,
-    });
+    try {
+      await sendChatMessage({
+        channelId,
+        senderId: currentUser?.uid || 'customer-guest',
+        senderName: profile?.fullName || 'العميل',
+        senderRole: 'customer',
+        text: `✅ تم قبول التخصيص وإضافة "${quote.title}" (${quote.amountUSD}) إلى سلة المشتريات بنجاح.`,
+      });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const toggleMute = () => {
