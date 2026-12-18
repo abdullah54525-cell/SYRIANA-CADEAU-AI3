@@ -10,8 +10,7 @@ service firebase.storage {
     function catalogStaff() {
       return signedIn()
         && firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.active == true
-        && (firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.canManageCatalog == true
-          || firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.roleType == 'admin');
+        && firestore.get(/databases/(default)/documents/staffPermissions/$(request.auth.uid)).data.canManageCatalog == true;
     }
     function validImage() {
       return request.resource != null
