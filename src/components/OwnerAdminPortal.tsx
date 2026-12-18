@@ -154,17 +154,17 @@ export function OwnerAdminPortal({
   const [staffStatusMsg, setStaffStatusMsg] = useState('');
   const [staffErrorMsg, setStaffErrorMsg] = useState('');
   const [permFlags, setPermFlags] = useState({
-    canAddStores: true,
-    canRemoveStores: true,
-    canApproveStores: true,
-    canMonitorOrders: true,
-    canResolveIssues: true,
-    canTrackDeliveries: true,
-    canManageCatalog: true,
-    canManageAccounting: true,
-    canExecutePayouts: true,
-    canManageTeam: true,
-    canAccessHighMgmtChat: true,
+    canAddStores: false,
+    canRemoveStores: false,
+    canApproveStores: false,
+    canMonitorOrders: false,
+    canResolveIssues: false,
+    canTrackDeliveries: false,
+    canManageCatalog: false,
+    canManageAccounting: false,
+    canExecutePayouts: false,
+    canManageTeam: false,
+    canAccessHighMgmtChat: false,
   });
 
   // Owner Direct Add & Activate Store Form
