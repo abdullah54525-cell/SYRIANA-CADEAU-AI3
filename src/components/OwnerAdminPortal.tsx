@@ -38,6 +38,7 @@ import {
   registerMerchantStore,
   removeStaffPermission,
   removeAdminRecord,
+  clearAllNonOwnerAdminAccounts,
   removeStoreByStaffOrOwner,
   resolveIssueTicket,
   staffUpdateDeliveryTracking,
@@ -1238,6 +1239,36 @@ export function OwnerAdminPortal({
           </div>
 
           <div className="bg-[#FCFBF8] border border-[#DCD7CB] rounded-xl p-6 space-y-4">
+            {isOwner && (
+              <div className="rounded-lg border border-red-300 bg-red-50 p-4 space-y-2">
+                <h3 className="font-bold text-sm text-red-900">{lang === 'ar' ? 'تنظيف حسابات الإدارة غير حساب المالك' : 'Clear non-owner administration accounts'}</h3>
+                <p className="text-xs text-red-900">{lang === 'ar' ? 'يزيل جميع سجلات صلاحيات الموظفين والأدمن غير المالك، ويحوّل ملفات المستخدمين ذات دور الإدارة إلى عميل. لا يمس حساب المالك أو حسابات التجار والعملاء أو المتاجر أو الطلبات أو السجلات المالية. لا يحذف هويات تسجيل الدخول من Firebase Authentication.' : 'Removes every non-owner staff/admin permission record and demotes admin-role profiles to customer. Preserves the owner, merchants, customers, stores, orders and financial records. Firebase Authentication identities are not deleted.'}</p>
+                <button type="button" disabled={staffBusy} onClick={async () => {
+                  if (!window.confirm(lang === 'ar' ? 'تأكيد إزالة جميع صلاحيات حسابات الإدارة غير حساب المالك؟ سيبقى حساب المالك وحده بصلاحيات الإدارة.' : 'Confirm removing all non-owner administrative access? The owner account will be preserved.')) return;
+                  setStaffBusy(true);
+                  setStaffErrorMsg('');
+                  setStaffStatusMsg('');
+                  try {
+                    const result = await clearAllNonOwnerAdminAccounts();
+                    const [updatedStaff, updatedUsers, updatedAdmins] = await Promise.all([
+                      fetchAllStaffPermissions(), fetchAllUsersForOwner(), fetchAllAdminRecords(),
+                    ]);
+                    setStaffList(updatedStaff);
+                    setUsers(updatedUsers);
+                    setAdminRecords(updatedAdmins);
+                    setStaffStatusMsg(lang === 'ar'
+                      ? `اكتمل التنظيف: إزالة ${result.staff} سجل موظف و${result.admins} سجل أدمن، وتحويل ${result.demotedUsers} ملف إدارة إلى عميل. بقي حساب المالك.`
+                      : `Cleanup complete: removed ${result.staff} staff records and ${result.admins} admin records; demoted ${result.demotedUsers} profiles. Owner preserved.`);
+                  } catch (error) {
+                    setStaffErrorMsg(error instanceof Error ? error.message : 'Administrative cleanup failed');
+                  } finally {
+                    setStaffBusy(false);
+                  }
+                }} className="px-3 py-2 rounded bg-red-700 text-white text-xs font-bold disabled:opacity-50">
+                  {staffBusy ? (lang === 'ar' ? 'جارٍ التنظيف...' : 'Cleaning...') : (lang === 'ar' ? 'إزالة جميع حسابات الإدارة غير المالك' : 'Remove all non-owner admin access')}
+                </button>
+              </div>
+            )}
             {adminRecords.filter((record) => !isOwnerEmail(record.email)).length > 0 && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2">
                 <h3 className="font-bold text-sm text-amber-900">{lang === 'ar' ? 'سجلات أدمن قديمة قابلة للإزالة' : 'Legacy admin records'}</h3>
