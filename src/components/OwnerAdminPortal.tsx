@@ -1823,7 +1823,7 @@ export function OwnerAdminPortal({
                     <th className="py-2 text-start">{lang === 'ar' ? 'حساب التحويل' : 'Payout Account'}</th>
                     <th className="py-2 text-start">{lang === 'ar' ? 'صافي المستحق' : 'Net Owed'}</th>
                     <th className="py-2 text-start">{lang === 'ar' ? 'تم تحويله' : 'Paid Out'}</th>
-                    <th className="py-2 text-start">{lang === 'ar' ? 'المتبقي' : 'Remaining'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'الرصيد التقديري غير المستحق بعد' : 'Estimated balance (not yet payable)'}</th>
                     <th className="py-2 text-start">{lang === 'ar' ? 'كشف حساب' : 'Statement'}</th>
                   </tr>
                 </thead>
@@ -1901,25 +1901,25 @@ export function OwnerAdminPortal({
               <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="p-3 bg-[#F4F2EC] rounded-lg">
-                    <div className="text-[#5B554E]">{lang === 'ar' ? 'إجمالي المقبوضات' : 'Collected'}</div>
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'قيمة الطلبات المسجلة (غير مدفوعة)' : 'Recorded order value (unpaid)'}</div>
                     <div className="font-bold text-sm tabular-nums">
                       {formatMoney(treasurySummary.totalCollectedUSD, currency, lang)}
                     </div>
                   </div>
                   <div className="p-3 bg-[#F4F2EC] rounded-lg">
-                    <div className="text-[#5B554E]">{lang === 'ar' ? 'أرباح المنصة' : 'Platform Fee'}</div>
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'عمولة المنصة التقديرية غير المحصلة' : 'Estimated platform fee (not collected)'}</div>
                     <div className="font-bold text-sm text-[#007A3D] tabular-nums">
                       {formatMoney(treasurySummary.platformRevenueUSD, currency, lang)}
                     </div>
                   </div>
                   <div className="p-3 bg-[#F4F2EC] rounded-lg">
-                    <div className="text-[#5B554E]">{lang === 'ar' ? 'المحول للمتاجر' : 'Paid to Stores'}</div>
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'التحويلات المسجلة للمتاجر' : 'Recorded store transfers'}</div>
                     <div className="font-bold text-sm text-[#141517] tabular-nums">
                       {formatMoney(treasurySummary.totalTransferredUSD, currency, lang)}
                     </div>
                   </div>
                   <div className="p-3 bg-[#F4F2EC] rounded-lg">
-                    <div className="text-[#5B554E]">{lang === 'ar' ? 'رصيد متبقي للمتاجر' : 'Remaining Owed'}</div>
+                    <div className="text-[#5B554E]">{lang === 'ar' ? 'الحصة التقديرية المتبقية (غير مستحقة للدفع بعد)' : 'Estimated remaining merchant share (not yet payable)'}</div>
                     <div className="font-bold text-sm text-[#CE1126] tabular-nums">
                       {formatMoney(treasurySummary.remainingOwedUSD, currency, lang)}
                     </div>
@@ -1939,19 +1939,19 @@ export function OwnerAdminPortal({
                     {row && (
                       <div className="grid grid-cols-3 gap-3">
                         <div className="p-3 bg-[#F4F2EC] rounded-lg">
-                          <div className="text-[#5B554E]">{lang === 'ar' ? 'صافي المستحق' : 'Net'}</div>
+                          <div className="text-[#5B554E]">{lang === 'ar' ? 'الصافي التقديري غير المحصل' : 'Estimated net (not collected)'}</div>
                           <div className="font-bold text-sm tabular-nums">
                             {formatMoney(row.netUSD, currency, lang)}
                           </div>
                         </div>
                         <div className="p-3 bg-[#F4F2EC] rounded-lg">
-                          <div className="text-[#5B554E]">{lang === 'ar' ? 'المستلم' : 'Paid'}</div>
+                          <div className="text-[#5B554E]">{lang === 'ar' ? 'التحويلات المسجلة' : 'Recorded transfers'}</div>
                           <div className="font-bold text-sm text-[#007A3D] tabular-nums">
                             {formatMoney(row.paidUSD, currency, lang)}
                           </div>
                         </div>
                         <div className="p-3 bg-[#F4F2EC] rounded-lg">
-                          <div className="text-[#5B554E]">{lang === 'ar' ? 'المتبقي' : 'Remaining'}</div>
+                          <div className="text-[#5B554E]">{lang === 'ar' ? 'الرصيد التقديري غير المستحق بعد' : 'Estimated balance (not yet payable)'}</div>
                           <div className="font-bold text-sm text-[#CE1126] tabular-nums">
                             {formatMoney(row.remainingUSD, currency, lang)}
                           </div>
