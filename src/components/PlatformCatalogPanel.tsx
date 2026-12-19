@@ -8,13 +8,14 @@ interface Props {
   lang: Language;
   config: PlatformCatalogConfig;
   stores: Store[];
+  onReassignStores: (storeIds: string[], categoryId: string) => Promise<void>;
   onSave: (config: PlatformCatalogConfig) => Promise<void>;
 }
 
 const emptyText = (): LocalizedText => ({ ar: '', en: '' });
 
 
-export function PlatformCatalogPanel({ lang, config, stores, onSave }: Props) {
+export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, onSave }: Props) {
   const [draft, setDraft] = useState<PlatformCatalogConfig>(config);
   const [selectedGovId, setSelectedGovId] = useState(SYRIAN_GOVERNORATES[0].id);
   const [newCityAr, setNewCityAr] = useState('');
@@ -28,6 +29,7 @@ export function PlatformCatalogPanel({ lang, config, stores, onSave }: Props) {
   const [occasionText, setOccasionText] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [moveTargets, setMoveTargets] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setDraft(config);
@@ -111,7 +113,13 @@ export function PlatformCatalogPanel({ lang, config, stores, onSave }: Props) {
       await onImage(image);
       setMessage(lang === 'ar' ? 'تم رفع الصورة وحفظ رابطها في إعدادات المنصة.' : 'Image uploaded and its URL saved to platform settings.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر رفع الصورة.' : 'Image upload failed.');
+      const code = (error as { code?: string })?.code || '';
+      const detail = code === 'storage/bucket-not-found'
+        ? (lang === 'ar' ? 'حاوية Firebase Storage غير مفعّلة أو غير موجودة. يجب تفعيل Storage وربط الفوترة بالمشروع أولاً.' : 'Firebase Storage bucket is unavailable. Enable Storage and billing for this project first.')
+        : code === 'storage/unauthorized'
+          ? (lang === 'ar' ? 'رفض Firebase Storage الرفع. تحقق من توثيق بريد المالك ونشر قواعد Storage.' : 'Firebase Storage denied the upload. Verify the owner email and deployed Storage rules.')
+          : error instanceof Error ? error.message : lang === 'ar' ? 'تعذر رفع الصورة.' : 'Image upload failed.';
+      setMessage(detail);
     } finally {
       setBusy(false);
     }
@@ -160,8 +168,20 @@ export function PlatformCatalogPanel({ lang, config, stores, onSave }: Props) {
   const removeCustomCategory = async (categoryId: string) => {
     const assignedStores = stores.filter((store) => store.category === categoryId);
     if (assignedStores.length > 0) {
-      setMessage(lang === 'ar' ? `لا يمكن حذف هذا القسم الآن لأنه مرتبط بـ ${assignedStores.length} متجر. انقل هذه المتاجر إلى قسم آخر أولاً.` : `This category is assigned to ${assignedStores.length} store(s). Move those stores to another category before deleting it.`);
-      return;
+      const targetCategoryId = moveTargets[categoryId];
+      if (!targetCategoryId) {
+        setMessage(lang === 'ar' ? `هذا القسم مرتبط بـ ${assignedStores.length} متجر. اختر القسم البديل لنقل المتاجر إليه قبل الحذف.` : `This category has ${assignedStores.length} assigned store(s). Choose a destination category before deleting it.`);
+        return;
+      }
+      setBusy(true);
+      try {
+        await onReassignStores(assignedStores.map((store) => store.storeId), targetCategoryId);
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر نقل المتاجر؛ لم يتم حذف القسم.' : 'Could not reassign stores; category was not deleted.');
+        setBusy(false);
+        return;
+      }
+      setBusy(false);
     }
     const nextConfig = {
       ...draft,
@@ -253,7 +273,7 @@ export function PlatformCatalogPanel({ lang, config, stores, onSave }: Props) {
           {(draft.customCategories || []).map((category) => <div key={category.id} className="rounded-xl border border-[#007A3D] bg-white p-3 space-y-2"><div className="flex items-center justify-between gap-2"><div className="grid grid-cols-2 gap-2">
             <input value={category.label.ar} onChange={(event) => updateDraft({ customCategories: (draft.customCategories || []).map((item) => item.id === category.id ? { ...item, label: { ...item.label, ar: event.target.value } } : item) })} aria-label="اسم القسم بالعربية" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
             <input dir="ltr" value={category.label.en} onChange={(event) => updateDraft({ customCategories: (draft.customCategories || []).map((item) => item.id === category.id ? { ...item, label: { ...item.label, en: event.target.value } } : item) })} aria-label="Category name in English" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
-          </div><div className="flex items-center gap-2"><span className="text-[10px] text-[#766F64]">{stores.filter((store) => store.category === category.id).length} {lang === 'ar' ? 'متجر مرتبط' : 'assigned stores'}</span><button type="button" onClick={() => void removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button></div></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'catalog', category.id, async (image) => { const next = { ...draft, categoryImages: { ...draft.categoryImages, [category.id]: image } }; await persistConfig(next, lang === 'ar' ? 'تم رفع صورة القسم وحفظها.' : 'Category image uploaded and saved.'); }); }} /></label><input type="url" dir="ltr" value={draft.categoryImages[category.id] || category.image || ''} onChange={(event) => setCategoryImage(category.id, event.target.value)} placeholder={lang === 'ar' ? 'رابط صورة القسم https://' : 'Category image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-[10px]" /></div>)}
+          </div><div className="flex items-center gap-2"><span className="text-[10px] text-[#766F64]">{stores.filter((store) => store.category === category.id).length} {lang === 'ar' ? 'متجر مرتبط' : 'assigned stores'}</span>{stores.some((store) => store.category === category.id) && <select value={moveTargets[category.id] || ''} onChange={(event) => setMoveTargets((prev) => ({ ...prev, [category.id]: event.target.value }))} className="max-w-[170px] rounded border border-[#CBC5B7] px-2 py-1 text-[10px]" aria-label={lang === 'ar' ? 'القسم البديل للمتاجر' : 'Destination category for stores'}><option value="">{lang === 'ar' ? 'نقل المتاجر إلى...' : 'Move stores to...'}</option>{CATEGORY_CARDS.filter((item) => item.id !== category.id && !(draft.hiddenCategoryIds || []).includes(item.id)).map((item) => <option key={item.id} value={item.id}>{(draft.categoryLabels[item.id] || item.label)[lang]}</option>)}{(draft.customCategories || []).filter((item) => item.id !== category.id).map((item) => <option key={item.id} value={item.id}>{item.label[lang]}</option>)}</select>}<button type="button" onClick={() => void removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button></div></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'catalog', category.id, async (image) => { const next = { ...draft, categoryImages: { ...draft.categoryImages, [category.id]: image } }; await persistConfig(next, lang === 'ar' ? 'تم رفع صورة القسم وحفظها.' : 'Category image uploaded and saved.'); }); }} /></label><input type="url" dir="ltr" value={draft.categoryImages[category.id] || category.image || ''} onChange={(event) => setCategoryImage(category.id, event.target.value)} placeholder={lang === 'ar' ? 'رابط صورة القسم https://' : 'Category image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-[10px]" /></div>)}
         </div>
       </div>
     </div>
