@@ -1,3 +1,7 @@
+export function canPlaceOrderForRole(role) {
+  return role === 'customer' || role === 'merchant';
+}
+
 export function validateOrderInput(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('INVALID_BODY');
   const lines = body.items;
