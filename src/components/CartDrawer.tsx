@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { CreditCard, Info, LockKeyhole, MessageSquare, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { auth } from '../firebase';
+import { submitTrustedOrder } from '../services/orderApi';
 import { CURRENCIES, formatMoney } from '../data/translations';
 import { AppUser, CartItem, Currency, Governorate, Language, UserProfile } from '../types';
 import { deliveryCityLabel, isDeliveryCityMatch } from '../utils/deliveryArea';
@@ -40,6 +43,53 @@ export function CartDrawer({
   onTrackOrders,
   onOpenStoreChat,
 }: CartDrawerProps) {
+  const [recipientName, setRecipientName] = useState(profile?.fullName || '');
+  const [recipientAddress, setRecipientAddress] = useState(profile?.residenceLocation || '');
+  const [recipientPhone, setRecipientPhone] = useState(profile?.phone || firebaseUser?.phoneNumber || '');
+  const [orderNotes, setOrderNotes] = useState('');
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const [orderSuccess, setOrderSuccess] = useState('');
+  const orderApiConfigured = Boolean(import.meta.env.VITE_ORDER_API_URL?.trim());
+  const canSubmitOrder = Boolean(
+    orderApiConfigured && firebaseUser && auth.currentUser &&
+    items.length > 0 && deliveryCity && deliveryAreaValid &&
+    recipientName.trim() && recipientAddress.trim() && recipientPhone.trim() &&
+    !submittingOrder
+  );
+
+  const handleSubmitOrder = async () => {
+    if (!canSubmitOrder || !auth.currentUser) return;
+    setSubmittingOrder(true);
+    setOrderError('');
+    setOrderSuccess('');
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const result = await submitTrustedOrder(idToken, {
+        idempotencyKey: globalThis.crypto.randomUUID(),
+        governorateId: selectedGovernorate.id,
+        deliveryCity: deliveryCity || '',
+        recipientName,
+        recipientAddress,
+        recipientPhone,
+        orderNotes,
+        cardMessage: items.map((item) => item.cardMessage).filter(Boolean).join(' | ').slice(0, 500),
+        items: items.map((item) => ({
+          productId: item.product.productId,
+          quantity: item.quantity,
+          selectedSize: item.selectedSize || '',
+          cardMessage: item.cardMessage || '',
+        })),
+      });
+      setOrderSuccess(isArabic ? `تم إرسال الطلب بنجاح. رقم الطلب: ${result.masterOrderId}` : `Order sent successfully. Reference: ${result.masterOrderId}`);
+      onClearBag();
+    } catch (error) {
+      setOrderError(error instanceof Error ? error.message : (isArabic ? 'تعذر إرسال الطلب حالياً.' : 'Could not submit the order.'));
+    } finally {
+      setSubmittingOrder(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   const totalUSD = items.reduce((sum, item) => sum + item.product.priceUSD * item.quantity, 0);
@@ -210,11 +260,27 @@ export function CartDrawer({
               <span className="tabular-nums text-[#007A3D]">{formatMoney(totalUSD, currency, lang)}</span>
             </div>
             {currency !== 'USD' && <div className="flex justify-between items-center text-[11px] text-[#5B554E]"><span>{isArabic ? 'المعادل المرجعي بالدولار' : 'USD reference'}</span><span className="tabular-nums">{formatMoney(totalUSD, 'USD', lang)}</span></div>}
-            <button type="button" disabled className="w-full py-3.5 text-sm font-bold bg-[#9BA9A1] text-white rounded-lg cursor-not-allowed">
-              {isArabic ? 'الدفع الإلكتروني غير مفعّل حالياً' : 'Online payment is not enabled yet'}
+            {orderApiConfigured && firebaseUser ? (
+              <section className="space-y-2.5 rounded-xl border border-[#DCD7CB] bg-white p-4">
+                <h3 className="text-xs font-bold text-[#0D5D43]">{isArabic ? 'بيانات استلام الهدية' : 'Gift recipient details'}</h3>
+                <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={100} required placeholder={isArabic ? 'اسم المستلم' : 'Recipient name'} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2.5 text-sm" />
+                <input value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} maxLength={40} required placeholder={isArabic ? 'هاتف المستلم' : 'Recipient phone'} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2.5 text-sm" />
+                <textarea value={recipientAddress} onChange={(event) => setRecipientAddress(event.target.value)} maxLength={300} required rows={2} placeholder={isArabic ? 'عنوان التسليم بالتفصيل' : 'Full delivery address'} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2.5 text-sm" />
+                <textarea value={orderNotes} onChange={(event) => setOrderNotes(event.target.value)} maxLength={500} rows={2} placeholder={isArabic ? 'ملاحظات إضافية (اختياري)' : 'Additional notes (optional)'} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2.5 text-sm" />
+                {!deliveryCity && <p className="text-[11px] text-amber-700">{isArabic ? 'اختر مدينة التسليم أولاً.' : 'Select a delivery city first.'}</p>}
+              </section>
+            ) : (
+              <p className="text-center text-[10px] text-[#6A706C]">
+                {isArabic ? 'إنشاء الطلبات سيظهر بعد نشر عنوان خدمة الطلبات الآمنة.' : 'Order submission will be enabled after the secure order API URL is configured.'}
+              </p>
+            )}
+            {orderError && <p role="alert" className="text-xs text-red-700">{orderError}</p>}
+            {orderSuccess && <p role="status" className="text-xs font-semibold text-green-800">{orderSuccess}</p>}
+            <button type="button" onClick={handleSubmitOrder} disabled={!canSubmitOrder} className="w-full py-3.5 text-sm font-bold bg-[#0D5D43] text-white rounded-lg disabled:bg-[#9BA9A1] disabled:cursor-not-allowed">
+              {submittingOrder ? (isArabic ? 'جارٍ إرسال الطلب...' : 'Submitting order...') : (isArabic ? 'إرسال الطلب إلى المتاجر' : 'Send order to stores')}
             </button>
             <p className="text-center text-[10px] text-[#6A706C]">
-              {isArabic ? 'لن تُخصم أموال ولن يُنشأ طلب مدفوع حتى إعداد بوابة الدفع والتحقق الخادمي.' : 'No funds will be charged and no paid order will be created until provider and server verification are configured.'}
+              {isArabic ? 'هذا طلب بانتظار موافقة المتاجر، وليس عملية دفع. لن تُخصم أموال ولن يُسجّل كمدفوع.' : 'This submits a request for merchant acceptance, not a payment. No funds are charged and the order is not marked paid.'}
             </p>
             <div className="flex gap-2">
               <button type="button" onClick={onClearBag} className="flex-1 py-2.5 text-xs font-semibold bg-white text-[#5B554E] border border-[#DCD7CB] rounded-lg hover:bg-[#F3F6F4] cursor-pointer">{isArabic ? 'إفراغ السلة' : 'Clear bag'}</button>
