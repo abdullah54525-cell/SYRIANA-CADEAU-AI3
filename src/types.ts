@@ -185,6 +185,7 @@ export interface StoreProduct {
   priceUSD: number;
   imageUrl: string;
   active: boolean;
+  storeSuspended?: boolean;
   isFlagshipSeed?: boolean;
   createdAt?: unknown;
 }
