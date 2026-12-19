@@ -88,6 +88,7 @@ export function MerchantPortal({
   const [authBusy, setAuthBusy] = useState(false);
   const [storeRegistrationBusy, setStoreRegistrationBusy] = useState(false);
   const [storeSettingsBusy, setStoreSettingsBusy] = useState(false);
+  const [addProductBusy, setAddProductBusy] = useState(false);
   const [deleteProductBusyId, setDeleteProductBusyId] = useState('');
   const [productActionBusyId, setProductActionBusyId] = useState('');
   const [editProductBusy, setEditProductBusy] = useState(false);
@@ -434,6 +435,8 @@ export function MerchantPortal({
       return;
     }
 
+    if (addProductBusy) return;
+    setAddProductBusy(true);
     setMerchantFeedback('');
     try {
       await addStoreProduct({
@@ -458,6 +461,8 @@ export function MerchantPortal({
       setMerchantFeedback(error instanceof Error
         ? error.message
         : lang === 'ar' ? 'تعذر حفظ المنتج. تحقق من الاتصال وصلاحيات المتجر.' : 'Could not save the product. Check your connection and store permissions.');
+    } finally {
+      setAddProductBusy(false);
     }
   };
 
@@ -1396,10 +1401,12 @@ export function MerchantPortal({
                 />
                 <button
                   type="submit"
-                  disabled={!activeStore.canPublishProducts}
+                  disabled={!activeStore.canPublishProducts || addProductBusy}
                   className="w-full py-2.5 text-sm font-bold bg-[#007A3D] text-white rounded-lg disabled:opacity-50 cursor-pointer"
                 >
-                  {lang === 'ar' ? 'نشر المنتج في متجرك' : 'Publish Product'}
+                  {addProductBusy
+                    ? lang === 'ar' ? 'جارٍ نشر المنتج...' : 'Publishing...'
+                    : lang === 'ar' ? 'نشر المنتج في متجرك' : 'Publish Product'}
                 </button>
               </form>
 
