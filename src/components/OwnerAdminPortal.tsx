@@ -701,7 +701,7 @@ export function OwnerAdminPortal({
     if (item.key === 'treasury' || item.key === 'accounting') return canManageAccounting;
     if (item.key === 'catalog' || item.key === 'content') return canManageCatalog;
     if (item.key === 'chat_high_mgmt') return canAccessHighMgmt;
-    if (item.key === 'chat_store_mgmt') return canManageStores || canManageOrders;
+    if (item.key === 'chat_store_mgmt') return canManageStores || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries);
     return false;
   });
 
