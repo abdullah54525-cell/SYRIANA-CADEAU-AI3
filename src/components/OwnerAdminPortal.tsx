@@ -46,6 +46,7 @@ import {
   subscribeAllStores,
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
+  reassignStoresToCategory,
   upsertStaffPermission,
   subscribeAllStorePrivateFinance,
   purgeLegacyBankAccountData,
@@ -2109,6 +2110,7 @@ export function OwnerAdminPortal({
           lang={lang}
           config={platformCatalog}
           stores={stores}
+          onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
           onSave={onSavePlatformCatalog}
         />
       )}
