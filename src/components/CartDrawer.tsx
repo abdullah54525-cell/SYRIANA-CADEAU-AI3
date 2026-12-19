@@ -4,7 +4,7 @@ import { auth } from '../firebase';
 import { submitTrustedOrder } from '../services/orderApi';
 import { CURRENCIES, formatMoney } from '../data/translations';
 import { AppUser, CartItem, Currency, Governorate, Language, UserProfile } from '../types';
-import { deliveryCityLabel, isDeliveryCityMatch } from '../utils/deliveryArea';
+import { canonicalDeliveryCity, deliveryCityLabel, isDeliveryCityMatch } from '../utils/deliveryArea';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -69,7 +69,7 @@ export function CartDrawer({
       const result = await submitTrustedOrder(idToken, {
         idempotencyKey,
         governorateId: selectedGovernorate.id,
-        deliveryCity: deliveryCity || '',
+        deliveryCity: canonicalDeliveryCity(selectedGovernorate.id, deliveryCity, selectedGovernorate.cities) || deliveryCity || '',
         recipientName,
         recipientAddress,
         recipientPhone,
