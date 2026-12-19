@@ -122,12 +122,16 @@ service cloud.firestore {
         && request.resource.data.city == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.city
         && request.resource.data.titleAr is string
         && request.resource.data.titleEn is string);
-      allow update: if owner() || perm('canManageCatalog') || (ownsApprovedStore(resource.data.storeId)
-        && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.storeId == resource.data.storeId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titleAr', 'titleEn', 'descriptionAr', 'descriptionEn', 'priceUSD', 'imageUrl', 'audience', 'sizes', 'active'])
-        && (!('priceUSD' in request.resource.data) || (request.resource.data.priceUSD is number && request.resource.data.priceUSD > 0)));
+      allow update: if owner() || perm('canManageCatalog')
+        || (perm('canApproveStores')
+          && request.resource.data.storeSuspended is bool
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeSuspended']))
+        || (ownsApprovedStore(resource.data.storeId)
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.storeId == resource.data.storeId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titleAr', 'titleEn', 'descriptionAr', 'descriptionEn', 'priceUSD', 'imageUrl', 'audience', 'sizes', 'active'])
+          && (!('priceUSD' in request.resource.data) || (request.resource.data.priceUSD is number && request.resource.data.priceUSD > 0)));
       allow delete: if owner() || perm('canManageCatalog') || perm('canRemoveStores')
         || (ownsStore(resource.data.storeId) && resource.data.ownerUid == request.auth.uid);
     }
