@@ -158,6 +158,7 @@ export function OwnerAdminPortal({
   const [staffPassword, setStaffPassword] = useState('');
   const [staffRoleType, setStaffRoleType] = useState<'employee' | 'admin' | 'manager' | 'accountant'>('employee');
   const [staffBusy, setStaffBusy] = useState(false);
+  const [staffActionBusy, setStaffActionBusy] = useState(false);
   const [staffStatusMsg, setStaffStatusMsg] = useState('');
   const [staffErrorMsg, setStaffErrorMsg] = useState('');
   const [permFlags, setPermFlags] = useState({
@@ -579,43 +580,76 @@ export function OwnerAdminPortal({
     staff: StaffPermission,
     field: keyof Omit<StaffPermission, 'uid' | 'email' | 'fullName' | 'assignedBy' | 'updatedAt'>
   ) => {
-    await upsertStaffPermission({
-      uid: staff.uid,
-      email: staff.email,
-      fullName: staff.fullName,
-      roleType: staff.roleType,
-      active: field === 'active' ? !staff.active : staff.active,
-      canAddStores: field === 'canAddStores' ? !staff.canAddStores : staff.canAddStores,
-      canRemoveStores: field === 'canRemoveStores' ? !staff.canRemoveStores : staff.canRemoveStores,
-      canApproveStores: field === 'canApproveStores' ? !staff.canApproveStores : staff.canApproveStores,
-      canMonitorOrders: field === 'canMonitorOrders' ? !staff.canMonitorOrders : staff.canMonitorOrders,
-      canResolveIssues: field === 'canResolveIssues' ? !staff.canResolveIssues : staff.canResolveIssues,
-      canTrackDeliveries:
-        field === 'canTrackDeliveries' ? !staff.canTrackDeliveries : staff.canTrackDeliveries,
-      canManageCatalog:
-        field === 'canManageCatalog' ? !staff.canManageCatalog : staff.canManageCatalog,
-      canManageAccounting:
-        field === 'canManageAccounting' ? !staff.canManageAccounting : Boolean(staff.canManageAccounting),
-      canExecutePayouts:
-        field === 'canExecutePayouts' ? !staff.canExecutePayouts : Boolean(staff.canExecutePayouts),
-      canManageTeam:
-        field === 'canManageTeam' ? !staff.canManageTeam : Boolean(staff.canManageTeam),
-      canAccessHighMgmtChat:
-        field === 'canAccessHighMgmtChat' ? !staff.canAccessHighMgmtChat : Boolean(staff.canAccessHighMgmtChat),
-      canViewPayoutAccounts:
-        field === 'canViewPayoutAccounts' ? !staff.canViewPayoutAccounts : Boolean(staff.canViewPayoutAccounts),
-    });
-    setStaffList(await fetchAllStaffPermissions());
+    if (staffActionBusy) return;
+    setStaffActionBusy(true);
+    setStaffErrorMsg('');
+    setStaffStatusMsg('');
+    try {
+      await upsertStaffPermission({
+        uid: staff.uid,
+        email: staff.email,
+        fullName: staff.fullName,
+        roleType: staff.roleType,
+        active: field === 'active' ? !staff.active : staff.active,
+        canAddStores: field === 'canAddStores' ? !staff.canAddStores : staff.canAddStores,
+        canRemoveStores: field === 'canRemoveStores' ? !staff.canRemoveStores : staff.canRemoveStores,
+        canApproveStores: field === 'canApproveStores' ? !staff.canApproveStores : staff.canApproveStores,
+        canMonitorOrders: field === 'canMonitorOrders' ? !staff.canMonitorOrders : staff.canMonitorOrders,
+        canResolveIssues: field === 'canResolveIssues' ? !staff.canResolveIssues : staff.canResolveIssues,
+        canTrackDeliveries:
+          field === 'canTrackDeliveries' ? !staff.canTrackDeliveries : staff.canTrackDeliveries,
+        canManageCatalog:
+          field === 'canManageCatalog' ? !staff.canManageCatalog : staff.canManageCatalog,
+        canManageAccounting:
+          field === 'canManageAccounting' ? !staff.canManageAccounting : Boolean(staff.canManageAccounting),
+        canExecutePayouts:
+          field === 'canExecutePayouts' ? !staff.canExecutePayouts : Boolean(staff.canExecutePayouts),
+        canManageTeam:
+          field === 'canManageTeam' ? !staff.canManageTeam : Boolean(staff.canManageTeam),
+        canAccessHighMgmtChat:
+          field === 'canAccessHighMgmtChat' ? !staff.canAccessHighMgmtChat : Boolean(staff.canAccessHighMgmtChat),
+        canViewPayoutAccounts:
+          field === 'canViewPayoutAccounts' ? !staff.canViewPayoutAccounts : Boolean(staff.canViewPayoutAccounts),
+      });
+      setStaffList(await fetchAllStaffPermissions());
+      setStaffStatusMsg(lang === 'ar' ? 'تم تحديث صلاحيات الموظف.' : 'Staff permissions updated.');
+    } catch (error) {
+      setStaffErrorMsg(error instanceof Error ? error.message : (lang === 'ar' ? 'تعذر تحديث صلاحيات الموظف.' : 'Could not update staff permissions.'));
+    } finally {
+      setStaffActionBusy(false);
+    }
   };
 
   const handleDeleteStaff = async (uid: string) => {
-    await removeStaffPermission(uid);
-    setStaffList(await fetchAllStaffPermissions());
+    if (staffActionBusy) return;
+    setStaffActionBusy(true);
+    setStaffErrorMsg('');
+    setStaffStatusMsg('');
+    try {
+      await removeStaffPermission(uid);
+      setStaffList(await fetchAllStaffPermissions());
+      setStaffStatusMsg(lang === 'ar' ? 'تم إلغاء صلاحيات الموظف.' : 'Staff access removed.');
+    } catch (error) {
+      setStaffErrorMsg(error instanceof Error ? error.message : (lang === 'ar' ? 'تعذر إلغاء صلاحيات الموظف.' : 'Could not remove staff access.'));
+    } finally {
+      setStaffActionBusy(false);
+    }
   };
 
   const handleDeleteAdminRecord = async (uid: string) => {
-    await removeAdminRecord(uid);
-    setAdminRecords(await fetchAllAdminRecords());
+    if (staffActionBusy) return;
+    setStaffActionBusy(true);
+    setStaffErrorMsg('');
+    setStaffStatusMsg('');
+    try {
+      await removeAdminRecord(uid);
+      setAdminRecords(await fetchAllAdminRecords());
+      setStaffStatusMsg(lang === 'ar' ? 'تمت إزالة سجل الأدمن القديم.' : 'Legacy admin record removed.');
+    } catch (error) {
+      setStaffErrorMsg(error instanceof Error ? error.message : (lang === 'ar' ? 'تعذرت إزالة سجل الأدمن.' : 'Could not remove admin record.'));
+    } finally {
+      setStaffActionBusy(false);
+    }
   };
 
   const handleOwnerCreateStore = async (e: React.FormEvent) => {
@@ -1294,7 +1328,7 @@ export function OwnerAdminPortal({
                 {adminRecords.filter((record) => !isOwnerEmail(record.email)).map((record) => (
                   <div key={record.uid} className="flex items-center justify-between gap-3 text-xs">
                     <span dir="ltr">{record.email || record.uid}</span>
-                    <button type="button" onClick={() => void handleDeleteAdminRecord(record.uid)} className="px-2.5 py-1 rounded bg-red-100 text-red-800 font-semibold cursor-pointer">{lang === 'ar' ? 'إزالة' : 'Remove'}</button>
+                    <button type="button" disabled={staffActionBusy} onClick={() => void handleDeleteAdminRecord(record.uid)} className="px-2.5 py-1 rounded bg-red-100 text-red-800 font-semibold cursor-pointer disabled:opacity-50">{lang === 'ar' ? 'إزالة' : 'Remove'}</button>
                   </div>
                 ))}
               </div>
@@ -1322,6 +1356,7 @@ export function OwnerAdminPortal({
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
+                          disabled={staffActionBusy}
                           onClick={() => void handleToggleStaffFlag(st, 'active')}
                           className={`px-3 py-1 text-xs font-semibold rounded cursor-pointer ${
                             st.active
@@ -1358,8 +1393,9 @@ export function OwnerAdminPortal({
                         </button>
                         <button
                           type="button"
+                          disabled={staffActionBusy}
                           onClick={() => void handleDeleteStaff(st.uid)}
-                          className="p-1.5 text-[#CE1126] hover:bg-red-50 rounded cursor-pointer"
+                          className="p-1.5 text-[#CE1126] hover:bg-red-50 rounded cursor-pointer disabled:opacity-50"
                           title={lang === 'ar' ? 'إلغاء صلاحيات الموظف' : 'Remove Staff'}
                         >
                           <Trash2 className="w-4 h-4" />
