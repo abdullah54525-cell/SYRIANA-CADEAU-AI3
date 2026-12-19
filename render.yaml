@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: syriana-cadeau-order-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FIREBASE_PROJECT_ID
+        value: syriana-cadeau-ai3
+      - key: ALLOWED_ORIGINS
+        value: https://syriana-cadeau-ai3.web.app,https://syriana-cadeau-ai3.firebaseapp.com,https://abdullah54525-cell.github.io
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
