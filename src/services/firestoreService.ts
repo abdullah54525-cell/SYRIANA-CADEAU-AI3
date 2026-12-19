@@ -776,6 +776,25 @@ export async function updateStoreGovernance(params: {
   }
 }
 
+export async function reassignStoresToCategory(storeIds: string[], categoryId: string): Promise<void> {
+  if (!storeIds.length || !categoryId.trim()) return;
+  try {
+    // Firestore batches are limited to 500 writes; keep a safety margin.
+    for (let offset = 0; offset < storeIds.length; offset += 450) {
+      const batch = writeBatch(db);
+      storeIds.slice(offset, offset + 450).forEach((storeId) => {
+        batch.update(doc(db, 'stores', storeId), {
+          category: categoryId,
+          updatedAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'stores/*/category');
+  }
+}
+
 export async function removeStoreByStaffOrOwner(storeId: string): Promise<void> {
   while (true) {
     const products = await getDocs(query(collection(db, 'products'), where('storeId', '==', storeId), limit(400)));
