@@ -47,6 +47,7 @@ async function requireFirebaseUser(req, res, next) {
     const match = header.match(/^Bearer\s+(.+)$/i);
     if (!match) return res.status(401).json({ error: 'AUTHENTICATION_REQUIRED' });
     req.firebaseUser = await auth.verifyIdToken(match[1], true);
+    if (req.firebaseUser.email_verified !== true) return res.status(403).json({ error: 'VERIFIED_EMAIL_REQUIRED' });
     return next();
   } catch {
     return res.status(401).json({ error: 'INVALID_OR_REVOKED_TOKEN' });
@@ -92,7 +93,7 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
         const product = productsById.get(line.productId);
         const storeId = String(product.storeId || '');
         const store = storesById.get(storeId);
-        if (!store || store.status !== 'approved' || store.canPublishProducts !== true) throw new Error('STORE_NOT_AVAILABLE');
+        if (!store || store.status !== 'approved' || store.canPublishProducts !== true || typeof store.ownerUid !== 'string' || !store.ownerUid) throw new Error('STORE_NOT_AVAILABLE');
         if (product.active !== true || product.ownerUid !== store.ownerUid) throw new Error('PRODUCT_NOT_AVAILABLE');
         if (Number(product.priceUSD) <= 0 || !Number.isFinite(Number(product.priceUSD))) throw new Error('INVALID_PRODUCT_PRICE');
         if (product.governorateId !== input.governorateId || store.governorateId !== input.governorateId) throw new Error('DELIVERY_GOVERNORATE_MISMATCH');
@@ -207,6 +208,31 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
     if (status === 500) console.error('Order API error:', code);
     return res.status(status).json({ error: status === 422 ? code : 'ORDER_SERVICE_UNAVAILABLE' });
   }
+});
+
+app.post('/v1/admin/commission', requireFirebaseUser, async (req, res) => {
+  const email = String(req.firebaseUser.email || '').trim().toLowerCase();
+  if (email !== 'abdullah54525@gmail.com' || req.firebaseUser.email_verified !== true) return res.status(403).json({ error: 'OWNER_ONLY' });
+  const rate = Number(req.body?.above1000Rate);
+  if (!Number.isFinite(rate) || rate < 0 || rate > 0.2) return res.status(422).json({ error: 'INVALID_COMMISSION_RATE' });
+  try {
+    const configRef = db.collection('platformSettings').doc('commission');
+    const auditRef = db.collection('orderAuditEvents').doc();
+    const version = String(req.body?.version || 'owner-configured-v1').slice(0, 80);
+    await db.runTransaction(async (tx) => {
+      tx.set(configRef, { above1000Rate: rate, version, updatedByUid: req.firebaseUser.uid, updatedByEmail: email, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      tx.create(auditRef, { eventType: 'commission_rate_updated', above1000Rate: rate, version, updatedByUid: req.firebaseUser.uid, updatedByEmail: email, createdAt: FieldValue.serverTimestamp() });
+    });
+    return res.json({ saved: true, above1000Rate: rate, version });
+  } catch (error) {
+    console.error('Commission configuration error:', error instanceof Error ? error.message : 'unknown');
+    return res.status(500).json({ error: 'COMMISSION_CONFIGURATION_FAILED' });
+  }
+});
+
+app.use((error, _req, res, _next) => {
+  console.error('Order API request error:', error instanceof Error ? error.message : 'unknown');
+  if (!res.headersSent) return res.status(400).json({ error: 'INVALID_REQUEST' });
 });
 
 const port = Number(process.env.PORT || 8080);
