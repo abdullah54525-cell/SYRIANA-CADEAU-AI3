@@ -109,18 +109,21 @@ export async function registerUserWithEmail(params: {
   residenceLocation: string;
   role: 'customer' | 'merchant';
 }): Promise<UserProfile> {
-  const cred = await createUserWithEmailAndPassword(auth, params.email.trim(), params.password);
+  // Normalize before creating the Auth identity so the Firebase token email and
+  // the Firestore profile email use the same canonical value in security rules.
+  const cleanEmail = params.email.trim().toLowerCase();
+  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, params.password);
   try {
     await sendEmailVerification(cred.user);
   } catch {
-    // Non-blocking verification email
+    // Verification delivery is non-blocking; the profile write remains mandatory.
   }
-  const actualRole: UserRole = isOwnerEmail(params.email) ? 'owner' : params.role;
+  const actualRole: UserRole = isOwnerEmail(cleanEmail) ? 'owner' : params.role;
   const profile: UserProfile = {
     uid: cred.user.uid,
     role: actualRole,
     fullName: params.fullName.trim(),
-    email: params.email.trim().toLowerCase(),
+    email: (cred.user.email || cleanEmail).toLowerCase(),
     phone: params.phone.trim(),
     residenceLocation: params.residenceLocation.trim(),
     createdAt: serverTimestamp(),
@@ -133,6 +136,13 @@ export async function registerUserWithEmail(params: {
       await ensureOwnerAdminDoc(cred.user.uid, profile.email);
     }
   } catch (error) {
+    // Do not strand a newly-created Auth account with no Firestore profile:
+    // remove this just-created identity so the user can retry registration.
+    try {
+      await deleteUser(cred.user);
+    } catch (cleanupError) {
+      console.error('Could not roll back the new Auth identity after profile creation failed.', cleanupError);
+    }
     handleFirestoreError(error, OperationType.WRITE, `users/${cred.user.uid}`);
   }
   return profile;
@@ -234,8 +244,9 @@ export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'cu
       if (role === 'owner') {
         await ensureOwnerAdminDoc(cred.user.uid, profile.email);
       }
-    } catch {
-      // safe write error
+    } catch (error) {
+      // Never report a successful Google sign-in profile when Firestore rejected it.
+      handleFirestoreError(error, OperationType.WRITE, `users/${cred.user.uid}`);
     }
     return profile;
   } catch (error) {
