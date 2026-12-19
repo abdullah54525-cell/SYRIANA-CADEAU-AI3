@@ -323,6 +323,12 @@ export function MerchantPortal({
       setMerchantFeedback(lang === 'ar' ? 'يرجى إدخال اسم المتجر واسم المالك ورقم الهاتف والمدينة.' : 'Enter the store name, owner name, phone number, and city.');
       return;
     }
+    if (!commercialRegistry.trim() && !nationalId.trim()) {
+      setMerchantFeedback(lang === 'ar'
+        ? 'أدخل رقم السجل التجاري أو رقم الهوية الوطنية على الأقل.'
+        : 'Enter either a commercial registration number or a national ID.');
+      return;
+    }
     setMerchantFeedback('');
     setStoreRegistrationBusy(true);
     try {
@@ -759,7 +765,7 @@ export function MerchantPortal({
         >
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-[#141517]">
-              {lang === 'ar' ? 'تحديث بيانات المتجر وحساب التحويل' : 'Update Store Details & Payout'}
+              {lang === 'ar' ? 'تحديث بيانات المتجر' : 'Update Store Details'}
             </h2>
             <button
               type="button"
@@ -829,8 +835,8 @@ export function MerchantPortal({
               </h2>
               <p className="text-xs sm:text-sm text-[#5B554E] mt-1">
                 {lang === 'ar'
-                  ? 'أدخل اسم المتجر أو اسم المالك أو كليهما، السجل التجاري إن وجد أو الهوية الوطنية، ورقم الآيبان أو كاش شام للتحويلات.'
-                  : 'Enter store & owner details, national ID or commercial registry, IBAN or Sham Cash, and governorate.'}
+                  ? 'أدخل اسم المتجر واسم المالك ورقم الهاتف، وأحد مستندات التعريف: السجل التجاري أو الهوية الوطنية. بيانات التحويل غير مطلوبة الآن وستضاف لاحقاً عبر إجراء آمن.'
+                  : 'Enter store and owner details, phone number, and either a commercial registration number or national ID. Payout details are not collected at this stage.'}
               </p>
             </div>
             {showAddAnotherStore && (
@@ -906,7 +912,7 @@ export function MerchantPortal({
               </label>
               <input
                 type="text"
-                required
+                required={!commercialRegistry.trim()}
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
                 placeholder="01010000000"
