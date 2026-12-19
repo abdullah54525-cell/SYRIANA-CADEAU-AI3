@@ -125,7 +125,7 @@ export function MerchantPortal({
   const [titleAr, setTitleAr] = useState('');
   const [titleEn, setTitleEn] = useState('');
   const [descAr, setDescAr] = useState('');
-  const [priceUSD, setPriceUSD] = useState('95');
+  const [priceUSD, setPriceUSD] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [audience, setAudience] = useState<AudienceType>('unisex');
   const [sizesText, setSizesText] = useState('S, M, L, XL');
@@ -1245,8 +1245,8 @@ export function MerchantPortal({
                   <input
                     type="number"
                     required
-                    min="1"
-                    step="1"
+                    min="0.01"
+                    step="0.01"
                     value={priceUSD}
                     onChange={(e) => setPriceUSD(e.target.value)}
                     placeholder="Price USD"
