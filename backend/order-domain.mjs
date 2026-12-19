@@ -46,3 +46,9 @@ export function calculateMerchantCommission(subtotalUSD, above1000Rate) {
   const feeUSD = Math.round(subtotalUSD * rate * 100) / 100;
   return { rate, feeUSD, merchantNetUSD: Math.round((subtotalUSD - feeUSD) * 100) / 100 };
 }
+
+export function validateCommissionRate(value) {
+  const rate = Number(value);
+  if (!Number.isFinite(rate) || rate < 0 || rate > 0.2) throw new Error('INVALID_COMMISSION_RATE');
+  return rate;
+}
