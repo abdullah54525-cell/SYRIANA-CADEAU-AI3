@@ -28,5 +28,13 @@ assert.match(portal, /if \(!visibleTabs\.some\(\(item\) => item\.key === activeT
   'Revoked staff permissions must move the user away from a now-forbidden tab.');
 assert.match(rules, /perm\('canAddStores'\)[\s\S]*?perm\('canTrackDeliveries'\)/,
   'Store reads must be scoped to staff with a relevant permission.');
+assert.match(portal, /const handleToggleStaffFlag = async[\s\S]*?catch \(error\)[\s\S]*?Could not update staff permissions/,
+  'Staff permission toggle failures must be caught and shown to the owner.');
+assert.match(portal, /const handleDeleteStaff = async[\s\S]*?catch \(error\)[\s\S]*?Could not remove staff access/,
+  'Staff permission removal failures must be caught and shown to the owner.');
+assert.match(portal, /const handleDeleteAdminRecord = async[\s\S]*?catch \(error\)[\s\S]*?Could not remove admin record/,
+  'Legacy admin record removal failures must be caught and shown to the owner.');
+assert.match(portal, /disabled=\{staffActionBusy\}[\s\S]*?handleToggleStaffFlag/,
+  'Staff actions must prevent repeated submissions while a write is pending.');
 
 console.log('Owner staff-account and permission-scoped data access invariants passed.');
