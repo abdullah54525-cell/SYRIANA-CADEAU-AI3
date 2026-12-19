@@ -6,6 +6,7 @@ import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { calculateMerchantCommission, validateOrderInput } from './order-domain.mjs';
+import { canonicalCity } from './cities.mjs';
 
 const projectId = process.env.FIREBASE_PROJECT_ID || 'syriana-cadeau-ai3';
 const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -64,6 +65,7 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
     const idempotencyRef = db.collection('orderIdempotency').doc(idempotencyHash);
     const customerRef = db.collection('users').doc(uid);
     const commissionRef = db.collection('platformSettings').doc('commission');
+    const catalogRef = db.collection('platformConfig').doc('catalog');
     const productRefs = [...new Set(input.items.map((item) => item.productId))]
       .map((id) => db.collection('products').doc(id));
 
@@ -86,7 +88,11 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
       const storesById = new Map(storeSnaps.filter((snap) => snap.exists).map((snap) => [snap.id, snap.data()]));
       if (storesById.size !== storeRefs.length) throw new Error('STORE_NOT_FOUND');
       const commissionSnap = await tx.get(commissionRef);
+      const catalogSnap = await tx.get(catalogRef);
       const commissionConfig = commissionSnap.exists ? commissionSnap.data() : {};
+      const configuredCities = catalogSnap.exists ? (catalogSnap.data().governorateCities || {}) : {};
+      const requestedCityKey = canonicalCity(input.governorateId, input.deliveryCity, configuredCities);
+      if (!requestedCityKey) throw new Error('INVALID_DELIVERY_CITY');
 
       const grouped = new Map();
       for (const line of input.items) {
@@ -97,7 +103,9 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
         if (product.active !== true || product.ownerUid !== store.ownerUid) throw new Error('PRODUCT_NOT_AVAILABLE');
         if (Number(product.priceUSD) <= 0 || !Number.isFinite(Number(product.priceUSD))) throw new Error('INVALID_PRODUCT_PRICE');
         if (product.governorateId !== input.governorateId || store.governorateId !== input.governorateId) throw new Error('DELIVERY_GOVERNORATE_MISMATCH');
-        if (String(product.city || store.city || '') !== input.deliveryCity || String(store.city || '') !== input.deliveryCity) throw new Error('DELIVERY_CITY_MISMATCH');
+        const productCityKey = canonicalCity(input.governorateId, product.city || store.city, configuredCities);
+        const storeCityKey = canonicalCity(input.governorateId, store.city, configuredCities);
+        if (!productCityKey || !storeCityKey || productCityKey !== requestedCityKey || storeCityKey !== requestedCityKey) throw new Error('DELIVERY_CITY_MISMATCH');
         if (line.selectedSize && (!Array.isArray(product.sizes) || !product.sizes.includes(line.selectedSize))) throw new Error('INVALID_PRODUCT_VARIANT');
         const current = grouped.get(storeId) || { store, items: [], subtotalUSD: 0 };
         const unitPrice = Math.round(Number(product.priceUSD) * 100) / 100;
@@ -136,7 +144,7 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
             storeName: String(group.store.storeName || '').slice(0, 160),
             merchantUid: String(group.store.ownerUid),
             governorateId: input.governorateId,
-            city: input.deliveryCity,
+            city: requestedCityKey,
             recipientName: input.recipientName,
             recipientAddress: input.recipientAddress,
             recipientPhone: input.recipientPhone,
@@ -201,7 +209,7 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
       'INVALID_BODY', 'INVALID_ITEMS', 'INVALID_IDEMPOTENCY_KEY', 'MISSING_DELIVERY_DETAILS',
       'INVALID_LINE', 'CUSTOMER_PROFILE_REQUIRED', 'PRODUCT_NOT_FOUND', 'INVALID_PRODUCT_STORE',
       'STORE_NOT_FOUND', 'STORE_NOT_AVAILABLE', 'PRODUCT_NOT_AVAILABLE', 'INVALID_PRODUCT_PRICE',
-      'DELIVERY_GOVERNORATE_MISMATCH', 'DELIVERY_CITY_MISMATCH', 'INVALID_PRODUCT_VARIANT',
+      'DELIVERY_GOVERNORATE_MISMATCH', 'DELIVERY_CITY_MISMATCH', 'INVALID_DELIVERY_CITY', 'INVALID_PRODUCT_VARIANT',
       'INVALID_SUBTOTAL', 'OWNER_COMMISSION_RATE_NOT_CONFIGURED'
     ]);
     const status = clientErrors.has(code) ? 422 : 500;
