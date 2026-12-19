@@ -2,6 +2,15 @@ name: Deploy Firebase Storage Rules
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_storage_bucket_ready:
+        description: "Confirm Firebase Storage bucket is enabled and billing is configured"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
 
 permissions:
   contents: read
@@ -22,6 +31,18 @@ jobs:
         with:
           node-version: 24.12.0
 
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Verify Storage prerequisites
+        env:
+          CONFIRM_BUCKET_READY: ${{ inputs.confirm_storage_bucket_ready }}
+        run: |
+          if [ "$CONFIRM_BUCKET_READY" != "yes" ]; then
+            echo "::error::Enable the Firebase Storage bucket and configure eligible billing before deploying Storage rules. Re-run this workflow and confirm the prerequisite."
+            exit 1
+          fi
+
       - name: Configure Firebase credentials
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SYRIANA_CADEAU_AI3 }}
@@ -30,11 +51,9 @@ jobs:
             echo "Missing FIREBASE_SERVICE_ACCOUNT_SYRIANA_CADEAU_AI3 repository secret."
             exit 1
           fi
+          umask 077
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
-
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
 
       - name: Deploy Storage rules only
         run: firebase deploy --only storage --project syriana-cadeau-ai3 --non-interactive
