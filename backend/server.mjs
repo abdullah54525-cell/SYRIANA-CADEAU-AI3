@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
-import { calculateMerchantCommission, validateOrderInput } from './order-domain.mjs';
+import { calculateMerchantCommission, canPlaceOrderForRole, validateOrderInput } from './order-domain.mjs';
 import { isValidOrderTransition } from './order-status-domain.mjs';
 import { canonicalCity } from './cities.mjs';
 
@@ -75,7 +75,7 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
       if (idempotencySnap.exists) return { replay: true, response: idempotencySnap.data().response };
 
       const customerSnap = await tx.get(customerRef);
-      if (!customerSnap.exists || !['customer'].includes(customerSnap.data().role)) {
+      if (!customerSnap.exists || !canPlaceOrderForRole(customerSnap.data().role)) {
         throw new Error('CUSTOMER_PROFILE_REQUIRED');
       }
       const productSnaps = await Promise.all(productRefs.map((ref) => tx.get(ref)));
