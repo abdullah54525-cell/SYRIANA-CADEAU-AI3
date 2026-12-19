@@ -63,7 +63,11 @@ service cloud.firestore {
     }
     match /stores/{id} {
       allow read: if owner()
-        || (staff() && !('payoutAccount' in resource.data) && !('payoutMethod' in resource.data))
+        || (staff()
+          && (perm('canAddStores') || perm('canApproveStores') || perm('canRemoveStores')
+            || perm('canManageCatalog') || perm('canMonitorOrders') || perm('canTrackDeliveries'))
+          && !('payoutAccount' in resource.data)
+          && !('payoutMethod' in resource.data))
         || (signedIn() && resource.data.ownerUid == request.auth.uid);
       allow create: if owner()
         || (perm('canAddStores')
@@ -149,7 +153,7 @@ service cloud.firestore {
         || (resource.data.status == 'out_for_delivery' && request.resource.data.status == 'delivered');
     }
     match /orders/{id} {
-      allow read: if owner() || (staff() && (perm('canMonitorOrders') || perm('canTrackDeliveries'))) || (signedIn()
+      allow read: if owner() || (staff() && (perm('canMonitorOrders') || perm('canTrackDeliveries') || perm('canResolveIssues'))) || (signedIn()
         && (resource.data.customerUid == request.auth.uid || resource.data.merchantUid == request.auth.uid));
       allow create: if false;
       allow update: if owner();
