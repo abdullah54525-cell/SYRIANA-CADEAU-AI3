@@ -19,5 +19,6 @@ assert.match(cart, /disabled={!canSubmitOrder}/, 'Order submission must stay dis
 assert.match(cart, /not a payment|ليس عملية دفع/, 'The customer must be told that submitting an order is not a payment.');
 assert.match(orderApi, /paymentStatus: 'pending_payment_setup'/, 'The API client must type the response as unpaid.');
 assert.match(backend, /paymentStatus: 'pending_payment_setup'/, 'The trusted backend must never mark an order paid.');
+assert.match(backend, /canPlaceOrderForRole\(customerSnap\.data\(\)\.role\)/, 'Both customer and merchant profiles must be able to place orders without granting staff roles checkout access.');
 assert.match(cart, /Card details are not collected now|لن يتم حفظ أو طلب بيانات البطاقة الآن/, 'The checkout UI must not collect card data.');
 console.log('Order safety checks passed: Firestore client create denied, legacy writer fail-closed, trusted API only, no client prices, and no payment collection or paid status.');
