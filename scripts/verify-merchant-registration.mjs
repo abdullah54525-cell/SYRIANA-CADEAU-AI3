@@ -16,6 +16,12 @@ assert.match(merchant, /disabled=\{storeRegistrationBusy\}/,
   'Store registration must prevent duplicate submissions.');
 assert.match(merchant, /const handleGoogleMerchantSignIn = async/,
   'Google merchant sign-in errors must be handled.');
+assert.match(merchant, /activateMerchantRoleForCurrentUser\(\)/,
+  'Existing customer accounts signing into the merchant portal must be upgraded before store registration.');
+assert.match(service, /export async function activateMerchantRoleForCurrentUser/,
+  'Email-based merchant login must have a safe customer-to-merchant activation path.');
+assert.match(service, /defaultRole === 'merchant' && existing\.role === 'customer'[\s\S]*?role: 'merchant'/,
+  'Existing Google customer profiles must be upgraded when entering the merchant portal.');
 assert.match(merchant, /!activeStore \|\| showAddAnotherStore/,
   'New merchants without a store must see the first-store registration form.');
 assert.match(service, /const cleanEmail = params\.email\.trim\(\)\.toLowerCase\(\)/,
