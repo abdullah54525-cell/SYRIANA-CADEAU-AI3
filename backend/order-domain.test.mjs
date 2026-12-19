@@ -27,3 +27,9 @@ test('request validator accepts only bounded line items and idempotency key', ()
   assert.equal(input.items[0].quantity, 2);
   assert.throws(() => validateOrderInput({ ...input, idempotencyKey: 'short', items: [{ productId: 'p', quantity: 999 }] }));
 });
+
+test('owner-configured commission rate is bounded', async () => {
+  const { validateCommissionRate } = await import('./order-domain.mjs');
+  assert.equal(validateCommissionRate(0.015), 0.015);
+  assert.throws(() => validateCommissionRate(0.25), /INVALID_COMMISSION_RATE/);
+});
