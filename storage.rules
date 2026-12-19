@@ -23,12 +23,18 @@ service firebase.storage {
       allow create, update: if validImage() && (owner() || (signedIn() && uid == request.auth.uid && catalogStaff()));
       allow delete: if owner() || (signedIn() && uid == request.auth.uid && catalogStaff());
     }
+    function ownsPublishableStore(storeId) {
+      return signedIn()
+        && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+        && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.status == 'approved'
+        && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.canPublishProducts == true;
+    }
     match /stores/{storeId}/products/{fileName} {
       allow read: if true;
-      allow create, update: if validImage() && (owner() || catalogStaff()
-        || (signedIn() && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid));
-      allow delete: if owner() || catalogStaff()
-        || (signedIn() && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid);
+      // Merchants may upload product media only after the store is approved and publishing is enabled.
+      // Owner and explicitly authorized catalog staff retain moderation access.
+      allow create, update: if validImage() && (owner() || catalogStaff() || ownsPublishableStore(storeId));
+      allow delete: if owner() || catalogStaff() || ownsPublishableStore(storeId);
     }
   }
 }
