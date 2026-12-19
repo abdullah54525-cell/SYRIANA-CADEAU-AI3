@@ -235,6 +235,15 @@ export function OwnerAdminPortal({
 
     const canReadStores = isOwner || canManageStores || canManageCatalog
       || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries);
+    if (!canReadStores) setStores([]);
+    if (!isOwner && !canManageTeam) setActivationRequests([]);
+    if (!canManageOrders) setOrders([]);
+    if (!isOwner && !staffPerm?.canResolveIssues) setIssues([]);
+    if (!canManageAccounting) {
+      setPayouts([]);
+      setExpenses([]);
+    }
+    if (!isOwner && !staffPerm?.canViewPayoutAccounts) setPrivateFinanceByStore({});
     const unsubRequests = (isOwner || canManageTeam)
       ? subscribeStaffActivationRequests(setActivationRequests)
       : () => undefined;
@@ -695,6 +704,10 @@ export function OwnerAdminPortal({
     if (item.key === 'chat_store_mgmt') return canManageStores || canManageOrders;
     return false;
   });
+
+  useEffect(() => {
+    if (!visibleTabs.some((item) => item.key === activeTab)) setActiveTab('overview');
+  }, [activeTab, isOwner, canAccessHighMgmt, canManageStores, canManageOrders, canManageTeam, canManageAccounting, canManageCatalog]);
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
