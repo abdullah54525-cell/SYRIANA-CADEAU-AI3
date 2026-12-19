@@ -32,29 +32,13 @@ function getAiClient(): GoogleGenAI | null {
   });
 }
 
-// Product Photo Upload Endpoint for Vendors
-app.post('/api/uploads/product-image', (req, res) => {
-  try {
-    const { dataUrl } = req.body || {};
-    if (typeof dataUrl !== 'string') {
-      return res.status(400).json({ error: 'Invalid image payload.' });
-    }
-    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
-    if (!match) {
-      return res.status(400).json({ error: 'Supported image formats: PNG, JPG, WEBP.' });
-    }
-    const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
-    const buffer = Buffer.from(match[2], 'base64');
-    if (buffer.length > 1024 * 1024) {
-      return res.status(413).json({ error: 'Image size must be under 1 MB.' });
-    }
-    const filename = `prod_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    fs.writeFileSync(path.join(uploadsDir, filename), buffer);
-    return res.json({ imageUrl: `/uploads/${filename}` });
-  } catch (err) {
-    console.error('Upload error:', err);
-    return res.status(500).json({ error: 'Failed to save uploaded product image.' });
-  }
+// Legacy product upload endpoint is deliberately fail-closed.
+// The former implementation wrote arbitrary public files without verifying
+// The app uses mediaService.ts with Firebase Storage rules. Re-enable only after server-side ID-token verification and store-ownership checks are implemented and tested.
+app.post('/api/uploads/product-image', (_req, res) => {
+  return res.status(410).json({
+    error: 'This legacy upload endpoint is disabled. Use the authenticated Firebase Storage upload flow.',
+  });
 });
 
 // 1. AI Gift Concierge for Syrian Diaspora
