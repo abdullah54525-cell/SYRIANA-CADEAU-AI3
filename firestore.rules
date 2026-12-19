@@ -142,18 +142,7 @@ service cloud.firestore {
       allow read: if owner() || (staff() && (perm('canMonitorOrders') || perm('canTrackDeliveries'))) || (signedIn()
         && (resource.data.customerUid == request.auth.uid || resource.data.merchantUid == request.auth.uid));
       allow create: if false;
-      allow update: if owner()
-        || (staff() && perm('canMonitorOrders')
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'courierName', 'etaMinutes'])
-          && request.resource.data.status in ['pending_merchant', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected']
-          && validOrderProgression())
-        || (staff() && perm('canTrackDeliveries')
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'courierName', 'etaMinutes'])
-          && request.resource.data.status in ['preparing', 'out_for_delivery', 'delivered']
-          && (request.resource.data.status == resource.data.status
-            || (resource.data.status == 'preparing' && request.resource.data.status == 'out_for_delivery')
-            || (resource.data.status == 'out_for_delivery' && request.resource.data.status == 'delivered')))
-;
+      allow update: if owner();
       allow delete: if owner();
     }
     match /accountingEntries/{entryId} {
