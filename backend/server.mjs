@@ -6,6 +6,7 @@ import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { calculateMerchantCommission, validateOrderInput } from './order-domain.mjs';
+import { isValidOrderTransition } from './order-status-domain.mjs';
 import { canonicalCity } from './cities.mjs';
 
 const projectId = process.env.FIREBASE_PROJECT_ID || 'syriana-cadeau-ai3';
@@ -34,7 +35,7 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
   }
   if (req.method === 'OPTIONS') return res.sendStatus(origin && !allowedOrigins.has(origin) ? 403 : 204);
   if (origin && !allowedOrigins.has(origin)) return res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
@@ -215,6 +216,72 @@ app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
     const status = clientErrors.has(code) ? 422 : 500;
     if (status === 500) console.error('Order API error:', code);
     return res.status(status).json({ error: status === 422 ? code : 'ORDER_SERVICE_UNAVAILABLE' });
+  }
+});
+
+
+app.patch('/v1/orders/:orderId/status', requireFirebaseUser, async (req, res) => {
+  const orderId = String(req.params.orderId || '').trim();
+  const nextStatus = String(req.body?.status || '');
+  const rejectionReason = typeof req.body?.rejectionReason === 'string' ? req.body.rejectionReason.trim().slice(0, 300) : '';
+  const courierName = typeof req.body?.courierName === 'string' ? req.body.courierName.trim().slice(0, 120) : '';
+  const etaMinutes = typeof req.body?.etaMinutes === 'string' ? req.body.etaMinutes.trim().slice(0, 80) : '';
+  if (!/^[A-Za-z0-9_-]{1,150}$/.test(orderId) || !['accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected'].includes(nextStatus)) {
+    return res.status(422).json({ error: 'INVALID_ORDER_STATUS_REQUEST' });
+  }
+  if (nextStatus === 'rejected' && !rejectionReason) return res.status(422).json({ error: 'REJECTION_REASON_REQUIRED' });
+
+  const user = req.firebaseUser;
+  const email = String(user.email || '').trim().toLowerCase();
+  const isOwner = email === 'abdullah54525@gmail.com' && user.email_verified === true;
+  const orderRef = db.collection('orders').doc(orderId);
+  const staffRef = db.collection('staffPermissions').doc(user.uid);
+  const auditRef = db.collection('orderAuditEvents').doc();
+  try {
+    await db.runTransaction(async (tx) => {
+      const orderSnap = await tx.get(orderRef);
+      if (!orderSnap.exists) throw new Error('ORDER_NOT_FOUND');
+      const order = orderSnap.data();
+      const isMerchant = order.merchantUid === user.uid;
+      let canMonitorOrders = false;
+      let canTrackDeliveries = false;
+      if (!isOwner && !isMerchant) {
+        const staffSnap = await tx.get(staffRef);
+        const permission = staffSnap.exists ? staffSnap.data() : {};
+        canMonitorOrders = permission.active === true && permission.canMonitorOrders === true;
+        canTrackDeliveries = permission.active === true && permission.canTrackDeliveries === true;
+      }
+      if (!isOwner && !isMerchant && !canMonitorOrders && !canTrackDeliveries) throw new Error('ORDER_UPDATE_FORBIDDEN');
+      if (canTrackDeliveries && !canMonitorOrders && !['preparing', 'out_for_delivery', 'delivered'].includes(nextStatus)) {
+        throw new Error('DELIVERY_TRACKING_STATUS_FORBIDDEN');
+      }
+      if (!isValidOrderTransition(order.status, nextStatus)) throw new Error('INVALID_ORDER_TRANSITION');
+
+      const changes = { status: nextStatus, updatedAt: FieldValue.serverTimestamp() };
+      if (rejectionReason) changes.rejectionReason = rejectionReason;
+      if (courierName) changes.courierName = courierName;
+      if (etaMinutes) changes.etaMinutes = etaMinutes;
+      tx.update(orderRef, changes);
+      tx.create(auditRef, {
+        eventType: 'sub_order_status_changed',
+        orderId,
+        masterOrderId: String(order.masterOrderId || ''),
+        storeId: String(order.storeId || ''),
+        previousStatus: String(order.status || ''),
+        nextStatus,
+        actorUid: user.uid,
+        actorEmail: email,
+        actorRole: isOwner ? 'owner' : isMerchant ? 'merchant' : 'operations',
+        ...(rejectionReason ? { rejectionReason } : {}),
+        createdAt: FieldValue.serverTimestamp()
+      });
+    });
+    return res.json({ updated: true, orderId, status: nextStatus });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : 'ORDER_STATUS_UPDATE_FAILED';
+    const status = code === 'ORDER_NOT_FOUND' ? 404 : code === 'ORDER_UPDATE_FORBIDDEN' ? 403 : code === 'INVALID_ORDER_TRANSITION' ? 409 : 500;
+    if (status === 500) console.error('Order status update error:', code);
+    return res.status(status).json({ error: status === 500 ? 'ORDER_STATUS_UPDATE_FAILED' : code });
   }
 });
 
