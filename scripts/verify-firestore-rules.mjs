@@ -132,6 +132,15 @@ try {
   }).firestore();
 
   await assertSucceeds(getDoc(doc(customerDb, 'users', customerUid)));
+  // Existing customers may explicitly upgrade only to merchant; they cannot self-assign privileged roles.
+  await assertSucceeds(updateDoc(doc(customerDb, 'users', customerUid), {
+    role: 'merchant',
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(doc(customerDb, 'users', customerUid), {
+    role: 'owner',
+    updatedAt: serverTimestamp(),
+  }));
   // A new merchant can create their own profile and submit a pending store
   // registration. Publishing remains disabled until owner/staff approval.
   await assertSucceeds(setDoc(doc(newMerchantDb, 'users', newMerchantUid), {
