@@ -87,6 +87,9 @@ export function MerchantPortal({
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [storeRegistrationBusy, setStoreRegistrationBusy] = useState(false);
+  const [storeSettingsBusy, setStoreSettingsBusy] = useState(false);
+  const [deleteProductBusyId, setDeleteProductBusyId] = useState('');
+  const [orderActionBusyId, setOrderActionBusyId] = useState('');
 
   // Store registration fields
   const [showAddAnotherStore, setShowAddAnotherStore] = useState(false);
@@ -373,16 +376,30 @@ export function MerchantPortal({
 
   const handleSaveStoreSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeStore) return;
-    await updateMerchantStoreDetails(activeStore.storeId, {
-      storeName: editStoreName,
-      ownerName: editOwnerName,
-      phone: editStorePhone,
-    });
-    setShowStoreSettings(false);
-    setMerchantFeedback(
-      lang === 'ar' ? 'تم تحديث بيانات المتجر بنجاح.' : 'Store profile updated.'
-    );
+    if (!activeStore || storeSettingsBusy) return;
+    if (!editStoreName.trim() || !editOwnerName.trim() || !editStorePhone.trim()) {
+      setMerchantFeedback(lang === 'ar'
+        ? 'أدخل اسم المتجر واسم المالك ورقم الهاتف.'
+        : 'Enter the store name, owner name, and phone number.');
+      return;
+    }
+    setStoreSettingsBusy(true);
+    setMerchantFeedback('');
+    try {
+      await updateMerchantStoreDetails(activeStore.storeId, {
+        storeName: editStoreName.trim(),
+        ownerName: editOwnerName.trim(),
+        phone: editStorePhone.trim(),
+      });
+      setShowStoreSettings(false);
+      setMerchantFeedback(lang === 'ar' ? 'تم تحديث بيانات المتجر بنجاح.' : 'Store profile updated successfully.');
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error
+        ? error.message
+        : lang === 'ar' ? 'تعذر تحديث بيانات المتجر. حاول مرة أخرى.' : 'Could not update store details. Please try again.');
+    } finally {
+      setStoreSettingsBusy(false);
+    }
   };
 
   const handleAddProduct = async (e: React.FormEvent) => {
@@ -482,25 +499,65 @@ export function MerchantPortal({
   };
 
   const handleAcceptOrder = async (order: GiftOrder) => {
-    await updateMerchantOrderStatus({
-      orderId: order.orderId,
-      status: 'accepted',
-      courierName:
-        courierDraft[order.orderId]?.trim() ||
-        (lang === 'ar' ? 'فريق توصيل المتجر' : 'Store Delivery Team'),
-    });
+    if (orderActionBusyId) return;
+    setOrderActionBusyId(order.orderId);
+    setMerchantFeedback('');
+    try {
+      await updateMerchantOrderStatus({
+        orderId: order.orderId,
+        status: 'accepted',
+        courierName:
+          courierDraft[order.orderId]?.trim() ||
+          (lang === 'ar' ? 'فريق توصيل المتجر' : 'Store Delivery Team'),
+      });
+      setMerchantFeedback(lang === 'ar' ? 'تم قبول الطلب وإرسال التحديث.' : 'Order accepted and status updated.');
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error
+        ? error.message
+        : lang === 'ar' ? 'تعذر قبول الطلب. تحقق من الاتصال وحاول مجدداً.' : 'Could not accept the order. Check your connection and retry.');
+    } finally {
+      setOrderActionBusyId('');
+    }
   };
 
   const handleConfirmReject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rejectTarget) return;
-    await updateMerchantOrderStatus({
-      orderId: rejectTarget.orderId,
-      status: 'rejected',
-      rejectionReason: rejectionReason || 'Unavailable stock',
-    });
-    setRejectTarget(null);
-    setRejectionReason('');
+    if (!rejectTarget || orderActionBusyId) return;
+    setOrderActionBusyId(rejectTarget.orderId);
+    setMerchantFeedback('');
+    try {
+      await updateMerchantOrderStatus({
+        orderId: rejectTarget.orderId,
+        status: 'rejected',
+        rejectionReason: rejectionReason.trim() || 'Unavailable stock',
+      });
+      setRejectTarget(null);
+      setRejectionReason('');
+      setMerchantFeedback(lang === 'ar' ? 'تم رفض الطلب وتسجيل السبب.' : 'Order rejected and reason recorded.');
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error
+        ? error.message
+        : lang === 'ar' ? 'تعذر رفض الطلب. حاول مرة أخرى.' : 'Could not reject the order. Please retry.');
+    } finally {
+      setOrderActionBusyId('');
+    }
+  };
+
+  const handleDeleteProduct = async (product: StoreProduct) => {
+    if (deleteProductBusyId) return;
+    setDeleteProductBusyId(product.productId);
+    setMerchantFeedback('');
+    try {
+      await deleteStoreProduct(product.productId);
+      await deleteUploadedImage(product.imageUrl).catch(() => undefined);
+      setMerchantFeedback(lang === 'ar' ? 'تم حذف المنتج من المتجر.' : 'Product deleted from your store.');
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error
+        ? error.message
+        : lang === 'ar' ? 'تعذر حذف المنتج. حاول مرة أخرى.' : 'Could not delete the product. Please retry.');
+    } finally {
+      setDeleteProductBusyId('');
+    }
   };
 
   if (!firebaseUser) {
@@ -816,9 +873,12 @@ export function MerchantPortal({
           </div>
           <button
             type="submit"
-            className="px-5 py-2.5 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+            disabled={storeSettingsBusy}
+            className="px-5 py-2.5 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
-            {lang === 'ar' ? 'حفظ التعديلات' : 'Save Changes'}
+            {storeSettingsBusy
+              ? lang === 'ar' ? 'جارٍ الحفظ...' : 'Saving...'
+              : lang === 'ar' ? 'حفظ التعديلات' : 'Save Changes'}
           </button>
         </form>
       )}
@@ -1370,7 +1430,8 @@ export function MerchantPortal({
                         </button>
                         <button
                           type="button"
-                          onClick={async () => { await deleteStoreProduct(prod.productId); await deleteUploadedImage(prod.imageUrl).catch(() => undefined); }}
+                          onClick={() => void handleDeleteProduct(prod)}
+                          disabled={Boolean(deleteProductBusyId)}
                           className="p-1.5 text-[#7D756C] hover:text-[#CE1126] cursor-pointer"
                           aria-label="Delete product"
                         >
