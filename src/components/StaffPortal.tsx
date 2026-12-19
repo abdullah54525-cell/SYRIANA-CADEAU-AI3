@@ -26,6 +26,7 @@ import {
   subscribeAllStores,
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
+  reassignStoresToCategory,
 } from '../services/firestoreService';
 import {
   AppUser,
@@ -898,6 +899,8 @@ export function StaffPortal({
               <PlatformCatalogPanel
                 lang={lang}
                 config={platformCatalog}
+                stores={stores}
+                onReassignStores={async (storeIds, categoryId) => { if (!isOwner) throw new Error(lang === 'ar' ? 'نقل المتاجر بين الأقسام متاح للمالك فقط.' : 'Only the owner can move stores between categories.'); await reassignStoresToCategory(storeIds, categoryId); }}
                 onSave={onSavePlatformCatalog}
               />
             </div>
