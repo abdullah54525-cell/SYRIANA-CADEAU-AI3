@@ -153,11 +153,7 @@ service cloud.firestore {
           && (request.resource.data.status == resource.data.status
             || (resource.data.status == 'preparing' && request.resource.data.status == 'out_for_delivery')
             || (resource.data.status == 'out_for_delivery' && request.resource.data.status == 'delivered')))
-        || (signedIn()
-          && resource.data.merchantUid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'rejectionReason', 'courierName', 'etaMinutes'])
-          && validOrderProgression()
-          && request.resource.data.status in ['accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected']);
+;
       allow delete: if owner();
     }
     match /accountingEntries/{entryId} {
