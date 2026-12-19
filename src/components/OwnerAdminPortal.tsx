@@ -233,11 +233,26 @@ export function OwnerAdminPortal({
       void fetchAllAdminRecords().then(setAdminRecords);
     }
 
-    const unsubRequests = subscribeStaffActivationRequests(setActivationRequests);
-    const u1 = subscribeAllStores(setStores);
+    const canReadStores = isOwner || canManageStores || canManageCatalog
+      || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries);
+    if (!canReadStores) setStores([]);
+    if (!isOwner && !canManageTeam) setActivationRequests([]);
+    if (!canManageOrders) setOrders([]);
+    if (!isOwner && !staffPerm?.canResolveIssues) setIssues([]);
+    if (!canManageAccounting) {
+      setPayouts([]);
+      setExpenses([]);
+    }
+    if (!isOwner && !staffPerm?.canViewPayoutAccounts) setPrivateFinanceByStore({});
+    const unsubRequests = (isOwner || canManageTeam)
+      ? subscribeStaffActivationRequests(setActivationRequests)
+      : () => undefined;
+    const u1 = canReadStores ? subscribeAllStores(setStores) : () => undefined;
     const u2 = canManageOrders ? subscribeAllOrders(setOrders) : () => undefined;
     const u3 = canManageAccounting ? subscribeAllPayouts(setPayouts) : () => undefined;
-    const u4 = canManageOrders ? subscribeIssuesForStaffOrOwner(setIssues) : () => undefined;
+    const u4 = (isOwner || staffPerm?.canResolveIssues)
+      ? subscribeIssuesForStaffOrOwner(setIssues)
+      : () => undefined;
     const u5 = canManageAccounting ? subscribeAccountingExpenses(setExpenses) : () => undefined;
     const u6 = isOwner || staffPerm?.canViewPayoutAccounts
       ? subscribeAllStorePrivateFinance((items) => setPrivateFinanceByStore(Object.fromEntries(items.map((item) => [item.storeId, item]))))
@@ -251,7 +266,7 @@ export function OwnerAdminPortal({
       u5();
       u6();
     };
-  }, [firebaseUser, hasConsoleAccess, isOwner, canManageOrders, canManageAccounting, staffPerm?.canViewPayoutAccounts]);
+  }, [firebaseUser, hasConsoleAccess, isOwner, canManageTeam, canManageStores, canManageCatalog, canManageOrders, canManageAccounting, staffPerm?.canMonitorOrders, staffPerm?.canTrackDeliveries, staffPerm?.canResolveIssues, staffPerm?.canViewPayoutAccounts]);
 
   const handleAddExpense = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -686,9 +701,13 @@ export function OwnerAdminPortal({
     if (item.key === 'treasury' || item.key === 'accounting') return canManageAccounting;
     if (item.key === 'catalog' || item.key === 'content') return canManageCatalog;
     if (item.key === 'chat_high_mgmt') return canAccessHighMgmt;
-    if (item.key === 'chat_store_mgmt') return canManageStores || canManageOrders;
+    if (item.key === 'chat_store_mgmt') return canManageStores || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries);
     return false;
   });
+
+  useEffect(() => {
+    if (!visibleTabs.some((item) => item.key === activeTab)) setActiveTab('overview');
+  }, [activeTab, isOwner, canAccessHighMgmt, canManageStores, canManageOrders, canManageTeam, canManageAccounting, canManageCatalog]);
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">

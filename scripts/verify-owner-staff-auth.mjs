@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const source = fs.readFileSync('src/services/firestoreService.ts', 'utf8');
+const portal = fs.readFileSync('src/components/OwnerAdminPortal.tsx', 'utf8');
+const rules = fs.readFileSync('firestore.rules', 'utf8');
 const start = source.indexOf('export async function createStaffAccountByOwner(');
 const end = source.indexOf('/** Owner-only reset of administrative access.', start);
 assert.ok(start >= 0 && end > start, 'Owner staff provisioning function must exist');
@@ -15,4 +17,16 @@ assert.match(implementation, /ownerUser\.emailVerified/, 'Require verified owner
 assert.match(implementation, /getSecondaryProvisionAuth\(\)/, 'Create staff users in the isolated secondary Auth instance');
 assert.match(implementation, /assignedBy = ownerUser\.email/, 'Record the verified owner as the assigning authority');
 
-console.log('Owner staff-account authorization invariants passed.');
+
+assert.match(portal, /const unsubRequests = \(isOwner \|\| canManageTeam\)/,
+  'Only the owner or staff with team-management permission should subscribe to staff activation requests.');
+assert.match(portal, /const u1 = canReadStores \? subscribeAllStores\(setStores\) : \(\) => undefined/,
+  'Store subscriptions must be limited to roles with store or operational visibility permissions.');
+assert.match(portal, /const u4 = \(isOwner \|\| staffPerm\?\.canResolveIssues\)/,
+  'Issue subscriptions must be limited to the owner or issue-resolution staff.');
+assert.match(portal, /if \(!visibleTabs\.some\(\(item\) => item\.key === activeTab\)\) setActiveTab\('overview'\)/,
+  'Revoked staff permissions must move the user away from a now-forbidden tab.');
+assert.match(rules, /perm\('canAddStores'\)[\s\S]*?perm\('canTrackDeliveries'\)/,
+  'Store reads must be scoped to staff with a relevant permission.');
+
+console.log('Owner staff-account and permission-scoped data access invariants passed.');
