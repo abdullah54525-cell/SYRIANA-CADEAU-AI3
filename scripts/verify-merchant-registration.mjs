@@ -16,6 +16,22 @@ assert.match(merchant, /disabled=\{storeRegistrationBusy\}/,
   'Store registration must prevent duplicate submissions.');
 assert.match(merchant, /const handleGoogleMerchantSignIn = async/,
   'Google merchant sign-in errors must be handled.');
+assert.match(merchant, /min="0\.01"[\s\S]*?step="0\.01"[\s\S]*?value=\{editProdPrice\}/,
+  'Editing an existing product must allow decimal prices.');
+assert.match(merchant, /setEditProdAudience\(prod\.audience \|\| 'unisex'\)/,
+  'Editing a fashion product must preload its saved audience.');
+assert.match(merchant, /setEditProdSizesText\(\(prod\.sizes \|\| \[\]\)\.join\(', '\)\)/,
+  'Editing a fashion product must preload its saved sizes.');
+assert.match(merchant, /const isWearable = editingProduct\.category === 'fashion_shoes_accessories'[\s\S]*?audience: editProdAudience, sizes: parsedSizes/,
+  'Saving a fashion product must persist audience and size changes.');
+assert.match(merchant, /const handleToggleProductActive = async[\s\S]*?catch \(error\)/,
+  'Product activation and pause failures must be displayed instead of silently ignored.');
+assert.match(merchant, /disabled=\{editProductBusy\}/,
+  'Editing a product must prevent duplicate submissions.');
+assert.match(merchant, /if \(addProductBusy\) return[\s\S]*?setAddProductBusy\(true\)[\s\S]*?finally \{[\s\S]*?setAddProductBusy\(false\)/,
+  'Adding products must prevent duplicate writes and always clear its pending state.');
+assert.match(merchant, /disabled=\{!activeStore\.canPublishProducts \|\| addProductBusy\}/,
+  'The add-product button must be disabled while a product is being saved.');
 assert.match(merchant, /activateMerchantRoleForCurrentUser\(\)/,
   'Existing customer accounts signing into the merchant portal must be upgraded before store registration.');
 assert.match(service, /export async function activateMerchantRoleForCurrentUser/,
