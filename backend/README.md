@@ -11,6 +11,10 @@ This is a separate Node.js service. It is not served by Firebase Hosting and mus
 - Keeps every order `paymentStatus: pending_payment_setup` and `paymentMethod: not_configured`. This API does not charge or mark payment as paid.
 - Existing Firestore rules must continue denying browser-side order creation.
 
+## Owner commission configuration
+
+The verified owner can set the above-$1,000 commission rate through `POST /v1/admin/commission` using a Firebase ID token. Body: `{ "above1000Rate": 0.01, "version": "v1" }`. The endpoint is restricted to the verified owner email `abdullah54525@gmail.com`, bounds the rate to 0–20%, and writes an audit event.
+
 ## Required server configuration
 - `FIREBASE_PROJECT_ID=syriana-cadeau-ai3`
 - Application Default Credentials with a service account authorized for Firestore, or `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret containing the service-account JSON.
