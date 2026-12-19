@@ -242,13 +242,19 @@ app.patch('/v1/orders/:orderId/status', requireFirebaseUser, async (req, res) =>
       const orderSnap = await tx.get(orderRef);
       if (!orderSnap.exists) throw new Error('ORDER_NOT_FOUND');
       const order = orderSnap.data();
-      let isAuthorized = isOwner || order.merchantUid === user.uid;
-      if (!isAuthorized && !isOwner) {
+      const isMerchant = order.merchantUid === user.uid;
+      let canMonitorOrders = false;
+      let canTrackDeliveries = false;
+      if (!isOwner && !isMerchant) {
         const staffSnap = await tx.get(staffRef);
         const permission = staffSnap.exists ? staffSnap.data() : {};
-        isAuthorized = permission.active === true && permission.canMonitorOrders === true;
+        canMonitorOrders = permission.active === true && permission.canMonitorOrders === true;
+        canTrackDeliveries = permission.active === true && permission.canTrackDeliveries === true;
       }
-      if (!isAuthorized) throw new Error('ORDER_UPDATE_FORBIDDEN');
+      if (!isOwner && !isMerchant && !canMonitorOrders && !canTrackDeliveries) throw new Error('ORDER_UPDATE_FORBIDDEN');
+      if (canTrackDeliveries && !canMonitorOrders && !['preparing', 'out_for_delivery', 'delivered'].includes(nextStatus)) {
+        throw new Error('DELIVERY_TRACKING_STATUS_FORBIDDEN');
+      }
       if (!isValidOrderTransition(order.status, nextStatus)) throw new Error('INVALID_ORDER_TRANSITION');
 
       const changes = { status: nextStatus, updatedAt: FieldValue.serverTimestamp() };
@@ -265,7 +271,7 @@ app.patch('/v1/orders/:orderId/status', requireFirebaseUser, async (req, res) =>
         nextStatus,
         actorUid: user.uid,
         actorEmail: email,
-        actorRole: isOwner ? 'owner' : order.merchantUid === user.uid ? 'merchant' : 'operations',
+        actorRole: isOwner ? 'owner' : isMerchant ? 'merchant' : 'operations',
         ...(rejectionReason ? { rejectionReason } : {}),
         createdAt: FieldValue.serverTimestamp()
       });
