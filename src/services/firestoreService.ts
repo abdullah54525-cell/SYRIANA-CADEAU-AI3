@@ -249,6 +249,16 @@ export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'cu
     if (existing) {
       if (isOwnerEmail(cred.user.email)) {
         await ensureOwnerAdminDoc(cred.user.uid, cred.user.email);
+        if (existing.role !== 'owner') {
+          await setDoc(doc(db, 'users', cred.user.uid), {
+            role: 'owner',
+            email: (cred.user.email || OWNER_DISPLAY_EMAIL).toLowerCase(),
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+          const ownerProfile = await fetchUserProfile(cred.user.uid);
+          if (!ownerProfile) throw new Error('Owner profile could not be refreshed after role repair.');
+          return ownerProfile;
+        }
       }
       if (defaultRole === 'merchant' && existing.role === 'customer') {
         await updateDoc(doc(db, 'users', cred.user.uid), {
