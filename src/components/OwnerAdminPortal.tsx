@@ -46,6 +46,7 @@ import {
   subscribeAllStores,
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
+  reassignStoresToCategory,
   upsertStaffPermission,
   subscribeAllStorePrivateFinance,
   purgeLegacyBankAccountData,
@@ -1514,7 +1515,7 @@ export function OwnerAdminPortal({
                     className="px-3 py-2 text-sm bg-white border border-[#CBC5B7] rounded-lg"
                   >
                     {[
-                      ...Object.keys(STORE_CATEGORY_LABELS).map((id) => ({ id, label: STORE_CATEGORY_LABELS[id][lang] })),
+                      ...Object.keys(STORE_CATEGORY_LABELS).map((id) => ({ id, label: platformCatalog?.categoryLabels?.[id]?.[lang] || STORE_CATEGORY_LABELS[id][lang] })),
                       ...(platformCatalog?.customCategories || []).map((item) => ({ id: item.id, label: item.label[lang] })),
                     ].filter((item) => !(platformCatalog?.hiddenCategoryIds || []).includes(item.id)).map((item) => (
                       <option key={item.id} value={item.id}>{item.label}</option>
@@ -2108,6 +2109,8 @@ export function OwnerAdminPortal({
         <PlatformCatalogPanel
           lang={lang}
           config={platformCatalog}
+          stores={stores}
+          onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
           onSave={onSavePlatformCatalog}
         />
       )}

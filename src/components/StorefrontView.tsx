@@ -358,8 +358,9 @@ export function StorefrontView({
         if (item.governorateId !== selectedGovernorate.id) return false;
         if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, item.city)) return false;
         const gov = governorates.find((g) => g.id === item.governorateId);
-        const catAr = STORE_CATEGORY_LABELS[item.category].ar.toLowerCase();
-        const catEn = STORE_CATEGORY_LABELS[item.category].en.toLowerCase();
+        const categoryText = platformCatalog?.customCategories?.find((category) => category.id === item.category)?.label || platformCatalog?.categoryLabels?.[item.category] || STORE_CATEGORY_LABELS[item.category] || { ar: item.category, en: item.category };
+        const catAr = categoryText.ar.toLowerCase();
+        const catEn = categoryText.en.toLowerCase();
         const hay = [
           item.titleAr,
           item.titleEn,
@@ -385,7 +386,7 @@ export function StorefrontView({
       });
 
     return { matchingProducts };
-  }, [allSyriaSearchableProducts, searchTerm, selectedGovernorate.id, selectedCityObj, hasSelectedDestination]);
+  }, [allSyriaSearchableProducts, searchTerm, selectedGovernorate.id, selectedCityObj, hasSelectedDestination, platformCatalog]);
 
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -404,8 +405,8 @@ export function StorefrontView({
         item.storeName.toLowerCase().includes(q) ||
         (item.descriptionAr || '').toLowerCase().includes(q) ||
         (item.descriptionEn || '').toLowerCase().includes(q) ||
-        STORE_CATEGORY_LABELS[item.category].ar.toLowerCase().includes(q) ||
-        STORE_CATEGORY_LABELS[item.category].en.toLowerCase().includes(q)
+        (platformCatalog?.customCategories?.find((category) => category.id === item.category)?.label || platformCatalog?.categoryLabels?.[item.category] || STORE_CATEGORY_LABELS[item.category] || { ar: item.category, en: item.category }).ar.toLowerCase().includes(q) ||
+        (platformCatalog?.customCategories?.find((category) => category.id === item.category)?.label || platformCatalog?.categoryLabels?.[item.category] || STORE_CATEGORY_LABELS[item.category] || { ar: item.category, en: item.category }).en.toLowerCase().includes(q)
       );
     });
   }, [
@@ -415,6 +416,7 @@ export function StorefrontView({
     showAudienceTabs,
     selectedAudience,
     searchTerm,
+    platformCatalog,
   ]);
 
   const handleEnterGovernorate = (id: string) => {
@@ -1722,7 +1724,7 @@ export function StorefrontView({
                       <div className="p-5">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A6B63] mb-1.5">
                           <span className="text-[#0D5D43] font-bold">
-                            {STORE_CATEGORY_LABELS[product.category][lang]}
+                            {platformCatalog?.customCategories?.find((category) => category.id === product.category)?.label?.[lang] || platformCatalog?.categoryLabels?.[product.category]?.[lang] || STORE_CATEGORY_LABELS[product.category]?.[lang] || product.category}
                           </span>
                           {product.audience && product.audience !== 'unisex' && (
                             <>
