@@ -89,6 +89,8 @@ export function MerchantPortal({
   const [storeRegistrationBusy, setStoreRegistrationBusy] = useState(false);
   const [storeSettingsBusy, setStoreSettingsBusy] = useState(false);
   const [deleteProductBusyId, setDeleteProductBusyId] = useState('');
+  const [productActionBusyId, setProductActionBusyId] = useState('');
+  const [editProductBusy, setEditProductBusy] = useState(false);
   const [orderActionBusyId, setOrderActionBusyId] = useState('');
 
   // Store registration fields
@@ -141,6 +143,8 @@ export function MerchantPortal({
   const [editProdPrice, setEditProdPrice] = useState('');
   const [editProdImage, setEditProdImage] = useState('');
   const [editProdDesc, setEditProdDesc] = useState('');
+  const [editProdAudience, setEditProdAudience] = useState<AudienceType>('unisex');
+  const [editProdSizesText, setEditProdSizesText] = useState('');
 
   // Order courier input & audio alert tracking
   const [courierDraft, setCourierDraft] = useState<Record<string, string>>({});
@@ -464,6 +468,8 @@ export function MerchantPortal({
     setEditProdPrice(String(prod.priceUSD));
     setEditProdImage(prod.imageUrl);
     setEditProdDesc(prod.descriptionAr || '');
+    setEditProdAudience(prod.audience || 'unisex');
+    setEditProdSizesText((prod.sizes || []).join(', '));
   };
 
   const handleSaveEditedProduct = async (e: React.FormEvent) => {
@@ -478,7 +484,18 @@ export function MerchantPortal({
       return;
     }
     const previousImage = editingProduct.imageUrl;
+    const isWearable = editingProduct.category === 'fashion_shoes_accessories';
+    const parsedSizes = isWearable
+      ? editProdSizesText.split(',').map((size) => size.trim()).filter(Boolean).slice(0, 15)
+      : undefined;
+    if (isWearable && (!parsedSizes || parsedSizes.length === 0)) {
+      setMerchantFeedback(lang === 'ar'
+        ? 'أدخل مقاساً واحداً على الأقل لهذا المنتج.'
+        : 'Enter at least one size for this fashion product.');
+      return;
+    }
     setMerchantFeedback('');
+    setEditProductBusy(true);
     try {
       await updateStoreProduct(editingProduct.productId, {
         titleAr: normalizedTitle,
@@ -487,14 +504,17 @@ export function MerchantPortal({
         imageUrl: editProdImage.trim(),
         descriptionAr: editProdDesc.trim(),
         descriptionEn: editProdDesc.trim(),
+        ...(isWearable ? { audience: editProdAudience, sizes: parsedSizes } : {}),
       });
-      if (previousImage !== editProdImage) await deleteUploadedImage(previousImage).catch(() => undefined);
+      if (previousImage !== editProdImage.trim()) await deleteUploadedImage(previousImage).catch(() => undefined);
       setEditingProduct(null);
-      setMerchantFeedback(lang === 'ar' ? 'تم تعديل تفاصيل وسعر المنتج بنجاح.' : 'Product updated successfully.');
+      setMerchantFeedback(lang === 'ar' ? 'تم تعديل تفاصيل المنتج وسعره ومقاساته بنجاح.' : 'Product details, price and sizes updated successfully.');
     } catch (error) {
       setMerchantFeedback(error instanceof Error
         ? error.message
         : lang === 'ar' ? 'تعذر تعديل المنتج. حاول مرة أخرى.' : 'Could not update the product. Please try again.');
+    } finally {
+      setEditProductBusy(false);
     }
   };
 
@@ -540,6 +560,24 @@ export function MerchantPortal({
         : lang === 'ar' ? 'تعذر رفض الطلب. حاول مرة أخرى.' : 'Could not reject the order. Please retry.');
     } finally {
       setOrderActionBusyId('');
+    }
+  };
+
+  const handleToggleProductActive = async (product: StoreProduct) => {
+    if (productActionBusyId) return;
+    setProductActionBusyId(product.productId);
+    setMerchantFeedback('');
+    try {
+      await updateStoreProduct(product.productId, { active: !product.active });
+      setMerchantFeedback(lang === 'ar'
+        ? (product.active ? 'تم إيقاف عرض المنتج.' : 'تم تفعيل عرض المنتج.')
+        : (product.active ? 'Product listing paused.' : 'Product listing activated.'));
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error
+        ? error.message
+        : lang === 'ar' ? 'تعذر تغيير حالة المنتج.' : 'Could not change product status.');
+    } finally {
+      setProductActionBusyId('');
     }
   };
 
@@ -1408,10 +1446,9 @@ export function MerchantPortal({
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
-                          onClick={() =>
-                            void updateStoreProduct(prod.productId, { active: !prod.active })
-                          }
-                          className="p-1.5 text-[#5B554E] hover:text-[#007A3D] cursor-pointer"
+                          onClick={() => void handleToggleProductActive(prod)}
+                          disabled={Boolean(productActionBusyId) || Boolean(deleteProductBusyId)}
+                          className="p-1.5 text-[#5B554E] hover:text-[#007A3D] cursor-pointer disabled:opacity-50"
                           title={prod.active ? 'إيقاف مؤقت' : 'تفعيل العرض'}
                         >
                           {prod.active ? (
@@ -1475,8 +1512,8 @@ export function MerchantPortal({
             <input
               type="number"
               required
-              min="1"
-              step="1"
+              min="0.01"
+              step="0.01"
               value={editProdPrice}
               onChange={(e) => setEditProdPrice(e.target.value)}
               placeholder="Price USD"
@@ -1494,6 +1531,28 @@ export function MerchantPortal({
                 }} />
               </label>
             </div>
+            {editingProduct.category === 'fashion_shoes_accessories' && (
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={editProdAudience}
+                  onChange={(e) => setEditProdAudience(e.target.value as AudienceType)}
+                  className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                >
+                  <option value="men">{lang === 'ar' ? 'رجالي' : 'Men'}</option>
+                  <option value="women">{lang === 'ar' ? 'نسائي' : 'Women'}</option>
+                  <option value="kids">{lang === 'ar' ? 'أطفال' : 'Kids'}</option>
+                  <option value="unisex">{lang === 'ar' ? 'الكل / مشترك' : 'Unisex'}</option>
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={editProdSizesText}
+                  onChange={(e) => setEditProdSizesText(e.target.value)}
+                  placeholder={lang === 'ar' ? 'المقاسات مفصولة بفواصل' : 'Sizes separated by commas'}
+                  className="w-full px-3 py-2 text-xs bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
+                />
+              </div>
+            )}
             <textarea
               rows={2}
               value={editProdDesc}
@@ -1511,9 +1570,12 @@ export function MerchantPortal({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+                disabled={editProductBusy}
+                className="px-4 py-2 text-xs font-bold bg-[#007A3D] text-white rounded-lg cursor-pointer disabled:opacity-50"
               >
-                {lang === 'ar' ? 'حفظ التعديلات' : 'Save'}
+                {editProductBusy
+                  ? lang === 'ar' ? 'جارٍ الحفظ...' : 'Saving...'
+                  : lang === 'ar' ? 'حفظ التعديلات' : 'Save'}
               </button>
             </div>
           </form>
