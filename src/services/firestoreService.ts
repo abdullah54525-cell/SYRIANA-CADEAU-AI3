@@ -321,7 +321,13 @@ export function subscribeAllActiveProducts(
     return onSnapshot(
       q,
       (snap) => {
-        onData(sortByCreatedDesc(snap.docs.map((d) => d.data() as StoreProduct)));
+        // A product may remain active in its own record while its store is suspended.
+        // Hide it from public listings without changing the merchant's active/inactive choice.
+        onData(sortByCreatedDesc(
+          snap.docs
+            .map((d) => d.data() as StoreProduct)
+            .filter((product) => product.storeSuspended !== true)
+        ));
       },
       () => {
         onData([]);
@@ -765,6 +771,20 @@ export async function updateStoreGovernance(params: {
   expressVerified: boolean;
 }): Promise<void> {
   try {
+    const hideProducts = params.status !== 'approved' || !params.canPublishProducts;
+    // Change only the visibility flag, preserving each merchant's active/inactive choice.
+    // Process in safe Firestore batch sizes before changing the store's approval state.
+    const productSnapshot = await getDocs(
+      query(collection(db, 'products'), where('storeId', '==', params.storeId))
+    );
+    for (let offset = 0; offset < productSnapshot.docs.length; offset += 450) {
+      const batch = writeBatch(db);
+      productSnapshot.docs.slice(offset, offset + 450).forEach((product) => {
+        batch.update(product.ref, { storeSuspended: hideProducts });
+      });
+      await batch.commit();
+    }
+
     await updateDoc(doc(db, 'stores', params.storeId), {
       status: params.status,
       canPublishProducts: params.canPublishProducts,
@@ -772,7 +792,7 @@ export async function updateStoreGovernance(params: {
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `stores/${params.storeId}`);
+    handleFirestoreError(error, OperationType.UPDATE, `stores/${params.storeId} governance/products`);
   }
 }
 
