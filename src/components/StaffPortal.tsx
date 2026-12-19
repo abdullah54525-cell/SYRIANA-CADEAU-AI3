@@ -102,7 +102,8 @@ export function StaffPortal({
     SYRIAN_GOVERNORATES[0].cities[0]?.ar || SYRIAN_GOVERNORATES[0].name.ar
   );
   const [newCategory, setNewCategory] = useState<StoreCategory>('flowers_cakes_sweets');
-  const [newPayout, setNewPayout] = useState('');
+  const [storeCreationBusy, setStoreCreationBusy] = useState(false);
+  const [storeCreationMessage, setStoreCreationMessage] = useState('');
 
   const [courierDraft, setCourierDraft] = useState<Record<string, string>>({});
   const [resolutionDraft, setResolutionDraft] = useState<Record<string, string>>({});
@@ -301,25 +302,34 @@ export function StaffPortal({
 
   const handleStaffAddStore = async (e: React.FormEvent) => {
     e.preventDefault();
-    await registerMerchantStore({
-      ownerUid: newOwnerUid.trim() || firebaseUser.uid,
-      storeName: newStoreName,
-      ownerName: newOwnerName,
-      email: newEmail,
-      phone: newPhone,
-      payoutMethod: 'sham_cash',
-      payoutAccount: newPayout,
-      governorateId: selectedGov.id,
-      city: newCity,
-      category: newCategory,
-      // Staff-created stores must remain pending until an authorized approval.
-      autoApprove: false,
-    });
-    setNewStoreName('');
-    setNewOwnerName('');
-    setNewOwnerUid('');
-    setNewEmail('');
-    setNewPayout('');
+    if (storeCreationBusy) return;
+    setStoreCreationBusy(true);
+    setStoreCreationMessage('');
+    try {
+      await registerMerchantStore({
+        ownerUid: newOwnerUid.trim() || firebaseUser.uid,
+        storeName: newStoreName,
+        ownerName: newOwnerName,
+        email: newEmail,
+        phone: newPhone,
+        governorateId: selectedGov.id,
+        city: newCity,
+        category: newCategory,
+        // Staff-created stores must remain pending until an authorized approval.
+        autoApprove: false,
+      });
+      setNewStoreName('');
+      setNewOwnerName('');
+      setNewOwnerUid('');
+      setNewEmail('');
+      setStoreCreationMessage(lang === 'ar'
+        ? 'تم إنشاء المتجر وإرساله إلى قائمة انتظار الاعتماد. لم يتم تفعيل النشر بعد.'
+        : 'Store created and sent for approval. Publishing is not enabled yet.');
+    } catch (error) {
+      setStoreCreationMessage(error instanceof Error ? error.message : (lang === 'ar' ? 'تعذر إنشاء المتجر.' : 'Could not create the store.'));
+    } finally {
+      setStoreCreationBusy(false);
+    }
   };
 
   return (
@@ -580,15 +590,11 @@ export function StaffPortal({
               placeholder="+963 9..."
               className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
             />
-            <input
-              type="text"
-              required
-              dir="ltr"
-              value={newPayout}
-              onChange={(e) => setNewPayout(e.target.value)}
-              placeholder={lang === 'ar' ? 'كاش شام / آيبان' : 'Sham Cash / IBAN'}
-              className="px-3 py-2 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-            />
+            <p className="sm:col-span-2 lg:col-span-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {lang === 'ar'
+                ? 'لن نطلب بيانات التحويل أو شام كاش هنا. تُضاف بيانات التسوية لاحقاً عبر مسار مالي آمن بعد اعتماد المتجر.'
+                : 'Bank or Sham Cash details are not collected here. Payout details are added later through a secure finance workflow after store approval.'}
+            </p>
             <select
               value={newGov}
               onChange={(e) => setNewGov(e.target.value)}
@@ -635,11 +641,19 @@ export function StaffPortal({
               ))}
             </select>
           </div>
+          {storeCreationMessage && (
+            <p role="status" className="rounded-lg border border-[#DCD7CB] bg-white px-3 py-2 text-xs text-[#4B4E52]">
+              {storeCreationMessage}
+            </p>
+          )}
           <button
             type="submit"
-            className="px-5 py-2.5 text-xs font-semibold bg-[#007A3D] text-white rounded-lg cursor-pointer"
+            disabled={storeCreationBusy}
+            className="px-5 py-2.5 text-xs font-semibold bg-[#007A3D] text-white rounded-lg cursor-pointer disabled:opacity-60"
           >
-            {lang === 'ar' ? 'إضافة وتفعيل المتجر' : 'Add & Approve Store'}
+            {storeCreationBusy
+              ? (lang === 'ar' ? 'جارٍ إنشاء المتجر...' : 'Creating store...')
+              : (lang === 'ar' ? 'إنشاء المتجر وإرساله للاعتماد' : 'Create Store & Submit for Approval')}
           </button>
         </form>
       )}
