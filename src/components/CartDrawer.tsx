@@ -47,13 +47,14 @@ export function CartDrawer({
   const [recipientAddress, setRecipientAddress] = useState(profile?.residenceLocation || '');
   const [recipientPhone, setRecipientPhone] = useState(profile?.phone || firebaseUser?.phoneNumber || '');
   const [orderNotes, setOrderNotes] = useState('');
+  const [idempotencyKey, setIdempotencyKey] = useState(() => globalThis.crypto.randomUUID());
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState('');
   const [orderSuccess, setOrderSuccess] = useState('');
   const orderApiConfigured = Boolean(import.meta.env.VITE_ORDER_API_URL?.trim());
   const canSubmitOrder = Boolean(
     orderApiConfigured && firebaseUser && auth.currentUser &&
-    items.length > 0 && deliveryCity && deliveryAreaValid &&
+    items.length > 0 && deliveryCity && items.every((item) => item.product.governorateId === selectedGovernorate.id && (!deliveryCity || isDeliveryCityMatch(selectedGovernorate.id, deliveryCity, item.product.city))) &&
     recipientName.trim() && recipientAddress.trim() && recipientPhone.trim() &&
     !submittingOrder
   );
@@ -66,7 +67,7 @@ export function CartDrawer({
     try {
       const idToken = await auth.currentUser.getIdToken();
       const result = await submitTrustedOrder(idToken, {
-        idempotencyKey: globalThis.crypto.randomUUID(),
+        idempotencyKey,
         governorateId: selectedGovernorate.id,
         deliveryCity: deliveryCity || '',
         recipientName,
@@ -82,6 +83,7 @@ export function CartDrawer({
         })),
       });
       setOrderSuccess(isArabic ? `تم إرسال الطلب بنجاح. رقم الطلب: ${result.masterOrderId}` : `Order sent successfully. Reference: ${result.masterOrderId}`);
+      setIdempotencyKey(globalThis.crypto.randomUUID());
       onClearBag();
     } catch (error) {
       setOrderError(error instanceof Error ? error.message : (isArabic ? 'تعذر إرسال الطلب حالياً.' : 'Could not submit the order.'));
@@ -134,7 +136,7 @@ export function CartDrawer({
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {items.length === 0 ? (
             <div className="py-16 text-center text-sm text-[#4B4E52]">
-              {isArabic ? 'السلة فارغة حالياً. اختر هدية لإضافتها.' : 'Your bag is empty. Browse gifts to add one.'}
+              {orderSuccess || (isArabic ? 'السلة فارغة حالياً. اختر هدية لإضافتها.' : 'Your bag is empty. Browse gifts to add one.')}
             </div>
           ) : (
             <>
