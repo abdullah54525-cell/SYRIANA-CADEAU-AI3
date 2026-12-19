@@ -443,18 +443,33 @@ export function MerchantPortal({
   const handleSaveEditedProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
+    const normalizedTitle = editProdTitleAr.trim();
+    const price = Number(editProdPrice);
+    if (!normalizedTitle || !Number.isFinite(price) || price <= 0 || !editProdImage.trim()) {
+      setMerchantFeedback(lang === 'ar'
+        ? 'أدخل اسم المنتج وسعراً أكبر من صفر واختر صورة صالحة.'
+        : 'Enter a product name, a price greater than zero, and a valid image.');
+      return;
+    }
     const previousImage = editingProduct.imageUrl;
-    await updateStoreProduct(editingProduct.productId, {
-      titleAr: editProdTitleAr,
-      titleEn: editProdTitleEn || editProdTitleAr,
-      priceUSD: Number(editProdPrice) || editingProduct.priceUSD,
-      imageUrl: editProdImage,
-      descriptionAr: editProdDesc,
-      descriptionEn: editProdDesc,
-    });
-    if (previousImage !== editProdImage) await deleteUploadedImage(previousImage).catch(() => undefined);
-    setEditingProduct(null);
-    setMerchantFeedback(lang === 'ar' ? 'تم تعديل تفاصيل وسعر المنتج بنجاح.' : 'Product updated.');
+    setMerchantFeedback('');
+    try {
+      await updateStoreProduct(editingProduct.productId, {
+        titleAr: normalizedTitle,
+        titleEn: editProdTitleEn.trim() || normalizedTitle,
+        priceUSD: price,
+        imageUrl: editProdImage.trim(),
+        descriptionAr: editProdDesc.trim(),
+        descriptionEn: editProdDesc.trim(),
+      });
+      if (previousImage !== editProdImage) await deleteUploadedImage(previousImage).catch(() => undefined);
+      setEditingProduct(null);
+      setMerchantFeedback(lang === 'ar' ? 'تم تعديل تفاصيل وسعر المنتج بنجاح.' : 'Product updated successfully.');
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error
+        ? error.message
+        : lang === 'ar' ? 'تعذر تعديل المنتج. حاول مرة أخرى.' : 'Could not update the product. Please try again.');
+    }
   };
 
   const handleAcceptOrder = async (order: GiftOrder) => {
