@@ -28,6 +28,10 @@ assert.match(merchant, /const handleToggleProductActive = async[\s\S]*?catch \(e
   'Product activation and pause failures must be displayed instead of silently ignored.');
 assert.match(merchant, /disabled=\{editProductBusy\}/,
   'Editing a product must prevent duplicate submissions.');
+assert.match(merchant, /if \(addProductBusy\) return[\s\S]*?setAddProductBusy\(true\)[\s\S]*?finally \{[\s\S]*?setAddProductBusy\(false\)/,
+  'Adding products must prevent duplicate writes and always clear its pending state.');
+assert.match(merchant, /disabled=\{!activeStore\.canPublishProducts \|\| addProductBusy\}/,
+  'The add-product button must be disabled while a product is being saved.');
 assert.match(merchant, /activateMerchantRoleForCurrentUser\(\)/,
   'Existing customer accounts signing into the merchant portal must be upgraded before store registration.');
 assert.match(service, /export async function activateMerchantRoleForCurrentUser/,
