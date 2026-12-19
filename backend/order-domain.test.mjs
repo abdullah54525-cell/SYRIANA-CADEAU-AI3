@@ -2,6 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateMerchantCommission, validateOrderInput } from './order-domain.mjs';
 
+test('customers and merchants can place orders, but staff roles cannot', async () => {
+  const { canPlaceOrderForRole } = await import('./order-domain.mjs');
+  assert.equal(canPlaceOrderForRole('customer'), true);
+  assert.equal(canPlaceOrderForRole('merchant'), true);
+  assert.equal(canPlaceOrderForRole('owner'), false);
+  assert.equal(canPlaceOrderForRole('admin'), false);
+  assert.equal(canPlaceOrderForRole('accountant'), false);
+  assert.equal(canPlaceOrderForRole(undefined), false);
+});
+
 test('commission tiers are calculated server-side with expected boundaries', () => {
   assert.deepEqual(calculateMerchantCommission(100, 0.01), { rate: 0.03, feeUSD: 3, merchantNetUSD: 97 });
   assert.deepEqual(calculateMerchantCommission(150, 0.01), { rate: 0.025, feeUSD: 3.75, merchantNetUSD: 146.25 });
