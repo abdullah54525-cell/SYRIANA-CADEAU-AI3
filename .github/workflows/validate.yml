@@ -45,3 +45,5 @@ jobs:
         run: npm run test:merchant-registration
       - name: Verify server upload authorization
         run: npm run test:server-upload-security
+      - name: Verify Firebase Storage authorization
+        run: npm run test:storage-rules
