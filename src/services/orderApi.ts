@@ -49,3 +49,22 @@ export async function submitTrustedOrder(
   }
   return result as TrustedOrderResponse;
 }
+
+export async function updateTrustedOrderStatus(
+  idToken: string,
+  payload: { orderId: string; status: string; rejectionReason?: string; courierName?: string; etaMinutes?: string }
+): Promise<void> {
+  if (!ORDER_API_URL) throw new Error('ORDER_API_NOT_CONFIGURED');
+  const response = await fetch(`${ORDER_API_URL}/v1/orders/${encodeURIComponent(payload.orderId)}/status`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      status: payload.status,
+      ...(payload.rejectionReason ? { rejectionReason: payload.rejectionReason } : {}),
+      ...(payload.courierName ? { courierName: payload.courierName } : {}),
+      ...(payload.etaMinutes ? { etaMinutes: payload.etaMinutes } : {})
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'ORDER_STATUS_UPDATE_FAILED');
+}
