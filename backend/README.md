@@ -23,6 +23,10 @@ The verified owner can set the above-$1,000 commission rate through `POST /v1/ad
 
 The service account key must never be committed to the repository or sent in chat. Prefer workload identity / application default credentials on the hosting provider.
 
+## Connect the deployed API to the website
+
+After Render creates the service, copy its HTTPS service URL into the GitHub repository variable named `VITE_ORDER_API_URL` (Settings → Secrets and variables → Actions → Variables). Do not store this public URL as a secret. Both Firebase Hosting and GitHub Pages build workflows read that variable and will rebuild the site after the next push or manual workflow run. Until it is set, the checkout form remains disabled by design.
+
 ## Run and test
 ```sh
 cd backend
