@@ -217,6 +217,30 @@ export async function loginUserWithEmail(email: string, password: string): Promi
   }
 }
 
+export async function activateMerchantRoleForCurrentUser(): Promise<UserProfile> {
+  await auth.authStateReady();
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('Sign in before registering a merchant store.');
+
+  const profile = await fetchUserProfile(currentUser.uid);
+  if (!profile) throw new Error('Your account profile is missing. Sign out and sign in again.');
+
+  if (profile.role === 'customer') {
+    await updateDoc(doc(db, 'users', currentUser.uid), {
+      role: 'merchant',
+      updatedAt: serverTimestamp(),
+    });
+    const upgraded = await fetchUserProfile(currentUser.uid);
+    if (!upgraded) throw new Error('Merchant profile could not be refreshed after role activation.');
+    return upgraded;
+  }
+
+  if (profile.role !== 'merchant' && profile.role !== 'owner') {
+    throw new Error('This account role cannot register a merchant store. Use the staff or owner console.');
+  }
+  return profile;
+}
+
 export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'customer'): Promise<UserProfile> {
   try {
     const provider = new GoogleAuthProvider();
@@ -225,6 +249,28 @@ export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'cu
     if (existing) {
       if (isOwnerEmail(cred.user.email)) {
         await ensureOwnerAdminDoc(cred.user.uid, cred.user.email);
+        if (existing.role !== 'owner') {
+          await setDoc(doc(db, 'users', cred.user.uid), {
+            role: 'owner',
+            email: (cred.user.email || OWNER_DISPLAY_EMAIL).toLowerCase(),
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+          const ownerProfile = await fetchUserProfile(cred.user.uid);
+          if (!ownerProfile) throw new Error('Owner profile could not be refreshed after role repair.');
+          return ownerProfile;
+        }
+      }
+      if (defaultRole === 'merchant' && existing.role === 'customer') {
+        await updateDoc(doc(db, 'users', cred.user.uid), {
+          role: 'merchant',
+          updatedAt: serverTimestamp(),
+        });
+        const upgraded = await fetchUserProfile(cred.user.uid);
+        if (!upgraded) throw new Error('Merchant profile could not be refreshed after role activation.');
+        return upgraded;
+      }
+      if (defaultRole === 'merchant' && existing.role !== 'merchant' && existing.role !== 'owner') {
+        throw new Error('This account role cannot register a merchant store. Use the staff or owner console.');
       }
       return existing;
     }

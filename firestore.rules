@@ -52,7 +52,13 @@ service cloud.firestore {
       allow update: if owner() || (self(uid)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.role == resource.data.role
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'residenceLocation', 'updatedAt']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'residenceLocation', 'updatedAt']))
+        || (self(uid)
+          && resource.data.role == 'customer'
+          && request.resource.data.role == 'merchant'
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt'])
+          && request.resource.data.updatedAt == request.time);
       allow delete: if owner();
     }
     match /stores/{id} {
