@@ -33,3 +33,11 @@ test('owner-configured commission rate is bounded', async () => {
   assert.equal(validateCommissionRate(0.015), 0.015);
   assert.throws(() => validateCommissionRate(0.25), /INVALID_COMMISSION_RATE/);
 });
+
+test('server canonicalizes Arabic and English Syrian delivery city labels', async () => {
+  const { canonicalCity } = await import('./cities.mjs');
+  assert.equal(canonicalCity('rif-dimashq', 'جرمانا'), 'jaramana');
+  assert.equal(canonicalCity('rif-dimashq', 'Jaramana'), 'jaramana');
+  assert.equal(canonicalCity('aleppo', 'حلب'), null);
+  assert.equal(canonicalCity('aleppo', 'مدينة حلب (المركز)'), 'aleppo city center');
+});
