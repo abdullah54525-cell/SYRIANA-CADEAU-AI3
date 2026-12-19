@@ -34,7 +34,7 @@ jobs:
       - name: Install Firestore rules test dependencies
         run: npm install --no-save --package-lock=false --legacy-peer-deps firebase-tools @firebase/rules-unit-testing
       - name: Verify Firestore security rules in emulator
-        run: npx firebase emulators:exec --only firestore --project demo-syriana-cadeau-rules "node scripts/verify-firestore-rules.mjs"
+        run: npx firebase emulators:exec --only firestore,storage --project demo-syriana-cadeau-rules "node scripts/verify-firestore-rules.mjs"
       - name: Verify order safety invariants
         run: npm run test:order-safety
       - name: Verify Syrian catalog invariants
@@ -45,3 +45,5 @@ jobs:
         run: npm run test:merchant-registration
       - name: Verify server upload authorization
         run: npm run test:server-upload-security
+      - name: Verify Firebase Storage authorization in emulators
+        run: npx firebase emulators:exec --only firestore,storage --project demo-syriana-storage-rules "npm run test:storage-rules"
