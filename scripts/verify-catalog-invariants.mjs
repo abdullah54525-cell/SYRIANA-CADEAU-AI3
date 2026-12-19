@@ -39,6 +39,10 @@ assert.match(panel, /persistConfig\(nextConfig, lang === 'ar' \? 'تمت إضا�
   'Adding a city must persist it immediately.');
 assert.match(panel, /persistConfig\(nextConfig, lang === 'ar' \? 'تمت إضافة القسم وحفظه مباشرة\.'/,
   'Adding a custom category must persist it immediately.');
+assert.match(panel, /const assignedStores = stores\.filter\(\(store\) =>[\s\S]*?store\.governorateId === selectedGov\.id[\s\S]*?normalizedNames\.includes\(store\.city\.trim\(\)\.toLocaleLowerCase\(\)\)/,
+  'A city assigned to an existing store must be protected from deletion.');
+assert.match(panel, /if \(assignedStores\.length > 0\)[\s\S]*?Reassign those stores before removing the city/,
+  'The catalog editor must explain why an assigned city cannot be removed.');
 assert.match(panel, /const removeCustomCategory = async \(categoryId: string\)[\s\S]*?await persistConfig\(/,
   'Removing a custom category must persist the deletion immediately.');
 assert.match(panel, /type="url" dir="ltr" value=\{newCategoryImage\}/, 'Custom category images must support a direct URL when Storage uploads are unavailable.');

@@ -88,6 +88,21 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   };
 
   const removeCity = async (index: number) => {
+    const city = cities[index];
+    if (!city) return;
+    const normalizedNames = [city.ar, city.en]
+      .map((name) => name.trim().toLocaleLowerCase())
+      .filter(Boolean);
+    const assignedStores = stores.filter((store) =>
+      store.governorateId === selectedGov.id &&
+      normalizedNames.includes(store.city.trim().toLocaleLowerCase())
+    );
+    if (assignedStores.length > 0) {
+      setMessage(lang === 'ar'
+        ? `لا يمكن حذف هذه المدينة لأنها مرتبطة بـ ${assignedStores.length} متجر. انقل المتاجر إلى مدينة أخرى أولاً.`
+        : `This city is assigned to ${assignedStores.length} store(s). Reassign those stores before removing the city.`);
+      return;
+    }
     const nextCities = cities.filter((_, cityIndex) => cityIndex !== index);
     const nextConfig = { ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } };
     await persistConfig(nextConfig, lang === 'ar' ? 'تم حذف المدينة وحفظ التعديل.' : 'City removed and saved.');
