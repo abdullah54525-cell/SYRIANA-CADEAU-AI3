@@ -57,6 +57,7 @@ import {
   UserRole,
 } from '../types';
 import { getFlagshipProductsForGovernorate, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { updateTrustedOrderStatus } from './orderApi';
 
 export function sanitizeId(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100);
@@ -595,16 +596,10 @@ export async function updateMerchantOrderStatus(params: {
   rejectionReason?: string;
   courierName?: string;
 }): Promise<void> {
-  try {
-    await updateDoc(doc(db, 'orders', params.orderId), {
-      status: params.status,
-      ...(params.rejectionReason ? { rejectionReason: params.rejectionReason.trim() } : {}),
-      ...(params.courierName ? { courierName: params.courierName.trim() } : {}),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `orders/${params.orderId}`);
-  }
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('AUTHENTICATION_REQUIRED');
+  const idToken = await currentUser.getIdToken();
+  await updateTrustedOrderStatus(idToken, params);
 }
 
 export async function staffUpdateDeliveryTracking(params: {
