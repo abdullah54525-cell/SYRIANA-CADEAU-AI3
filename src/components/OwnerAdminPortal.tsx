@@ -977,8 +977,8 @@ export function OwnerAdminPortal({
                 </h2>
                 <p className="text-xs text-[#4B4E52] mt-1">
                   {lang === 'ar'
-                    ? 'تظهر كل صلاحيات التطبيق أمامك مفعلة افتراضياً؛ أوقف ما لا تريد منحه قبل الحفظ. لا يستطيع الموظف الدخول إلى ما لم تحفظه له.'
-                    : 'Every application permission starts enabled so you can turn off anything before saving. Staff can only access permissions you save.'}
+                    ? 'جميع الصلاحيات غير مفعلة افتراضياً؛ فعّل فقط الصلاحيات التي تريد منحها لهذا الموظف قبل الحفظ.'
+                    : 'All permissions are disabled by default. Enable only the permissions this staff member needs before saving.'}
                 </p>
               </div>
 
