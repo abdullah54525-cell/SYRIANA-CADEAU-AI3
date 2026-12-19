@@ -17,6 +17,7 @@
     "test:catalog-invariants": "node scripts/verify-catalog-invariants.mjs",
     "test:owner-staff-auth": "node scripts/verify-owner-staff-auth.mjs",
     "test:merchant-registration": "node scripts/verify-merchant-registration.mjs",
+    "test:store-product-visibility": "node scripts/verify-store-product-visibility.mjs",
     "test:server-upload-security": "node scripts/verify-server-upload-security.mjs",
     "test:storage-rules": "node scripts/verify-storage-rules.mjs"
   },
