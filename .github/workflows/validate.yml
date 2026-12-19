@@ -45,5 +45,5 @@ jobs:
         run: npm run test:merchant-registration
       - name: Verify server upload authorization
         run: npm run test:server-upload-security
-      - name: Verify Firebase Storage authorization
-        run: npm run test:storage-rules
+      - name: Verify Firebase Storage authorization in emulators
+        run: npx firebase emulators:exec --only firestore,storage --project demo-syriana-storage-rules "npm run test:storage-rules"
