@@ -2111,6 +2111,7 @@ export function OwnerAdminPortal({
           config={platformCatalog}
           stores={stores}
           onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
+          onAddStoreToCategory={(categoryId) => { setNewStoreCategory(categoryId as StoreCategory); setShowAddStoreForm(true); setActiveTab('stores'); }}
           onSave={onSavePlatformCatalog}
         />
       )}
