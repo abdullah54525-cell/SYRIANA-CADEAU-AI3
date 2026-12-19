@@ -34,9 +34,7 @@ function getAiClient(): GoogleGenAI | null {
 
 // Legacy product upload endpoint is deliberately fail-closed.
 // The former implementation wrote arbitrary public files without verifying
-// Firebase identity or store ownership. The app uses mediaService.ts with
-// Firebase Storage rules; re-enable this route only after server-side ID-token
-// verification and store-ownership checks are implemented and tested.
+// The app uses mediaService.ts with Firebase Storage rules. Re-enable only after server-side ID-token verification and store-ownership checks are implemented and tested.
 app.post('/api/uploads/product-image', (_req, res) => {
   return res.status(410).json({
     error: 'This legacy upload endpoint is disabled. Use the authenticated Firebase Storage upload flow.',
