@@ -8,7 +8,7 @@ const rules = await readFile(new URL('../storage.rules', import.meta.url), 'utf8
 const env = await initializeTestEnvironment({
   projectId,
   storage: { rules },
-  firestore: { rules: 'rules_version = \'2\'; service cloud.firestore { match /databases/{database}/documents { match /stores/{storeId} { allow read: if true; } match /staffPermissions/{uid} { allow read: if true; } } }' },
+  firestore: { host: '127.0.0.1', port: 8080, rules: 'rules_version = \'2\'; service cloud.firestore { match /databases/{database}/documents { match /stores/{storeId} { allow read: if true; } match /staffPermissions/{uid} { allow read: if true; } } }' },
 });
 
 try {
