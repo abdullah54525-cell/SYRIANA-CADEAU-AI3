@@ -73,6 +73,22 @@ try {
       active: true,
       canManageAccounting: true,
     });
+    await setDoc(doc(db, 'staffPermissions', 'support_staff'), {
+      uid: 'support_staff',
+      active: true,
+      canResolveIssues: true,
+    });
+    await setDoc(doc(db, 'staffPermissions', 'operations_staff'), {
+      uid: 'operations_staff',
+      active: true,
+      canMonitorOrders: true,
+    });
+    await setDoc(doc(db, 'issues', 'support_issue'), {
+      issueId: 'support_issue',
+      reportedByUid: customerUid,
+      status: 'open',
+      subject: 'Order question',
+    });
     await setDoc(doc(db, 'orders', 'order_private'), {
       orderId: 'order_private', customerUid: 'customer_private', merchantUid: 'merchant_owner', status: 'pending_merchant',
     });
@@ -115,6 +131,14 @@ try {
   }).firestore();
   const accountantDb = testEnv.authenticatedContext(accountantUid, {
     email: 'accountant@example.com',
+    email_verified: true,
+  }).firestore();
+  const supportDb = testEnv.authenticatedContext('support_staff', {
+    email: 'support@example.com',
+    email_verified: true,
+  }).firestore();
+  const operationsDb = testEnv.authenticatedContext('operations_staff', {
+    email: 'operations@example.com',
     email_verified: true,
   }).firestore();
   const merchantDb = testEnv.authenticatedContext(merchantUid, {
@@ -185,6 +209,13 @@ try {
   }));
   await assertFails(getDoc(doc(staffDb, 'orders', 'order_private')));
   await assertFails(getDoc(doc(accountantDb, 'orders', 'order_private')));
+  // Staff subscriptions must match their assigned permissions, not merely an active staff flag.
+  await assertFails(getDoc(doc(accountantDb, 'stores', 'store_to_remove')));
+  await assertSucceeds(getDoc(doc(operationsDb, 'stores', 'store_to_remove')));
+  await assertSucceeds(getDoc(doc(operationsDb, 'orders', 'order_private')));
+  await assertSucceeds(getDoc(doc(supportDb, 'orders', 'order_private')));
+  await assertSucceeds(getDoc(doc(supportDb, 'issues', 'support_issue')));
+  await assertFails(getDoc(doc(supportDb, 'stores', 'store_to_remove')));
 
   await assertFails((async () => {
     const profileOnly = writeBatch(storeRemovalStaffDb);
