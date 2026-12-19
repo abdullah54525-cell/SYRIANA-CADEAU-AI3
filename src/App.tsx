@@ -513,8 +513,9 @@ export default function App() {
                 }}
                 platformCatalog={platformCatalog}
                 onSavePlatformCatalog={async (next) => {
-                  setPlatformCatalog(next);
+                  // Persist first; do not make unsaved catalog changes appear successful in the UI.
                   await savePlatformCatalog(next);
+                  setPlatformCatalog(next);
                 }}
               />
             )}
@@ -527,8 +528,9 @@ export default function App() {
                 staffPerm={staffPerm}
                 platformCatalog={platformCatalog}
                 onSavePlatformCatalog={async (next) => {
-                  setPlatformCatalog(next);
+                  // Persist first; do not make unsaved catalog changes appear successful in the UI.
                   await savePlatformCatalog(next);
+                  setPlatformCatalog(next);
                 }}
                 onGoCustomerAuth={() => {
                   setPortalMode('customer');
