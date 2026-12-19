@@ -28,6 +28,7 @@ import { MerchantChatConversation, subscribeMerchantCustomerConversations } from
 import {
   addStoreProduct,
   deleteStoreProduct,
+  activateMerchantRoleForCurrentUser,
   loginUserWithEmail,
   loginWithGoogle,
   logoutUser,
@@ -292,6 +293,8 @@ export function MerchantPortal({
           : `Merchant account created (${p.email}). Complete your store details in the next form; the store will await platform approval.`);
       } else {
         await loginUserWithEmail(authEmail.trim(), authPassword);
+        const merchantProfile = await activateMerchantRoleForCurrentUser();
+        onProfileUpdated(merchantProfile);
       }
     } catch (err) {
       setAuthError(readableAuthError(err));
