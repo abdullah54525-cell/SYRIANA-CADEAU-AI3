@@ -87,7 +87,13 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
       apply(await uploadImageFromDevice(file, 'content', entityId));
       setMessage(ar ? 'تم رفع الصورة إلى التخزين السحابي. احفظ لتثبيتها.' : 'Image uploaded to cloud storage. Press Save to apply.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : ar ? 'تعذر رفع الصورة.' : 'Upload failed.');
+      const code = (error as { code?: string })?.code || '';
+      const detail = code === 'storage/bucket-not-found'
+        ? (ar ? 'حاوية Firebase Storage غير مفعّلة أو غير موجودة. يجب تفعيل Storage وربط الفوترة بالمشروع أولاً.' : 'Firebase Storage bucket is unavailable. Enable Storage and billing for this project first.')
+        : code === 'storage/unauthorized'
+          ? (ar ? 'رفض Firebase Storage الرفع. تحقق من توثيق بريد المالك ونشر قواعد Storage.' : 'Firebase Storage denied the upload. Verify the owner email and deployed Storage rules.')
+          : error instanceof Error ? error.message : ar ? 'تعذر رفع الصورة.' : 'Upload failed.';
+      setMessage(detail);
     } finally {
       setBusy(false);
     }
