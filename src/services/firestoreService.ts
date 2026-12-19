@@ -596,10 +596,14 @@ export async function updateMerchantOrderStatus(params: {
   rejectionReason?: string;
   courierName?: string;
 }): Promise<void> {
-  const currentUser = auth.currentUser;
-  if (!currentUser) throw new Error('AUTHENTICATION_REQUIRED');
-  const idToken = await currentUser.getIdToken();
-  await updateTrustedOrderStatus(idToken, params);
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error('AUTHENTICATION_REQUIRED');
+    const idToken = await currentUser.getIdToken();
+    await updateTrustedOrderStatus(idToken, params);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'orders/' + params.orderId);
+  }
 }
 
 export async function staffUpdateDeliveryTracking(params: {
@@ -609,14 +613,17 @@ export async function staffUpdateDeliveryTracking(params: {
   etaMinutes: string;
 }): Promise<void> {
   try {
-    await updateDoc(doc(db, 'orders', params.orderId), {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error('AUTHENTICATION_REQUIRED');
+    const idToken = await currentUser.getIdToken();
+    await updateTrustedOrderStatus(idToken, {
+      orderId: params.orderId,
       status: params.status,
-      courierName: params.courierName.trim(),
-      etaMinutes: params.etaMinutes.trim(),
-      updatedAt: serverTimestamp(),
+      courierName: params.courierName,
+      etaMinutes: params.etaMinutes,
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `orders/${params.orderId}`);
+    handleFirestoreError(error, OperationType.UPDATE, 'orders/' + params.orderId);
   }
 }
 
