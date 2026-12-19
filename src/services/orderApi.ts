@@ -1,4 +1,4 @@
-const ORDER_API_URL = import.meta.env.VITE_ORDER_API_URL?.trim().replace(/\/$/, '');
+const ORDER_API_URL = (import.meta.env.VITE_ORDER_API_URL || 'https://syriana-cadeau-order-api-mhwe.onrender.com').trim().replace(/\/$/, '');
 
 export interface TrustedOrderRequest {
   idempotencyKey: string;
