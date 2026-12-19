@@ -379,34 +379,56 @@ export function MerchantPortal({
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeStore) return;
-    if (!imageUrl) { setMerchantFeedback(lang === 'ar' ? 'اختر صورة للمنتج من جهازك أولاً.' : 'Choose a product image from your device first.'); return; }
+    if (activeStore.status !== 'approved' || activeStore.canPublishProducts !== true) {
+      setMerchantFeedback(lang === 'ar'
+        ? 'لا يمكن نشر المنتجات قبل اعتماد المتجر وتفعيل صلاحية النشر من الإدارة.'
+        : 'Your store must be approved and publishing enabled before adding products.');
+      return;
+    }
+    const normalizedTitle = titleAr.trim();
+    const price = Number(priceUSD);
+    if (!normalizedTitle || !Number.isFinite(price) || price <= 0 || !imageUrl.trim()) {
+      setMerchantFeedback(lang === 'ar'
+        ? 'أدخل اسم المنتج وسعراً أكبر من صفر واختر صورة صالحة.'
+        : 'Enter a product name, a price greater than zero, and a valid image.');
+      return;
+    }
     const isWearable = activeStore.category === 'fashion_shoes_accessories';
     const parsedSizes = isWearable
-      ? sizesText
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 15)
+      ? sizesText.split(',').map((size) => size.trim()).filter(Boolean).slice(0, 15)
       : undefined;
+    if (isWearable && (!parsedSizes || parsedSizes.length === 0)) {
+      setMerchantFeedback(lang === 'ar'
+        ? 'أدخل مقاساً واحداً على الأقل لهذا المنتج.'
+        : 'Enter at least one size for this fashion product.');
+      return;
+    }
 
-    await addStoreProduct({
-      store: activeStore,
-      titleAr,
-      titleEn: titleEn || titleAr,
-      descriptionAr: descAr,
-      descriptionEn: descAr,
-      priceUSD: Number(priceUSD) || 50,
-      imageUrl,
-      ...(isWearable ? { audience } : {}),
-      ...(parsedSizes && parsedSizes.length > 0 ? { sizes: parsedSizes } : {}),
-    });
-    setTitleAr('');
-    setTitleEn('');
-    setImageUrl('');
-    setDescAr('');
-    setMerchantFeedback(
-      lang === 'ar' ? 'تم نشر المنتج في متجرك وظهر للعملاء مباشرة.' : 'Product published live.'
-    );
+    setMerchantFeedback('');
+    try {
+      await addStoreProduct({
+        store: activeStore,
+        titleAr: normalizedTitle,
+        titleEn: titleEn.trim() || normalizedTitle,
+        descriptionAr: descAr.trim(),
+        descriptionEn: descAr.trim(),
+        priceUSD: price,
+        imageUrl: imageUrl.trim(),
+        ...(isWearable ? { audience, sizes: parsedSizes } : {}),
+      });
+      setTitleAr('');
+      setTitleEn('');
+      setImageUrl('');
+      setDescAr('');
+      setSizesText('');
+      setMerchantFeedback(lang === 'ar'
+        ? 'تم حفظ المنتج بنجاح في متجرك.'
+        : 'Product saved successfully to your store.');
+    } catch (error) {
+      setMerchantFeedback(error instanceof Error
+        ? error.message
+        : lang === 'ar' ? 'تعذر حفظ المنتج. تحقق من الاتصال وصلاحيات المتجر.' : 'Could not save the product. Check your connection and store permissions.');
+    }
   };
 
   const openEditProduct = (prod: StoreProduct) => {
