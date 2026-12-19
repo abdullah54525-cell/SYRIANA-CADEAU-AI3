@@ -17,7 +17,8 @@
     "test:catalog-invariants": "node scripts/verify-catalog-invariants.mjs",
     "test:owner-staff-auth": "node scripts/verify-owner-staff-auth.mjs",
     "test:merchant-registration": "node scripts/verify-merchant-registration.mjs",
-    "test:server-upload-security": "node scripts/verify-server-upload-security.mjs"
+    "test:server-upload-security": "node scripts/verify-server-upload-security.mjs",
+    "test:storage-rules": "node scripts/verify-storage-rules.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
