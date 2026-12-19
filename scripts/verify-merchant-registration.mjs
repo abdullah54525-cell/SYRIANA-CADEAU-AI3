@@ -32,7 +32,7 @@ assert.match(rules, /match \/stores\/\{id\}[\s\S]*?merchantAccount\(\)[\s\S]*?re
   'New merchant store registration must remain pending until approved.');
 assert.match(staff, /autoApprove: false/, 'Staff-created stores must remain pending for owner approval.');
 assert.match(staff, /setStoreCreationBusy\(true\)/, 'Staff store creation must expose a busy state.');
-assert.match(staff, /catch \(error\)[\\s\\S]*?setStoreCreationMessage/, 'Staff store creation failures must be visible.');
+assert.match(staff, /catch \(error\)[\s\S]*?setStoreCreationMessage/, 'Staff store creation failures must be visible.');
 assert.doesNotMatch(staff, /payoutAccount: newPayout|value=\{newPayout\}/, 'Staff store form must not collect payout details that are not securely persisted.');
 assert.match(staff, /إنشاء المتجر وإرساله للاعتماد/, 'Staff UI must not claim a pending store is approved.');
 console.log('Merchant registration checks passed: account profile, first store form, safe pending store creation, visible errors, and duplicate-submit protection.');
