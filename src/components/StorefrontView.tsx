@@ -386,7 +386,7 @@ export function StorefrontView({
       });
 
     return { matchingProducts };
-  }, [allSyriaSearchableProducts, searchTerm, selectedGovernorate.id, selectedCityObj, hasSelectedDestination]);
+  }, [allSyriaSearchableProducts, searchTerm, selectedGovernorate.id, selectedCityObj, hasSelectedDestination, platformCatalog]);
 
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -416,6 +416,7 @@ export function StorefrontView({
     showAudienceTabs,
     selectedAudience,
     searchTerm,
+    platformCatalog,
   ]);
 
   const handleEnterGovernorate = (id: string) => {
