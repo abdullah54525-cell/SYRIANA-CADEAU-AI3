@@ -246,6 +246,7 @@ export default function App() {
   const configuredGovernorates = useMemo(
     () => SYRIAN_GOVERNORATES.map((governorate) => ({
       ...governorate,
+      name: platformCatalog.governorateNames?.[governorate.id] || governorate.name,
       landmarkImage: platformCatalog.governorateImages[governorate.id] || governorate.landmarkImage,
       cities: platformCatalog.governorateCities[governorate.id] || governorate.cities,
     })),
