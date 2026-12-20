@@ -214,8 +214,8 @@ export function OwnerAdminPortal({
   const [statementTargetStoreId, setStatementTargetStoreId] = useState<string>('ALL');
   const [statementOpen, setStatementOpen] = useState(false);
 
-  const selectedAddStoreGov =
-    SYRIAN_GOVERNORATES.find((g) => g.id === newStoreGovId) || SYRIAN_GOVERNORATES[0];
+  const selectedAddStoreGovBase = SYRIAN_GOVERNORATES.find((g) => g.id === newStoreGovId) || SYRIAN_GOVERNORATES[0];
+  const selectedAddStoreGov = { ...selectedAddStoreGovBase, name: platformCatalog.governorateNames?.[selectedAddStoreGovBase.id] || selectedAddStoreGovBase.name };
   const selectedAddStoreCities =
     platformCatalog?.governorateCities?.[selectedAddStoreGov.id] || selectedAddStoreGov.cities;
 
