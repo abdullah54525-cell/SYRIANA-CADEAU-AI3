@@ -28,7 +28,7 @@ const permissionResetHook = portal.indexOf('// Keep this permission-driven tab r
 const loginReturn = portal.indexOf('if (!firebaseUser) {');
 assert.ok(permissionResetHook >= 0 && permissionResetHook < loginReturn,
   'The permission-driven tab reset hook must run before conditional login/access returns to preserve React hook order.');
-assert.match(portal, /const canSeeActiveTab =([\\s\\S]*?)if \(!canSeeActiveTab\) setActiveTab\('overview'\)/,
+assert.match(portal, /const canSeeActiveTab =([\s\S]*?)if \(!canSeeActiveTab\) setActiveTab\('overview'\)/,
   'Revoked staff permissions must move the user away from a now-forbidden tab.');
 assert.match(rules, /perm\('canAddStores'\)[\s\S]*?perm\('canTrackDeliveries'\)/,
   'Store reads must be scoped to staff with a relevant permission.');
