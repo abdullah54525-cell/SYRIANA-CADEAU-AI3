@@ -955,8 +955,8 @@ export function StorefrontView({
                   </h2>
                 </div>
               </div>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {activeFeaturedStores.slice(0, 4).map((item) => (
+              <div className="flex snap-x gap-4 overflow-x-auto pb-3">
+                {activeFeaturedStores.map((item) => (
                   <button
                     key={item.id}
                     type="button"
