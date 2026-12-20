@@ -750,9 +750,20 @@ export function OwnerAdminPortal({
     return false;
   });
 
+  // Keep this permission-driven tab reset above all conditional returns.
   useEffect(() => {
-    if (!visibleTabs.some((item) => item.key === activeTab)) setActiveTab('overview');
-  }, [activeTab, isOwner, canAccessHighMgmt, canManageStores, canManageOrders, canManageTeam, canManageAccounting, canManageCatalog]);
+    const canSeeActiveTab =
+      activeTab === 'overview' ||
+      (activeTab === 'chat_high_mgmt' && canAccessHighMgmt) ||
+      (activeTab === 'chat_store_mgmt' && (canManageStores || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries))) ||
+      (activeTab === 'staff' && canManageTeam) ||
+      (activeTab === 'stores' && canManageStores) ||
+      (activeTab === 'orders' && canManageOrders) ||
+      ((activeTab === 'treasury' || activeTab === 'accounting') && canManageAccounting) ||
+      ((activeTab === 'governorates' || activeTab === 'display' || activeTab === 'designs') && canManageCatalog) ||
+      (activeTab === 'security' && canManageTeam);
+    if (!canSeeActiveTab) setActiveTab('overview');
+  }, [activeTab, canAccessHighMgmt, canManageStores, canManageOrders, canManageTeam, canManageAccounting, canManageCatalog, staffPerm?.canMonitorOrders, staffPerm?.canTrackDeliveries]);
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
