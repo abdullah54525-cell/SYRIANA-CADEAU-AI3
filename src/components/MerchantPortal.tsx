@@ -166,7 +166,8 @@ export function MerchantPortal({
     return subscribeMerchantCustomerConversations(firebaseUser.uid, setCustomerConversations);
   }, [firebaseUser]);
 
-  const selectedGov = SYRIAN_GOVERNORATES.find((g) => g.id === govId) || SYRIAN_GOVERNORATES[0];
+  const selectedGovBase = SYRIAN_GOVERNORATES.find((g) => g.id === govId) || SYRIAN_GOVERNORATES[0];
+  const selectedGov = { ...selectedGovBase, name: platformCatalog?.governorateNames?.[selectedGovBase.id] || selectedGovBase.name, cities: platformCatalog?.governorateCities?.[selectedGovBase.id] || selectedGovBase.cities };
   const merchantCategoryRows = platformCatalog?.categoryRows?.length ? platformCatalog.categoryRows.filter((row) => row.visible) : [
     { id: 'fashion', title: { ar: 'الأزياء والهدايا', en: 'Fashion & Gifts' }, categoryIds: ['flowers_cakes_sweets', 'kids_toys', 'fashion_shoes_accessories'], visible: true, order: 0 },
     { id: 'shopping', title: { ar: 'الإلكترونيات والتسوق', en: 'Electronics & Shopping' }, categoryIds: ['home_supplies', 'electronics_telecom', 'gift_stores'], visible: true, order: 1 },
@@ -806,7 +807,7 @@ export function MerchantPortal({
                 {stores.map((st) => (
                   <option key={st.storeId} value={st.storeId}>
                     {st.storeName} (
-                    {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]})
+                    {(platformCatalog?.governorateNames?.[st.governorateId]?.[lang] || SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang])})
                   </option>
                 ))}
               </select>
@@ -831,7 +832,7 @@ export function MerchantPortal({
 
       {activeStore && (
             <p className="text-xs text-[#5B554E]">
-              {SYRIAN_GOVERNORATES.find((g) => g.id === activeStore.governorateId)?.name[lang]} ·{' '}
+              {(platformCatalog?.governorateNames?.[activeStore.governorateId]?.[lang] || SYRIAN_GOVERNORATES.find((g) => g.id === activeStore.governorateId)?.name[lang])} ·{' '}
               {activeStore.city} · {STORE_CATEGORY_LABELS[activeStore.category][lang]} ·{' '}
               <strong
                 className={
@@ -1073,7 +1074,7 @@ export function MerchantPortal({
                 onChange={(e) => setGovId(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
               >
-                {SYRIAN_GOVERNORATES.map((g) => (
+                {SYRIAN_GOVERNORATES.map((baseGov) => { const g = { ...baseGov, name: platformCatalog?.governorateNames?.[baseGov.id] || baseGov.name, cities: platformCatalog?.governorateCities?.[baseGov.id] || baseGov.cities }; return (
                   <option key={g.id} value={g.id}>
                     {g.name[lang]}
                   </option>
