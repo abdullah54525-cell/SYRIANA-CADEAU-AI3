@@ -51,7 +51,7 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
 
   const selectedGov = useMemo<Governorate>(
     () => { const base = SYRIAN_GOVERNORATES.find((item) => item.id === selectedGovId) || SYRIAN_GOVERNORATES[0]; return { ...base, name: draft.governorateNames?.[base.id] || base.name }; },
-    [selectedGovId]
+    [selectedGovId, draft.governorateNames]
   );
   const cities = draft.governorateCities[selectedGov.id] || selectedGov.cities;
   const categoryRows = draft.categoryRows?.length ? draft.categoryRows : DEFAULT_CATEGORY_ROWS;
