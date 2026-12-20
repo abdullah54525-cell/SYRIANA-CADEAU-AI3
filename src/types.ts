@@ -134,6 +134,7 @@ export interface PlatformCatalogConfig {
     label: LocalizedText;
     subLabel: LocalizedText;
     image: string;
+    parentCategoryId?: string;
   }>;
   // Owner / admin / staff managed storefront content (kept in the same catalog document)
   banners?: PromoBanner[];
@@ -164,6 +165,17 @@ export interface Store {
   totalPaidOutUSD: number;
   orderCount: number;
   createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PublicStoreDirectoryEntry {
+  storeId: string;
+  ownerUid: string;
+  storeName: string;
+  governorateId: string;
+  city: string;
+  category: StoreCategory | string;
+  isVisible: boolean;
   updatedAt?: unknown;
 }
 
