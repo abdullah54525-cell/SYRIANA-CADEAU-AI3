@@ -88,12 +88,12 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
 
   const addCity = async () => {
     const cityAr = newCityAr.trim();
-    if (!cityAr) { setMessage(lang === 'ar' ? 'أدخل اسم المدينة بالعربية.' : 'Enter the city name.'); return; }
+    if (!cityAr || !newCityEn.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم المدينة بالعربية والإنجليزية.' : 'Enter the city name in Arabic and English.'); return; }
     if (cities.some((city) => city.ar.trim().toLocaleLowerCase() === cityAr.toLocaleLowerCase() || city.en.trim().toLocaleLowerCase() === (newCityEn.trim() || cityAr).toLocaleLowerCase())) {
       setMessage(lang === 'ar' ? 'هذه المدينة موجودة بالفعل.' : 'This city already exists.');
       return;
     }
-    const nextCities = [...cities, { ar: cityAr, en: newCityEn.trim() || cityAr }];
+    const nextCities = [...cities, { ar: cityAr, en: newCityEn.trim() }];
     const nextConfig = { ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } };
     if (await persistConfig(nextConfig, lang === 'ar' ? 'تمت إضافة المدينة وحفظها مباشرة.' : 'City added and saved.')) {
       setNewCityAr('');
@@ -142,6 +142,7 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
   };
 
   const saveGovernorateName = async () => {
+    if (!selectedGov.name.ar.trim() || !selectedGov.name.en.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم المحافظة بالعربية والإنجليزية.' : 'Enter the governorate name in Arabic and English.'); return; }
     const next = { ...draft, governorateNames: { ...(draft.governorateNames || {}), [selectedGov.id]: selectedGov.name } };
     await persistConfig(next, lang === 'ar' ? 'تم حفظ اسمي المحافظة بالعربية والإنجليزية.' : 'Governorate names saved.');
   };
