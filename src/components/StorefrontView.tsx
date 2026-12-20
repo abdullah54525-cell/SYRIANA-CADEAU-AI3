@@ -1666,11 +1666,11 @@ export function StorefrontView({
 
           {/* Product Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="bg-white border border-[#DCE5DF] rounded-2xl p-12 text-center space-y-3">
+            <div id="store-products-grid" className="bg-white border border-[#DCE5DF] rounded-2xl p-12 text-center space-y-3">
               <StoreIcon className="w-9 h-9 text-[#C6D6CD] mx-auto" aria-hidden="true" />
               <p className="text-sm font-bold text-[#16241E]">
                 {lang === 'ar'
-                  ? (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'هذا المتجر لم ينشر منتجات بعد.' : 'المتاجر غير متاحة حالياً في هذه المنطقة.')
+                  ? (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'هذا المتجر لم ينشر منتجات بعد.' : 'المحلات غير متاحة الآن في هذه المنطقة.')
                   : (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'This store has not published products yet.' : 'Stores are not available in this area right now.')}
               </p>
               <p className="text-xs text-[#5A6B63]">
