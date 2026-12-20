@@ -68,6 +68,7 @@ import {
   StaffPermission,
   StorePrivateFinance,
   Store,
+  StoreProduct,
   StoreCategory,
   SupportIssue,
   UserProfile,
@@ -84,6 +85,7 @@ interface OwnerAdminPortalProps {
   staffPerm: StaffPermission | null;
   onGoCustomerAuth: () => void;
   platformCatalog: PlatformCatalogConfig;
+  products: StoreProduct[];
   onSavePlatformCatalog: (config: PlatformCatalogConfig) => Promise<void>;
 }
 
@@ -107,6 +109,7 @@ export function OwnerAdminPortal({
   firebaseUser,
   staffPerm,
   platformCatalog,
+  products,
   onSavePlatformCatalog,
 }: OwnerAdminPortalProps) {
   const isOwner = isOwnerEmail(firebaseUser?.email);
@@ -2206,10 +2209,12 @@ export function OwnerAdminPortal({
           <PlatformContentPanel
             lang={lang}
             stores={stores}
+            products={products}
             content={{
               banners: platformCatalog.banners || [],
               featuredStores: platformCatalog.featuredStores || [],
               offers: platformCatalog.offers || [],
+              offerGroups: platformCatalog.offerGroups || [],
             } as PlatformContentConfig}
             onSave={async (next) => {
               await onSavePlatformCatalog({
@@ -2217,6 +2222,7 @@ export function OwnerAdminPortal({
                 banners: next.banners,
                 featuredStores: next.featuredStores,
                 offers: next.offers,
+                offerGroups: next.offerGroups,
               });
             }}
           />
