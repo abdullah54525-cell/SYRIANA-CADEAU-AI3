@@ -385,8 +385,9 @@ export interface StoreOffer {
   titleEn: string;
   priceUSD: number;
   compareAtUSD?: number;
-  beforeImage: string;
-  afterImage: string;
+  image?: string;
+  beforeImage?: string;
+  afterImage?: string;
   active: boolean;
   createdByEmail: string;
   createdAt?: number;
