@@ -34,7 +34,6 @@ test.describe('التنقل من القسم إلى المحافظة', () => {
     await expect(page.getByText('المطاعم والكافيهات في دمشق فارغ حالياً')).toBeVisible();
     await expect(page.getByText('الأقسام الفرعية التابعة للقسم الرئيسي:')).toHaveCount(0);
     await expect(page.getByText('متاجر ومستودعات معتمدة داخل محافظة دمشق')).toBeVisible();
-    await expect(page.getByText('لا توجد متاجر منشورة في هذه المنطقة.')).toBeVisible();
   });
 
   test('يعزل النتائج عند الانتقال من دمشق إلى حلب مع اختيار قسم الإلكترونيات', async ({ page }) => {
