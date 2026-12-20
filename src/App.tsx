@@ -17,6 +17,7 @@ import {
   fetchStaffPermission,
   fetchUserProfile,
   subscribeAllActiveProducts,
+  subscribePublicStores,
   savePlatformCatalog,
   subscribePlatformCatalog,
 } from './services/firestoreService';
@@ -33,6 +34,7 @@ import {
   Language,
   StaffPermission,
   StoreProduct,
+  PublicStoreDirectoryEntry,
   UserProfile,
   PlatformCatalogConfig,
 } from './types';
@@ -96,6 +98,7 @@ export default function App() {
   const [staffPerm, setStaffPerm] = useState<StaffPermission | null>(null);
 
   const [liveAllProducts, setLiveAllProducts] = useState<StoreProduct[]>([]);
+  const [publicStores, setPublicStores] = useState<PublicStoreDirectoryEntry[]>([]);
   const [platformCatalog, setPlatformCatalog] = useState<PlatformCatalogConfig>({
     governorateImages: {},
     governorateCities: {},
@@ -230,6 +233,8 @@ export default function App() {
     const unsub = subscribeAllActiveProducts(setLiveAllProducts);
     return () => unsub();
   }, []);
+
+  useEffect(() => subscribePublicStores(setPublicStores), []);
 
   useEffect(() => subscribePlatformCatalog(setPlatformCatalog), []);
 
@@ -470,6 +475,7 @@ export default function App() {
               selectedGovernorate={selectedGovernorate}
               liveGovernorateProducts={liveGovProducts}
               liveAllProducts={liveAllProducts}
+              publicStores={publicStores}
               deliveryCity={selectedDeliveryCity}
               hasSelectedDestination={hasSelectedDestination}
               homeResetKey={homeResetKey}

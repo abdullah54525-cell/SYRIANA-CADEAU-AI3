@@ -104,7 +104,8 @@ service cloud.firestore {
           && existsAfter(/databases/$(database)/documents/stores/$(storeId))
           && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.resource.data.ownerUid
           && request.resource.data.storeId == storeId
-          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'updatedAt'])
+          && request.resource.data.isVisible == false
+          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'isVisible', 'updatedAt'])
           && (
             request.resource.data.ownerUid == request.auth.uid
             || (perm('canAddStores')

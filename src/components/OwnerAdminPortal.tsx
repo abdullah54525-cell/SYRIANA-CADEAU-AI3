@@ -44,6 +44,7 @@ import {
   subscribeAllOrders,
   subscribeAllPayouts,
   subscribeAllStores,
+  syncPublicStoreDirectory,
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
   reassignStoresToCategory,
@@ -329,6 +330,13 @@ export function OwnerAdminPortal({
       };
     });
   }, [stores, orders, payouts]);
+
+  useEffect(() => {
+    if (!isOwner || stores.length === 0) return;
+    void syncPublicStoreDirectory(stores).catch((error) => {
+      console.error('Could not synchronize the public store directory.', error);
+    });
+  }, [isOwner, stores]);
 
   const pendingStores = useMemo(() => stores.filter((s) => s.status === 'pending'), [stores]);
 

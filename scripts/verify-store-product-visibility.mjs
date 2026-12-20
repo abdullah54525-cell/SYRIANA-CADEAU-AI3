@@ -5,7 +5,7 @@ const service = fs.readFileSync('src/services/firestoreService.ts', 'utf8');
 const types = fs.readFileSync('src/types.ts', 'utf8');
 const rules = fs.readFileSync('firestore.rules', 'utf8');
 
-assert.match(service, /export async function updateStoreGovernance[\s\S]*?where\('storeId',\s*'==',\s*params\.storeId\)[\s\S]*?storeSuspended: hideProducts[\s\S]*?await updateDoc\(doc\(db, 'stores', params\.storeId\)/,
+assert.match(service, /export async function updateStoreGovernance[\s\S]*?where\('storeId',\s*'==',\s*params\.storeId\)[\s\S]*?storeSuspended: hideProducts[\s\S]*?batch\.update\(doc\(db, 'stores', params\.storeId\)/,
   'Store approval changes must update product visibility before changing the store approval state.');
 assert.match(service, /filter\(\(product\) => product\.storeSuspended !== true\)/,
   'Public product subscriptions must exclude products belonging to suspended or non-publishing stores.');
