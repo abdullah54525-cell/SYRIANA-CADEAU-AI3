@@ -51,6 +51,16 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
   );
 
   const save = async () => {
+    const invalidOffer = draft.offers.find((offer) => offer.active && (!offer.storeId || !offer.productId || !products.some((product) => product.productId === offer.productId && product.storeId === offer.storeId) || (!offer.beforeImage && !offer.afterImage) || !offer.titleAr.trim() || !offer.titleEn.trim()));
+    if (invalidOffer) {
+      setMessage(ar ? 'كل عرض منشور يحتاج متجراً معتمداً ومنتجاً تابعاً له وعنواناً عربياً وإنجليزياً وصورة واحدة على الأقل.' : 'Every active offer needs an approved store, one of its products, bilingual title and at least one image.');
+      return;
+    }
+    const invalidGroup = (draft.offerGroups || []).find((group) => group.active && (!group.titleAr.trim() || !group.titleEn.trim()));
+    if (invalidGroup) {
+      setMessage(ar ? 'أدخل اسم كل مجموعة عروض مفعّلة بالعربية والإنجليزية.' : 'Enter Arabic and English names for every active offer group.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     const imageUrls = [
@@ -395,7 +405,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
 
       <section className="space-y-3 rounded-2xl border border-[#DCD7CB] bg-white p-5">
         <div className="flex items-center justify-between gap-2"><h3 className="font-display text-lg font-bold">{ar ? 'مجموعات العروض الأفقية' : 'Horizontal offer groups'}</h3><button type="button" onClick={() => setDraft((prev) => ({ ...prev, offerGroups: [...(prev.offerGroups || []), { id: newId('offer-group'), titleAr: '', titleEn: '', active: true, order: (prev.offerGroups || []).length }] }))} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white">{ar ? 'إضافة مجموعة عروض' : 'Add offer group'}</button></div>
-        {(draft.offerGroups || []).map((group) => <div key={group.id} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-3 sm:grid-cols-[1fr_1fr_auto_auto]"><input className={inputClass} value={group.titleAr} placeholder="اسم المجموعة بالعربية" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleAr: event.target.value } : item) }))} /><input dir="ltr" className={inputClass} value={group.titleEn} placeholder="Group name in English" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleEn: event.target.value } : item) }))} /><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={group.active} onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, active: event.target.checked } : item) }))} />{ar ? 'مفعلة' : 'Active'}</label><button type="button" onClick={() => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).filter((item) => item.id !== group.id) }))} className="text-xs font-bold text-red-700">{ar ? 'حذف المجموعة' : 'Delete group'}</button></div>)}
+        {(draft.offerGroups || []).map((group) => <div key={group.id} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-3 sm:grid-cols-[1fr_1fr_auto_auto]"><input className={inputClass} value={group.titleAr} placeholder="اسم المجموعة بالعربية" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleAr: event.target.value } : item) }))} /><input dir="ltr" className={inputClass} value={group.titleEn} placeholder="Group name in English" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleEn: event.target.value } : item) }))} /><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={group.active} onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, active: event.target.checked } : item) }))} />{ar ? 'مفعلة' : 'Active'}</label><button type="button" onClick={() => { if (draft.offers.some((offer) => offer.groupId === group.id)) { setMessage(ar ? 'انقل العروض التابعة لهذه المجموعة أولاً.' : 'Move the offers in this group before deleting it.'); return; } setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).filter((item) => item.id !== group.id) })); }} className="text-xs font-bold text-red-700">{ar ? 'حذف المجموعة' : 'Delete group'}</button></div>)}
       </section>
 
       {/* Offers */}
@@ -503,7 +513,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <label><span className={labelClass}>{ar ? 'مجموعة العرض' : 'Offer group'}</span><select className={inputClass} value={offer.groupId || (draft.offerGroups || [])[0]?.id || ''} onChange={(event) => updateOffer(offer.id, { groupId: event.target.value })}><option value="">{ar ? 'اختر مجموعة' : 'Choose group'}</option>{(draft.offerGroups || []).map((group) => <option key={group.id} value={group.id}>{ar ? group.titleAr : group.titleEn}</option>)}</select></label>
-                <label><span className={labelClass}>{ar ? 'منتج المتجر المرتبط بالعرض' : 'Store product linked to offer'}</span><select className={inputClass} value={offer.productId || ''} onChange={(event) => updateOffer(offer.id, { productId: event.target.value })} disabled={!offer.storeId}><option value="">{ar ? 'اختر منتجاً حتى يمكن طلب العرض' : 'Choose a product to make this offer orderable'}</option>{products.filter((product) => product.storeId === offer.storeId && product.active && !product.storeSuspended).map((product) => <option key={product.productId} value={product.productId}>{ar ? product.titleAr : product.titleEn} — ${product.priceUSD}</option>)}</select></label>
+                <label><span className={labelClass}>{ar ? 'منتج المتجر المرتبط بالعرض' : 'Store product linked to offer'}</span><select className={inputClass} value={offer.productId || ''} onChange={(event) => { const linkedProduct = products.find((product) => product.productId === event.target.value && product.storeId === offer.storeId); updateOffer(offer.id, { productId: event.target.value, ...(linkedProduct ? { priceUSD: linkedProduct.priceUSD } : {}) }); }} disabled={!offer.storeId}><option value="">{ar ? 'اختر منتجاً حتى يمكن طلب العرض' : 'Choose a product to make this offer orderable'}</option>{products.filter((product) => product.storeId === offer.storeId && product.active && !product.storeSuspended).map((product) => <option key={product.productId} value={product.productId}>{ar ? product.titleAr : product.titleEn} — ${product.priceUSD}</option>)}</select></label>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
