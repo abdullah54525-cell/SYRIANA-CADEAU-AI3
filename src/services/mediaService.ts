@@ -3,7 +3,7 @@ import { auth } from '../firebase';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ORDER_API_URL = (import.meta.env.VITE_ORDER_API_URL || 'https://syriana-cadeau-order-api-mhwe.onrender.com').trim().replace(/\/$/, '');
 
-type UploadArea = 'catalog' | 'content' | 'products';
+type UploadArea = 'catalog' | 'content' | 'products' | 'store';
 
 interface UploadSignature {
   cloudName: string;
