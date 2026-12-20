@@ -280,7 +280,7 @@ export function StorefrontView({
       if (product.governorateId !== selectedGovernorate.id) continue;
       if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, product.city)) continue;
       const productStore = publicStoreById.get(product.storeId);
-      if (selectedCategory !== 'all' && product.category !== selectedCategory && productStore?.category !== selectedCategory && productStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(productStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === productStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) continue;
+      if (selectedCategory !== 'all' && product.category !== selectedCategory && productStore?.category !== selectedCategory && productStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(productStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => (section.id === productStore?.category || section.id === productStore?.categorySectionId) && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) continue;
       const current = productsByStore.get(product.storeId) || [];
       current.push(product);
       productsByStore.set(product.storeId, current);
@@ -288,7 +288,7 @@ export function StorefrontView({
     return publicStores
       .filter((store) => store.isVisible && store.governorateId === selectedGovernorate.id)
       .filter((store) => !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))
-      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory || store.categorySectionId === selectedCategory || (selectedTopCategory?.categoryIds || []).includes(store.category))
+      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory || store.categorySectionId === selectedCategory || (selectedTopCategory?.categoryIds || []).includes(store.category) || (platformCatalog?.customCategories || []).some((section) => section.id === store.categorySectionId && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))
       .map((store) => {
         const products = productsByStore.get(store.storeId) || [];
         return {
@@ -402,7 +402,7 @@ export function StorefrontView({
     const q = searchTerm.trim().toLowerCase();
     return liveProductsInSelection.filter((item) => {
       if (selectedStoreFilter !== 'all' && item.storeId !== selectedStoreFilter) return false;
-      if (selectedCategory !== 'all') { const itemStore = publicStores.find((store) => store.storeId === item.storeId); const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory); if (item.category !== selectedCategory && itemStore?.category !== selectedCategory && itemStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(itemStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === itemStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) return false; }
+      if (selectedCategory !== 'all') { const itemStore = publicStores.find((store) => store.storeId === item.storeId); const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory); if (item.category !== selectedCategory && itemStore?.category !== selectedCategory && itemStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(itemStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => (section.id === itemStore?.category || section.id === itemStore?.categorySectionId) && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) return false; }
       if (showAudienceTabs && selectedAudience !== 'all') {
         if (item.audience && item.audience !== 'unisex' && item.audience !== selectedAudience) {
           return false;
@@ -476,7 +476,7 @@ export function StorefrontView({
     setAudience('all');
     setSelectedStoreFilter(storeId || 'all');
     setShowInlineStorefront(true);
-    setDrillLevel('governorates');
+    setDrillLevel('city_stores');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -493,7 +493,7 @@ export function StorefrontView({
     setSelectedCategory(cat);
     setAudience('all');
     setShowInlineStorefront(true);
-    setDrillLevel('governorates');
+    setDrillLevel('city_stores');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -530,6 +530,7 @@ export function StorefrontView({
         platformCatalog={platformCatalog}
         onSelectGovernorate={handleEnterGovernorate}
         onChooseCategory={handleQuickOpenDivision}
+        onChooseStore={handleOpenStoreArea}
         onAddToBag={onAddToBag}
       />
     );
@@ -1610,7 +1611,7 @@ export function StorefrontView({
                 <button
                   key={st.storeId}
                   type="button"
-                  onClick={() => setSelectedStoreFilter(st.storeId)}
+                  onClick={() => { setSelectedStoreFilter(st.storeId); window.setTimeout(() => document.getElementById('store-products-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }}
                   className={`rounded-2xl border p-4 text-start transition-all cursor-pointer ${
                     selectedStoreFilter === st.storeId
                       ? 'bg-[#0D5D43] text-white border-[#0D5D43] shadow-md'
@@ -1665,11 +1666,11 @@ export function StorefrontView({
 
           {/* Product Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="bg-white border border-[#DCE5DF] rounded-2xl p-12 text-center space-y-3">
+            <div id="store-products-grid" className="bg-white border border-[#DCE5DF] rounded-2xl p-12 text-center space-y-3">
               <StoreIcon className="w-9 h-9 text-[#C6D6CD] mx-auto" aria-hidden="true" />
               <p className="text-sm font-bold text-[#16241E]">
                 {lang === 'ar'
-                  ? (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'هذا المتجر لم ينشر منتجات بعد.' : 'المتاجر غير متاحة حالياً في هذه المنطقة.')
+                  ? (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'هذا المتجر لم ينشر منتجات بعد.' : 'المحلات غير متاحة الآن في هذه المنطقة.')
                   : (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'This store has not published products yet.' : 'Stores are not available in this area right now.')}
               </p>
               <p className="text-xs text-[#5A6B63]">
@@ -1700,7 +1701,7 @@ export function StorefrontView({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div id="store-products-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredProducts.map((product) => {
                 const hasSizes = Boolean(product.sizes && product.sizes.length > 0);
                 const chosenSize = hasSizes
