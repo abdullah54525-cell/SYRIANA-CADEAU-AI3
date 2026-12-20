@@ -55,7 +55,7 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
     [selectedGovId, draft.governorateNames]
   );
   const cities = draft.governorateCities[selectedGov.id] || selectedGov.cities;
-  const categoryRows = draft.categoryRows?.length ? draft.categoryRows : DEFAULT_CATEGORY_ROWS;
+  const categoryRows = draft.categoryRows ?? DEFAULT_CATEGORY_ROWS;
 
   const updateDraft = (next: Partial<PlatformCatalogConfig>) => setDraft((prev) => ({ ...prev, ...next }));
   const persistConfig = async (nextConfig: PlatformCatalogConfig, successMessage?: string) => {
@@ -166,13 +166,14 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
     file: File | undefined,
     area: 'catalog' | 'content',
     entityId: string,
-    onImage: (image: string) => void | Promise<void>
+    onImage: (image: string) => void | boolean | Promise<void | boolean>
   ) => {
     if (!file) return;
     setBusy(true);
     try {
       const image = await uploadImageFromDevice(file, area, entityId);
-      await onImage(image);
+      const saved = await onImage(image);
+      if (saved === false) return;
       setMessage(lang === 'ar' ? 'تم رفع الصورة وحفظ رابطها في إعدادات المنصة.' : 'Image uploaded and its URL saved to platform settings.');
     } catch (error) {
       const code = (error as { code?: string })?.code || '';
@@ -329,8 +330,8 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
             <input value={row.title.ar} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, ar: event.target.value } } : item) })} placeholder="اسم الكاتجوري بالعربية" aria-label="اسم الكاتجوري بالعربية" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
             <input dir="ltr" value={row.title.en} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, en: event.target.value } } : item) })} placeholder="Category name in English" aria-label="Category name in English" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
             <button type="button" onClick={() => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, visible: !item.visible } : item) })} className="rounded-lg border border-[#DCD7CB] px-2 py-1 text-[10px] font-bold">{row.visible ? (lang === 'ar' ? 'إخفاء' : 'Hide') : (lang === 'ar' ? 'إظهار' : 'Show')}</button>
-            <button type="button" disabled={busy} onClick={() => void persistConfig(draft, lang === 'ar' ? 'تم حفظ اسم المجموعة.' : 'Group name saved.')} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{lang === 'ar' ? 'حفظ الاسم' : 'Save name'}</button>
-            <button type="button" onClick={() => { if (childCount || assignedCount) { setMessage(lang === 'ar' ? 'لا يمكن حذف كاتجوري يحتوي أقساماً أو متاجر. انقلها أولاً.' : 'Cannot delete a category that still has sections or stores. Move them first.'); return; } updateDraft({ categoryRows: categoryRows.filter((item) => item.id !== row.id) }); }} className="rounded-lg border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700">{lang === 'ar' ? 'حذف' : 'Delete'}</button>
+            <button type="button" disabled={busy} onClick={() => void persistConfig({ ...draft, categoryRows }, lang === 'ar' ? 'تم حفظ تعديلات المجموعة.' : 'Group changes saved.')} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{lang === 'ar' ? 'حفظ الاسم' : 'Save name'}</button>
+            <button type="button" onClick={() => { if (childCount || assignedCount) { setMessage(lang === 'ar' ? 'لا يمكن حذف كاتجوري يحتوي أقساماً أو متاجر. انقلها أولاً.' : 'Cannot delete a category that still has sections or stores. Move them first.'); return; } const next = { ...draft, categoryRows: categoryRows.filter((item) => item.id !== row.id) }; void persistConfig(next, lang === 'ar' ? 'تم حذف المجموعة وحفظها نهائياً.' : 'Group deleted and saved.'); }} className="rounded-lg border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700">{lang === 'ar' ? 'حذف' : 'Delete'}</button>
             <span className="text-[10px] text-[#6B716C] md:col-span-4">{childCount} {lang === 'ar' ? 'قسم كاتجوري' : 'category sections'} · {assignedCount} {lang === 'ar' ? 'متجر' : 'stores'}</span>
           </div>;
         })}
