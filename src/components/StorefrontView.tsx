@@ -528,6 +528,7 @@ export function StorefrontView({
         onSelectDeliveryCity={onSelectDeliveryCity}
         hasSelectedDestination={hasSelectedDestination}
         liveProducts={liveAllProducts}
+        publicStores={publicStores}
         platformCatalog={platformCatalog}
         onSelectGovernorate={handleEnterGovernorate}
         onChooseCategory={handleQuickOpenDivision}
