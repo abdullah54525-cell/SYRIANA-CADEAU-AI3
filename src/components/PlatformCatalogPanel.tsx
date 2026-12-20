@@ -19,12 +19,13 @@ interface Props {
   onReassignStores: (storeIds: string[], categoryId: string) => Promise<void>;
   onAddStoreToCategory?: (categoryId: string) => void;
   onSave: (config: PlatformCatalogConfig) => Promise<void>;
+  onRenameCity?: (governorateId: string, oldCityNames: string[], newCityName: string) => Promise<void>;
 }
 
 const emptyText = (): LocalizedText => ({ ar: '', en: '' });
 
 
-export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stores, onReassignStores, onAddStoreToCategory, onSave }: Props) {
+export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stores, onReassignStores, onAddStoreToCategory, onSave, onRenameCity }: Props) {
   const [draft, setDraft] = useState<PlatformCatalogConfig>(config);
   const [selectedGovId, setSelectedGovId] = useState(SYRIAN_GOVERNORATES[0].id);
   const [newCityAr, setNewCityAr] = useState('');
@@ -95,6 +96,21 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
     if (await persistConfig(nextConfig, lang === 'ar' ? 'تمت إضافة المدينة وحفظها مباشرة.' : 'City added and saved.')) {
       setNewCityAr('');
       setNewCityEn('');
+    }
+  };
+
+  const saveCity = async (index: number) => {
+    const current = cities[index];
+    if (!current) return;
+    const nextCities = cities.map((item, cityIndex) => cityIndex === index ? { ...item } : item);
+    const nextCity = nextCities[index];
+    if (!nextCity.ar.trim() || !nextCity.en.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم المدينة بالعربية والإنجليزية.' : 'Enter the city name in Arabic and English.'); return; }
+    if (cities.some((item, cityIndex) => cityIndex !== index && (item.ar.trim().toLowerCase() === nextCity.ar.trim().toLowerCase() || item.en.trim().toLowerCase() === nextCity.en.trim().toLowerCase()))) { setMessage(lang === 'ar' ? 'يوجد اسم مدينة مكرر في المحافظة.' : 'A city with that name already exists.'); return; }
+    try {
+      await onRenameCity?.(selectedGov.id, [current.ar, current.en], nextCity.ar.trim());
+      await persistConfig({ ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities.map((item, cityIndex) => cityIndex === index ? { ar: item.ar.trim(), en: item.en.trim() } : item) } }, lang === 'ar' ? 'تم تحديث المدينة وربط المتاجر والمنتجات باسمها الجديد.' : 'City renamed and linked stores/products updated.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر تحديث المدينة.' : 'Could not rename city.');
     }
   };
 
@@ -280,7 +296,7 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
               <input type="url" dir="ltr" value={draft.governorateImages[selectedGov.id] || ''} onChange={(event) => setGovImage(event.target.value)} placeholder={lang === 'ar' ? 'الصق رابط صورة المحافظة https://' : 'Paste governorate image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
               <button type="button" disabled={busy} onClick={() => void saveGovernorateImage()} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ صورة المحافظة' : 'Save governorate image'}</button>
               <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'مدن المحافظة' : 'Cities'}</label>
-              <div className="space-y-2">{cities.map((city, index) => <div key={`${selectedGov.id}-${index}`} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-2 sm:grid-cols-[1fr_1fr_auto_auto]"><input value={city.ar} aria-label="اسم المدينة بالعربية" onChange={(event) => { const nextCities = cities.map((item, i) => i === index ? { ...item, ar: event.target.value } : item); updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } }); }} className="rounded border border-[#CBC5B7] px-2 py-1.5 text-xs" /><input dir="ltr" value={city.en} aria-label="City name in English" onChange={(event) => { const nextCities = cities.map((item, i) => i === index ? { ...item, en: event.target.value } : item); updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } }); }} className="rounded border border-[#CBC5B7] px-2 py-1.5 text-xs" /><button type="button" disabled={busy} onClick={() => void persistConfig({ ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: cities } }, lang === 'ar' ? 'تم حفظ اسم المدينة.' : 'City name saved.')} className="rounded bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{lang === 'ar' ? 'حفظ' : 'Save'}</button><button type="button" onClick={() => void removeCity(index)} className="rounded border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700"><Trash2 className="inline h-3 w-3" /> {lang === 'ar' ? 'حذف' : 'Delete'}</button></div>)}</div>
+              <div className="space-y-2">{cities.map((city, index) => <div key={`${selectedGov.id}-${index}`} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-2 sm:grid-cols-[1fr_1fr_auto_auto]"><input value={city.ar} aria-label="اسم المدينة بالعربية" onChange={(event) => { const nextCities = cities.map((item, i) => i === index ? { ...item, ar: event.target.value } : item); updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } }); }} className="rounded border border-[#CBC5B7] px-2 py-1.5 text-xs" /><input dir="ltr" value={city.en} aria-label="City name in English" onChange={(event) => { const nextCities = cities.map((item, i) => i === index ? { ...item, en: event.target.value } : item); updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } }); }} className="rounded border border-[#CBC5B7] px-2 py-1.5 text-xs" /><button type="button" disabled={busy} onClick={() => void saveCity(index)} className="rounded bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{lang === 'ar' ? 'حفظ' : 'Save'}</button><button type="button" onClick={() => void removeCity(index)} className="rounded border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700"><Trash2 className="inline h-3 w-3" /> {lang === 'ar' ? 'حذف' : 'Delete'}</button></div>)}</div>
               <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input value={newCityAr} onChange={(event) => setNewCityAr(event.target.value)} placeholder="اسم المدينة بالعربية" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input dir="ltr" value={newCityEn} onChange={(event) => setNewCityEn(event.target.value)} placeholder="City name in English" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><button type="button" disabled={busy} onClick={() => void addCity()} className="inline-flex items-center justify-center rounded-lg bg-[#141517] px-3 py-2 text-white cursor-pointer"><Plus className="h-4 w-4" /></button></div>
             </div>
           </div>
