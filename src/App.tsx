@@ -519,6 +519,7 @@ export default function App() {
                   setActiveCustomerTab('account');
                 }}
                 platformCatalog={platformCatalog}
+                products={liveAllProducts}
                 onSavePlatformCatalog={async (next) => {
                   // Persist first; do not make unsaved catalog changes appear successful in the UI.
                   await savePlatformCatalog(next);
