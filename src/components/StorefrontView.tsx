@@ -42,6 +42,7 @@ import {
   LocalizedText,
   PlatformCatalogConfig,
   PromoBanner,
+  PublicStoreDirectoryEntry,
   StoreProduct,
 } from '../types';
 
@@ -51,6 +52,7 @@ interface StorefrontViewProps {
   selectedGovernorate: Governorate;
   liveGovernorateProducts: StoreProduct[];
   liveAllProducts: StoreProduct[];
+  publicStores: PublicStoreDirectoryEntry[];
   deliveryCity: string | null;
   hasSelectedDestination: boolean;
   homeResetKey: number;
@@ -169,6 +171,7 @@ export function StorefrontView({
   selectedGovernorate,
   liveGovernorateProducts,
   liveAllProducts,
+  publicStores,
   deliveryCity,
   hasSelectedDestination,
   homeResetKey,
@@ -270,29 +273,31 @@ export function StorefrontView({
   );
 
   const storesInCurrentCity = useMemo(() => {
-    const map = new Map<string, { storeName: string; city: string; productCount: number; categories: Set<string> }>();
-    allProductsInSelection.forEach((p) => {
-      const existing = map.get(p.storeId);
-      if (existing) {
-        existing.productCount += 1;
-        existing.categories.add(p.category);
-        return;
-      }
-      map.set(p.storeId, {
-        storeName: p.storeName,
-        city: p.city || selectedGovernorate.name[lang],
-        productCount: 1,
-        categories: new Set([p.category]),
+    const productsByStore = new Map<string, StoreProduct[]>();
+    for (const product of liveAllProducts) {
+      if (product.governorateId !== selectedGovernorate.id) continue;
+      if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, product.city)) continue;
+      if (selectedCategory !== 'all' && product.category !== selectedCategory) continue;
+      const current = productsByStore.get(product.storeId) || [];
+      current.push(product);
+      productsByStore.set(product.storeId, current);
+    }
+    return publicStores
+      .filter((store) => store.isVisible && store.governorateId === selectedGovernorate.id)
+      .filter((store) => !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))
+      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory)
+      .map((store) => {
+        const products = productsByStore.get(store.storeId) || [];
+        return {
+          storeId: store.storeId,
+          storeName: store.storeName,
+          city: store.city || selectedGovernorate.name[lang],
+          productCount: products.length,
+          categoryCount: products.length ? new Set(products.map((product) => product.category)).size : 1,
+          category: store.category,
+        };
       });
-    });
-    return Array.from(map.entries()).map(([storeId, meta]) => ({
-      storeId,
-      storeName: meta.storeName,
-      city: meta.city,
-      productCount: meta.productCount,
-      categoryCount: meta.categories.size,
-    }));
-  }, [allProductsInSelection, selectedGovernorate.name, lang]);
+  }, [publicStores, liveAllProducts, selectedGovernorate.id, selectedGovernorate.name, selectedCityObj, selectedCategory, lang]);
 
   const showAudienceTabs = selectedCategory === 'fashion_shoes_accessories';
 
@@ -460,7 +465,8 @@ export function StorefrontView({
     } else if (!hasSelectedDestination) {
       onSelectDeliveryCity(getDefaultDeliveryCity(governorateId || selectedGovernorate.id));
     }
-    setSelectedCategory('all');
+    const chosenStore = publicStores.find((store) => store.storeId === storeId);
+    setSelectedCategory(chosenStore?.category || 'all');
     setAudience('all');
     setSelectedStoreFilter(storeId || 'all');
     setShowInlineStorefront(true);
