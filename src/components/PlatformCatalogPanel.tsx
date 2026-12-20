@@ -5,9 +5,9 @@ import { Governorate, Language, LocalizedText, PlatformCatalogConfig, Store } fr
 import { uploadImageFromDevice } from '../services/mediaService';
 
 const DEFAULT_CATEGORY_ROWS: NonNullable<PlatformCatalogConfig['categoryRows']> = [
-  { id: 'fashion', title: { ar: 'الأزياء والهدايا', en: 'Fashion & Gifts' }, categoryIds: [], visible: true, order: 0 },
-  { id: 'shopping', title: { ar: 'الإلكترونيات والتسوق', en: 'Electronics & Shopping' }, categoryIds: [], visible: true, order: 1 },
-  { id: 'food', title: { ar: 'المطاعم والمناسبات', en: 'Restaurants & Occasions' }, categoryIds: [], visible: true, order: 2 },
+  { id: 'fashion', title: { ar: 'الأزياء والهدايا', en: 'Fashion & Gifts' }, categoryIds: ['flowers_cakes_sweets', 'kids_toys', 'fashion_shoes_accessories'], visible: true, order: 0 },
+  { id: 'shopping', title: { ar: 'الإلكترونيات والتسوق', en: 'Electronics & Shopping' }, categoryIds: ['home_supplies', 'electronics_telecom', 'gift_stores'], visible: true, order: 1 },
+  { id: 'food', title: { ar: 'المطاعم والمناسبات', en: 'Restaurants & Occasions' }, categoryIds: ['restaurants_cafes', 'flowers_cakes_sweets', 'cleaning_companies'], visible: true, order: 2 },
 ];
 
 
@@ -291,7 +291,7 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
         </div>
         {categoryRows.map((row) => {
           const childCount = (draft.customCategories || []).filter((item) => item.parentCategoryId === row.id).length;
-          const assignedCount = stores.filter((store) => store.category === row.id).length;
+          const assignedCount = stores.filter((store) => store.category === row.id || row.categoryIds.includes(store.category)).length;
           return <div key={row.id} className="grid gap-2 rounded-xl border border-[#DCD7CB] bg-white p-3 md:grid-cols-[1fr_1fr_auto_auto]">
             <input value={row.title.ar} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, ar: event.target.value } } : item) })} placeholder="اسم الكاتجوري بالعربية" aria-label="اسم الكاتجوري بالعربية" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
             <input dir="ltr" value={row.title.en} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, en: event.target.value } } : item) })} placeholder="Category name in English" aria-label="Category name in English" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
