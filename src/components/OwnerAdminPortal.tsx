@@ -372,6 +372,21 @@ export function OwnerAdminPortal({
     }
   };
 
+  // Keep this permission-driven tab reset effect above all conditional returns.
+  useEffect(() => {
+    const canSeeActiveTab =
+      activeTab === 'overview' ||
+      (activeTab === 'chat_high_mgmt' && canAccessHighMgmt) ||
+      (activeTab === 'chat_store_mgmt' && (canManageStores || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries))) ||
+      (activeTab === 'staff' && canManageTeam) ||
+      (activeTab === 'stores' && canManageStores) ||
+      (activeTab === 'orders' && canManageOrders) ||
+      ((activeTab === 'treasury' || activeTab === 'accounting') && canManageAccounting) ||
+      ((activeTab === 'governorates' || activeTab === 'display' || activeTab === 'designs') && canManageCatalog) ||
+      (activeTab === 'security' && canManageTeam);
+    if (!canSeeActiveTab) setActiveTab('overview');
+  }, [activeTab, canAccessHighMgmt, canManageStores, canManageOrders, canManageTeam, canManageAccounting, canManageCatalog, staffPerm?.canMonitorOrders, staffPerm?.canTrackDeliveries]);
+
   if (!firebaseUser) {
     return (
       <section className="max-w-xl mx-auto px-6 py-12">
@@ -749,10 +764,6 @@ export function OwnerAdminPortal({
     if (item.key === 'chat_store_mgmt') return canManageStores || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries);
     return false;
   });
-
-  useEffect(() => {
-    if (!visibleTabs.some((item) => item.key === activeTab)) setActiveTab('overview');
-  }, [activeTab, isOwner, canAccessHighMgmt, canManageStores, canManageOrders, canManageTeam, canManageAccounting, canManageCatalog]);
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-10 space-y-8">
