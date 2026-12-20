@@ -32,6 +32,7 @@ try {
       active: true,
       canAddStores: true,
       canManageTeam: true,
+      canManageCatalog: true,
     });
     await setDoc(doc(db, 'staffPermissions', 'staff_remove_store'), {
       uid: 'staff_remove_store',
@@ -69,6 +70,12 @@ try {
       city: 'Damascus',
       category: 'gifts',
       isVisible: false,
+    });
+    await setDoc(doc(db, 'stores', 'catalog_city_rename'), {
+      storeId: 'catalog_city_rename', ownerUid: merchantUid, status: 'approved', canPublishProducts: true, expressVerified: true, governorateId: 'damascus', city: 'Damascus',
+    });
+    await setDoc(doc(db, 'storePublicProfiles', 'catalog_city_rename'), {
+      storeId: 'catalog_city_rename', ownerUid: merchantUid, storeName: 'City rename store', governorateId: 'damascus', city: 'Damascus', category: 'gifts', isVisible: true,
     });
     await setDoc(doc(db, 'staffPermissions', accountantUid), {
       uid: accountantUid,
@@ -119,6 +126,9 @@ try {
     email: 'staff@example.com',
     email_verified: true,
   }).firestore();
+  await assertSucceeds(updateDoc(doc(staffDb, 'stores', 'catalog_city_rename'), { city: 'ريف دمشق' }));
+  await assertSucceeds(updateDoc(doc(staffDb, 'storePublicProfiles', 'catalog_city_rename'), { city: 'ريف دمشق' }));
+  await assertFails(updateDoc(doc(staffDb, 'stores', 'catalog_city_rename'), { storeName: 'Not allowed by catalog permission' }));
   const storeRemovalStaffDb = testEnv.authenticatedContext('staff_remove_store', {
     email: 'store-removal@example.com',
     email_verified: true,
