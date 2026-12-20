@@ -1615,7 +1615,7 @@ export function OwnerAdminPortal({
                       {STORE_CATEGORY_LABELS[st.category]?.[lang] || platformCatalog?.customCategories?.find((category) => category.id === st.category)?.label?.[lang] || st.category} · {st.phone}
                     </div>
                     <div className="text-[11px] text-[#5B554E]">{st.email} · {lang === 'ar' ? 'السجل التجاري' : 'Commercial registry'}: {st.commercialRegistry || '—'} · {lang === 'ar' ? 'رقم الهوية' : 'ID'}: {st.nationalId || '—'}</div>
-                    <div className="text-[10px] font-semibold ${st.status === 'pending' ? 'text-amber-700' : st.status === 'approved' ? 'text-[#007A3D]' : 'text-red-700'}">{st.status === 'pending' ? (lang === 'ar' ? 'بانتظار الاعتماد' : 'Pending approval') : st.status === 'approved' ? (lang === 'ar' ? 'معتمد' : 'Approved') : (lang === 'ar' ? 'معلق' : 'Suspended')}</div>
+                    <div className={`text-[10px] font-semibold ${st.status === 'pending' ? 'text-amber-700' : st.status === 'approved' ? 'text-[#007A3D]' : 'text-red-700'}`}>{st.status === 'pending' ? (lang === 'ar' ? 'بانتظار الاعتماد' : 'Pending approval') : st.status === 'approved' ? (lang === 'ar' ? 'معتمد' : 'Approved') : (lang === 'ar' ? 'معلق' : 'Suspended')}</div>
                     <div className="text-[11px] font-mono-code text-[#7D756C]">
                       (lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')
                     </div>
