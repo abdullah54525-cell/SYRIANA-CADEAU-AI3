@@ -1598,15 +1598,16 @@ export function OwnerAdminPortal({
               </form>
             )}
 
-            <div className="grid gap-4 xl:grid-cols-2">
-              <section className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
+            <div dir="ltr" className="grid gap-4 xl:grid-cols-2">
+              <section dir={lang === 'ar' ? 'rtl' : 'ltr'} className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
                 <h3 className="mb-2 font-bold text-sm text-amber-900">{lang === 'ar' ? `متاجر بانتظار الاعتماد (${pendingStores.length})` : `Pending approval (${pendingStores.length})`}</h3>
                 <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status === 'pending').map((st) => (
                 <div
                   key={st.storeId}
                   className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1">
+                  {st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-16 w-16 shrink-0 rounded-lg border border-[#DCD7CB] object-cover" />}
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="font-semibold text-sm text-[#141517]">
                       {st.storeName} · <span className="text-[#007A3D]">{st.ownerName}</span>
                     </div>
@@ -1674,7 +1675,7 @@ export function OwnerAdminPortal({
 
                 ))}</div>
               </section>
-              <section className="rounded-xl border border-[#C6DDD1] bg-[#F8FBF9] p-3">
+              <section dir={lang === 'ar' ? 'rtl' : 'ltr'} className="rounded-xl border border-[#C6DDD1] bg-[#F8FBF9] p-3">
                 <h3 className="mb-2 font-bold text-sm text-[#073B21]">{lang === 'ar' ? `المتاجر المعتمدة والمعلقة (${stores.filter((st) => st.status !== 'pending').length})` : `Approved stores (${stores.filter((st) => st.status === 'approved').length})`}</h3>
                 <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status !== 'pending').map((st) => (
                 <div
