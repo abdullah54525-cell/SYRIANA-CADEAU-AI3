@@ -1611,7 +1611,7 @@ export function OwnerAdminPortal({
                       {st.storeName} · <span className="text-[#007A3D]">{st.ownerName}</span>
                     </div>
                     <div className="text-xs text-[#5B554E]">
-                      {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]} ({st.city}) ·{' '}
+                      {(platformCatalog.governorateNames?.[st.governorateId]?.[lang] || SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang])} ({st.city}) ·{' '}
                       {STORE_CATEGORY_LABELS[st.category]?.[lang] || platformCatalog?.customCategories?.find((category) => category.id === st.category)?.label?.[lang] || st.category} · {st.phone}
                     </div>
                     <div className="text-[11px] font-mono-code text-[#7D756C]">
@@ -1673,8 +1673,8 @@ export function OwnerAdminPortal({
                 ))}</div>
               </section>
               <section className="rounded-xl border border-[#C6DDD1] bg-[#F8FBF9] p-3">
-                <h3 className="mb-2 font-bold text-sm text-[#073B21]">{lang === 'ar' ? `المتاجر المعتمدة (${stores.filter((st) => st.status === 'approved').length})` : `Approved stores (${stores.filter((st) => st.status === 'approved').length})`}</h3>
-                <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status === 'approved').map((st) => (
+                <h3 className="mb-2 font-bold text-sm text-[#073B21]">{lang === 'ar' ? `المتاجر المعتمدة (${stores.filter((st) => st.status !== 'pending').length})` : `Approved stores (${stores.filter((st) => st.status === 'approved').length})`}</h3>
+                <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status !== 'pending').map((st) => (
                 <div
                   key={st.storeId}
                   className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
