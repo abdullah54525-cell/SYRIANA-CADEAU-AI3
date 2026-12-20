@@ -38,5 +38,5 @@ test('inactive staff cannot write platform catalog', () => {
 test('catalog PUT endpoint is allowed by browser CORS preflight', () => {
   const server = fs.readFileSync(new URL('./server.mjs', import.meta.url), 'utf8');
   assert.match(server, /Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS'/);
-  assert.match(server, /app\\.put\\('\/v1\/platform\/catalog'/);
+  assert.ok(server.includes("app.put('/v1/platform/catalog'"));
 });
