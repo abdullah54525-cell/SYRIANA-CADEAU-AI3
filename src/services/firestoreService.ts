@@ -898,6 +898,31 @@ export async function updateStoreGovernance(params: {
   }
 }
 
+export async function renameGovernorateCity(governorateId: string, oldCityNames: string[], newCityName: string): Promise<void> {
+  const oldNames = new Set(oldCityNames.map((name) => name.trim().toLocaleLowerCase()).filter(Boolean));
+  const nextCity = newCityName.trim();
+  if (!governorateId || oldNames.size === 0 || !nextCity) throw new Error('بيانات تغيير اسم المدينة غير مكتملة.');
+  try {
+    const [storesSnap, productsSnap, publicSnap] = await Promise.all([
+      getDocs(query(collection(db, 'stores'), where('governorateId', '==', governorateId))),
+      getDocs(query(collection(db, 'products'), where('governorateId', '==', governorateId))),
+      getDocs(query(collection(db, 'storePublicProfiles'), where('governorateId', '==', governorateId))),
+    ]);
+    const writes = [
+      ...storesSnap.docs.filter((item) => oldNames.has(String(item.data().city || '').trim().toLocaleLowerCase())).map((item) => ({ ref: item.ref, data: { city: nextCity, updatedAt: serverTimestamp() } })),
+      ...productsSnap.docs.filter((item) => oldNames.has(String(item.data().city || '').trim().toLocaleLowerCase())).map((item) => ({ ref: item.ref, data: { city: nextCity } })),
+      ...publicSnap.docs.filter((item) => oldNames.has(String(item.data().city || '').trim().toLocaleLowerCase())).map((item) => ({ ref: item.ref, data: { city: nextCity, updatedAt: serverTimestamp() } })),
+    ];
+    for (let offset = 0; offset < writes.length; offset += 450) {
+      const batch = writeBatch(db);
+      writes.slice(offset, offset + 450).forEach((write) => batch.update(write.ref, write.data));
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `governorates/${governorateId}/cities`);
+  }
+}
+
 export async function reassignStoresToCategory(storeIds: string[], categoryId: string): Promise<void> {
   if (!storeIds.length || !categoryId.trim()) return;
   try {
