@@ -23,8 +23,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AUDIENCE_LABELS,
   CATEGORY_CARDS,
-  CATEGORY_SUBCATEGORIES,
-  getFlagshipProductsForGovernorate,
   HERO_IMAGE,
   PROD_IMAGES,
   STORE_CATEGORY_LABELS,
@@ -256,14 +254,10 @@ export function StorefrontView({
     }
   }, [drillShortcut, hasSelectedDestination, onSelectDeliveryCity, selectedGovernorate.id]);
 
-  const allProductsInSelection = useMemo(() => {
-    const flagship = getFlagshipProductsForGovernorate(selectedGovernorate.id, selectedCityObj);
-    const matchingLive = liveGovernorateProducts.filter((item) => {
-      if (!selectedCityObj) return true;
-      return isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, item.city);
-    });
-    return [...matchingLive, ...flagship];
-  }, [liveGovernorateProducts, selectedGovernorate.id, selectedCityObj]);
+  const allProductsInSelection = useMemo(() => liveGovernorateProducts.filter((item) => {
+    if (!selectedCityObj) return true;
+    return isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, item.city);
+  }), [liveGovernorateProducts, selectedGovernorate.id, selectedCityObj]);
 
   // The homepage carousel must obey exactly the same governorate/city scope as
   // the divisions below. It must never expose a product from another city.
@@ -315,9 +309,9 @@ export function StorefrontView({
     () => (platformCatalog?.offers || []).filter((offer) => offer.active && (!offer.governorateId || offer.governorateId === selectedGovernorate.id) && (!offer.city || !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, offer.city))),
     [platformCatalog?.offers, selectedGovernorate.id, selectedCityObj]
   );
-  const activeOfferGroups = useMemo(() => (platformCatalog?.offerGroups?.length ? platformCatalog.offerGroups : [{ id: 'offers-default', titleAr: 'عروض مميزة', titleEn: 'Featured Offers', active: true, order: 0 }]).filter((group) => group.active).sort((a, b) => a.order - b.order), [platformCatalog?.offerGroups]);
+  const activeOfferGroups = useMemo(() => (platformCatalog?.offerGroups || []).filter((group) => group.active).sort((a, b) => a.order - b.order), [platformCatalog?.offerGroups]);
   const activeFeaturedStores = useMemo(
-    () => (platformCatalog?.featuredStores || []).filter((item) => { if (!item.active) return false; if (!item.storeId) return true; const store = publicStores.find((entry) => entry.storeId === item.storeId); return !store || (store.governorateId === selectedGovernorate.id && (!selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))); }),
+    () => (platformCatalog?.featuredStores || []).filter((item) => { if (!item.active) return false; if (!item.storeId) return true; const store = publicStores.find((entry) => entry.storeId === item.storeId); return Boolean(store && store.governorateId === selectedGovernorate.id && (!selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))); }),
     [platformCatalog?.featuredStores, publicStores, selectedGovernorate.id, selectedCityObj]
   );
   const currentBanner = activeBanners.length > 0 ? activeBanners[bannerIndex % activeBanners.length] : null;
@@ -339,26 +333,8 @@ export function StorefrontView({
     return counts;
   }, [allProductsInSelection]);
 
-  // Universal all-Syria searchable index (live Firestore products + all 14 governorates flagship)
-  const allSyriaSearchableProducts = useMemo(() => {
-    const seen = new Set<string>();
-    const combined: StoreProduct[] = [];
-    for (const item of liveAllProducts) {
-      if (!seen.has(item.productId)) {
-        seen.add(item.productId);
-        combined.push(item);
-      }
-    }
-    for (const gov of governorates) {
-      for (const item of getFlagshipProductsForGovernorate(gov.id, null)) {
-        if (!seen.has(item.productId)) {
-          seen.add(item.productId);
-          combined.push(item);
-        }
-      }
-    }
-    return combined;
-  }, [liveAllProducts]);
+  // Universal search contains only active merchant products received from Firestore.
+  const allSyriaSearchableProducts = useMemo(() => liveAllProducts, [liveAllProducts]);
 
   const universalSearchResults = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -1484,16 +1460,11 @@ export function StorefrontView({
           </div>
 
           {/* Subcategories Bar if a category is selected */}
-          {selectedCategory !== 'all' && ((CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES] || []).length > 0 || (platformCatalog?.customCategories || []).some((item) => item.parentCategoryId === selectedCategory)) && (
+          {selectedCategory !== 'all' && (platformCatalog?.customCategories || []).some((item) => item.parentCategoryId === selectedCategory) && (
             <div className="bg-[#F3F6F4] border border-[#DCE5DF] rounded-2xl p-4 space-y-2 animate-fadeIn">
-              <div className="text-xs font-bold text-[#0D5D43]">
-                {lang === 'ar' ? 'الأقسام الفرعية التابعة للقسم الرئيسي:' : 'Subcategories in this Division:'}
-              </div>
+              <div className="text-xs font-bold text-[#0D5D43]">{lang === 'ar' ? 'الأقسام التي أضافتها الإدارة:' : 'Management-created sections:'}</div>
               <div className="flex flex-wrap gap-2">
-                {(CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES] || []).map((sub, idx) => (
-                  <span key={idx} className="px-3 py-1.5 bg-white border border-[#DCE5DF] rounded-xl text-xs font-semibold text-[#33463E] shadow-xs">{sub[lang]}</span>
-                ))}
-                {(platformCatalog?.customCategories || []).filter((item) => item.parentCategoryId === selectedCategory).map((sub) => (
+                {(platformCatalog?.customCategories || []).filter((item) => item.parentCategoryId === selectedCategory && !(platformCatalog?.hiddenCategoryIds || []).includes(item.id)).map((sub) => (
                   <button key={sub.id} type="button" onClick={() => handleChooseCategory(sub.id)} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-xs cursor-pointer ${selectedCategory === sub.id ? 'bg-[#0D5D43] text-white border-[#0D5D43]' : 'bg-white border-[#DCE5DF] text-[#33463E] hover:border-[#0D5D43]'}`}>{sub.label[lang]}</button>
                 ))}
               </div>
