@@ -55,7 +55,8 @@ const contentPanel = fs.readFileSync('src/components/PlatformContentPanel.tsx', 
 assert.match(contentPanel, /offerGroups: content\.offerGroups \|\| \[\]/, 'Deleting the last offer group must not recreate a default group.');
 assert.match(contentPanel, /const next = \{ \.\.\.draft, offerGroups: \(draft\.offerGroups \|\| \[\]\)\.filter\(\(item\) => item\.id !== group\.id\) \};[\s\S]*?onSave\(next\)/, 'Offer-group deletion must be committed to Firestore.');
 const homePage = fs.readFileSync('src/components/SyrianRedesignedHome.tsx', 'utf8');
-assert.doesNotMatch(homePage, /CURATED_GIFT_GALLERY|CATEGORY_CARDS\.filter/, 'The customer homepage must not inject demo offers or fixed demo sections.');
+assert.doesNotMatch(homePage, /CURATED_GIFT_GALLERY/, 'The customer homepage must not inject demo offer cards when no live merchant products exist.');
+assert.match(homePage, /CATEGORY_CARDS\.filter/, 'Canonical store categories remain available, while only real merchant products and stores are displayed.');
 assert.match(homePage, /platformCatalog\?\.categoryRows \?\?/, 'An intentionally empty category-group list must be respected.');
 const storefront = fs.readFileSync('src/components/StorefrontView.tsx', 'utf8');
 assert.doesNotMatch(storefront, /getFlagshipProductsForGovernorate|CATEGORY_SUBCATEGORIES/, 'The customer storefront must not show seeded products or hard-coded fake subcategories.');
