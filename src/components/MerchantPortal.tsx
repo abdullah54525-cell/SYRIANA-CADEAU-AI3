@@ -175,16 +175,17 @@ export function MerchantPortal({
   const allMerchantSections = (platformCatalog?.customCategories || []).filter((section) =>
     section.parentCategoryId === category || merchantCategoryRows.find((row) => row.id === category)?.categoryIds?.includes(section.parentCategoryId || '')
   );
-  const merchantSections = (allMerchantSections.length ? allMerchantSections : CATEGORY_CARDS
-    .filter((item) => merchantCategoryRows.find((row) => row.id === category)?.categoryIds?.includes(item.id))
-    .map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label, subLabel: item.label, image: platformCatalog?.categoryImages?.[item.id] || item.image, parentCategoryId: category })))
+  const legacyMerchantSections = CATEGORY_CARDS
+    .filter((item) => merchantCategoryRows.find((row) => row.id === category)?.categoryIds?.includes(item.id) && !allMerchantSections.some((section) => section.id === item.id))
+    .map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label, subLabel: item.label, image: platformCatalog?.categoryImages?.[item.id] || item.image, parentCategoryId: category }));
+  const merchantSections = [...allMerchantSections, ...legacyMerchantSections]
     .filter((section) => !(platformCatalog?.hiddenCategoryIds || []).includes(section.id));
   const allSectionsForCategory = (categoryId: string) => {
     const row = merchantCategoryRows.find((item) => item.id === categoryId);
     const configured = (platformCatalog?.customCategories || []).filter((section) =>
       section.parentCategoryId === categoryId || row?.categoryIds?.includes(section.parentCategoryId || '')
     );
-    return configured.length ? configured : CATEGORY_CARDS.filter((item) => row?.categoryIds?.includes(item.id)).map((item) => ({ id: item.id }));
+    return [...configured.map((section) => ({ id: section.id })), ...CATEGORY_CARDS.filter((item) => row?.categoryIds?.includes(item.id) && !configured.some((section) => section.id === item.id)).map((item) => ({ id: item.id }))];
   };
 
   useEffect(() => {
