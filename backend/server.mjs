@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createHash, randomUUID } from 'node:crypto';
 import { createCloudinarySignature } from './cloudinary-signature.mjs';
+import { canWritePlatformCatalog } from './catalog-write-policy.mjs';
 import { resolveStoreImageFolder } from './cloudinary-upload-policy.mjs';
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -29,7 +30,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(express.json({ limit: '64kb', strict: true }));
+app.use(express.json({ limit: '512kb', strict: true }));
 
 const allowedOrigins = new Set((process.env.ALLOWED_ORIGINS ||
   'https://syriana-cadeau-ai3.web.app,https://syriana-cadeau-ai3.firebaseapp.com,https://abdullah54525-cell.github.io')
@@ -40,7 +41,7 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS');
   }
   if (req.method === 'OPTIONS') return res.sendStatus(origin && !allowedOrigins.has(origin) ? 403 : 204);
   if (origin && !allowedOrigins.has(origin)) return res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
@@ -63,6 +64,45 @@ async function requireFirebaseUser(req, res, next) {
 
 app.get('/healthz', (_req, res) => res.json({ service: 'syriana-cadeau-order-api', status: 'ok' }));
 
+
+app.put('/v1/platform/catalog', requireFirebaseUser, async (req, res) => {
+  const user = req.firebaseUser;
+  try {
+    const staffSnap = String(user.email || '').trim().toLowerCase() === 'abdullah54525@gmail.com'
+      ? null
+      : await db.collection('staffPermissions').doc(user.uid).get();
+    const staffPermissions = staffSnap?.exists ? staffSnap.data() : null;
+    if (!canWritePlatformCatalog({
+      email: user.email,
+      emailVerified: user.email_verified,
+      staffPermissions,
+    })) {
+      return res.status(403).json({ error: 'CATALOG_WRITE_FORBIDDEN' });
+    }
+
+    const config = req.body?.config;
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      return res.status(422).json({ error: 'INVALID_CATALOG_CONFIG' });
+    }
+    const serialized = JSON.stringify(config);
+    if (Buffer.byteLength(serialized, 'utf8') > 450 * 1024) {
+      return res.status(413).json({ error: 'CATALOG_CONFIG_TOO_LARGE' });
+    }
+
+    await db.collection('platformConfig').doc('catalog').set({
+      ...config,
+      updatedBy: String(user.email || '').trim().toLowerCase(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    const saved = await db.collection('platformConfig').doc('catalog').get();
+    if (!saved.exists) throw new Error('CATALOG_SAVE_VERIFICATION_FAILED');
+    return res.json({ saved: true, updatedBy: String(user.email || '').trim().toLowerCase() });
+  } catch (error) {
+    console.error('Platform catalog save failed:', error instanceof Error ? error.message : 'unknown');
+    return res.status(500).json({ error: 'CATALOG_SAVE_FAILED' });
+  }
+});
 
 app.post('/v1/media/signature', requireFirebaseUser, async (req, res) => {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
