@@ -41,7 +41,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
       banners: content.banners || [],
       featuredStores: content.featuredStores || [],
       offers: content.offers || [],
-      offerGroups: content.offerGroups?.length ? content.offerGroups : [{ id: 'offers-default', titleAr: 'عروض مميزة', titleEn: 'Featured Offers', active: true, order: 0 }],
+      offerGroups: content.offerGroups || [],
     });
   }, [content]);
 
@@ -88,6 +88,22 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
       setMessage(ar ? 'تم حفظ البنرات والمتاجر المميزة والعروض.' : 'Banners, featured stores and offers saved.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : ar ? 'تعذر الحفظ.' : 'Save failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const persistChange = async (next: PlatformContentConfig, successMessage: string) => {
+    setBusy(true);
+    setMessage('');
+    try {
+      await onSave(next);
+      setDraft(next);
+      setMessage(successMessage);
+      return true;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : ar ? 'تعذر الحفظ.' : 'Save failed.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -259,10 +275,11 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                   />
                   {ar ? 'مفعّل' : 'Active'}
                 </label>
+                <button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{ar ? 'حفظ' : 'Save'}</button>
                 <button
                   type="button"
                   onClick={() =>
-                    setDraft((prev) => ({ ...prev, banners: prev.banners.filter((item) => item.id !== banner.id) }))
+                    void persistChange({ ...draft, banners: draft.banners.filter((item) => item.id !== banner.id) }, ar ? 'تم حذف البنر وحفظ الحذف.' : 'Banner deleted and saved.')
                   }
                   className="cursor-pointer text-[#CE1126]"
                   aria-label={ar ? 'حذف البنر' : 'Delete banner'}
@@ -345,13 +362,11 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                     />
                     {ar ? 'مفعّل' : 'Active'}
                   </label>
+                  <button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{ar ? 'حفظ' : 'Save'}</button>
                   <button
                     type="button"
                     onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        featuredStores: prev.featuredStores.filter((entry) => entry.id !== item.id),
-                      }))
+                      void persistChange({ ...draft, featuredStores: draft.featuredStores.filter((entry) => entry.id !== item.id) }, ar ? 'تم حذف المتجر المميز وحفظ الحذف.' : 'Featured store deleted and saved.')
                     }
                     className="cursor-pointer text-[#CE1126]"
                     aria-label={ar ? 'حذف المتجر' : 'Delete store'}
@@ -405,7 +420,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
 
       <section className="space-y-3 rounded-2xl border border-[#DCD7CB] bg-white p-5">
         <div className="flex items-center justify-between gap-2"><h3 className="font-display text-lg font-bold">{ar ? 'مجموعات العروض الأفقية' : 'Horizontal offer groups'}</h3><button type="button" onClick={() => setDraft((prev) => ({ ...prev, offerGroups: [...(prev.offerGroups || []), { id: newId('offer-group'), titleAr: '', titleEn: '', active: true, order: (prev.offerGroups || []).length }] }))} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white">{ar ? 'إضافة مجموعة عروض' : 'Add offer group'}</button></div>
-        {(draft.offerGroups || []).map((group) => <div key={group.id} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-3 sm:grid-cols-[1fr_1fr_auto_auto]"><input className={inputClass} value={group.titleAr} placeholder="اسم المجموعة بالعربية" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleAr: event.target.value } : item) }))} /><input dir="ltr" className={inputClass} value={group.titleEn} placeholder="Group name in English" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleEn: event.target.value } : item) }))} /><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={group.active} onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, active: event.target.checked } : item) }))} />{ar ? 'مفعلة' : 'Active'}</label><button type="button" onClick={() => { if (draft.offers.some((offer) => offer.groupId === group.id)) { setMessage(ar ? 'انقل العروض التابعة لهذه المجموعة أولاً.' : 'Move the offers in this group before deleting it.'); return; } setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).filter((item) => item.id !== group.id) })); }} className="text-xs font-bold text-red-700">{ar ? 'حذف المجموعة' : 'Delete group'}</button></div>)}
+        {(draft.offerGroups || []).map((group) => <div key={group.id} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-3 sm:grid-cols-[1fr_1fr_auto_auto]"><input className={inputClass} value={group.titleAr} placeholder="اسم المجموعة بالعربية" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleAr: event.target.value } : item) }))} /><input dir="ltr" className={inputClass} value={group.titleEn} placeholder="Group name in English" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleEn: event.target.value } : item) }))} /><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={group.active} onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, active: event.target.checked } : item) }))} />{ar ? 'مفعلة' : 'Active'}</label><button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{ar ? 'حفظ المجموعة' : 'Save group'}</button><button type="button" disabled={busy} onClick={() => { if (draft.offers.some((offer) => offer.groupId === group.id)) { setMessage(ar ? 'انقل العروض التابعة لهذه المجموعة أولاً.' : 'Move the offers in this group before deleting it.'); return; } const next = { ...draft, offerGroups: (draft.offerGroups || []).filter((item) => item.id !== group.id) }; setBusy(true); setMessage(''); void onSave(next).then(() => { setDraft(next); setMessage(ar ? 'تم حذف مجموعة العروض وحفظ الحذف في قاعدة البيانات.' : 'Offer group deleted and saved to the database.'); }).catch((error) => setMessage(error instanceof Error ? error.message : ar ? 'تعذر حذف المجموعة.' : 'Could not delete group.')).finally(() => setBusy(false)); }} className="text-xs font-bold text-red-700">{ar ? 'حذف المجموعة' : 'Delete group'}</button></div>)}
       </section>
 
       {/* Offers */}
@@ -475,10 +490,11 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                     />
                     {ar ? 'مفعّل' : 'Active'}
                   </label>
+                  <button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{ar ? 'حفظ' : 'Save'}</button>
                   <button
                     type="button"
                     onClick={() =>
-                      setDraft((prev) => ({ ...prev, offers: prev.offers.filter((entry) => entry.id !== offer.id) }))
+                      void persistChange({ ...draft, offers: draft.offers.filter((entry) => entry.id !== offer.id) }, ar ? 'تم حذف العرض وحفظ الحذف.' : 'Offer deleted and saved.')
                     }
                     className="cursor-pointer text-[#CE1126]"
                     aria-label={ar ? 'حذف العرض' : 'Delete offer'}
