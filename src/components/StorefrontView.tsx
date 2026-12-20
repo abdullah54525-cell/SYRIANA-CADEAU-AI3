@@ -280,7 +280,7 @@ export function StorefrontView({
       if (product.governorateId !== selectedGovernorate.id) continue;
       if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, product.city)) continue;
       const productStore = publicStoreById.get(product.storeId);
-      if (selectedCategory !== 'all' && product.category !== selectedCategory && productStore?.category !== selectedCategory && productStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(productStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === productStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) continue;
+      if (selectedCategory !== 'all' && product.category !== selectedCategory && productStore?.category !== selectedCategory && productStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(productStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => (section.id === productStore?.category || section.id === productStore?.categorySectionId) && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) continue;
       const current = productsByStore.get(product.storeId) || [];
       current.push(product);
       productsByStore.set(product.storeId, current);
@@ -288,7 +288,7 @@ export function StorefrontView({
     return publicStores
       .filter((store) => store.isVisible && store.governorateId === selectedGovernorate.id)
       .filter((store) => !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))
-      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory || store.categorySectionId === selectedCategory || (selectedTopCategory?.categoryIds || []).includes(store.category))
+      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory || store.categorySectionId === selectedCategory || (selectedTopCategory?.categoryIds || []).includes(store.category) || (platformCatalog?.customCategories || []).some((section) => section.id === store.categorySectionId && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))
       .map((store) => {
         const products = productsByStore.get(store.storeId) || [];
         return {
@@ -402,7 +402,7 @@ export function StorefrontView({
     const q = searchTerm.trim().toLowerCase();
     return liveProductsInSelection.filter((item) => {
       if (selectedStoreFilter !== 'all' && item.storeId !== selectedStoreFilter) return false;
-      if (selectedCategory !== 'all') { const itemStore = publicStores.find((store) => store.storeId === item.storeId); const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory); if (item.category !== selectedCategory && itemStore?.category !== selectedCategory && itemStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(itemStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === itemStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) return false; }
+      if (selectedCategory !== 'all') { const itemStore = publicStores.find((store) => store.storeId === item.storeId); const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory); if (item.category !== selectedCategory && itemStore?.category !== selectedCategory && itemStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(itemStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => (section.id === itemStore?.category || section.id === itemStore?.categorySectionId) && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) return false; }
       if (showAudienceTabs && selectedAudience !== 'all') {
         if (item.audience && item.audience !== 'unisex' && item.audience !== selectedAudience) {
           return false;
@@ -1611,7 +1611,7 @@ export function StorefrontView({
                 <button
                   key={st.storeId}
                   type="button"
-                  onClick={() => setSelectedStoreFilter(st.storeId)}
+                  onClick={() => { setSelectedStoreFilter(st.storeId); window.setTimeout(() => document.getElementById('store-products-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }}
                   className={`rounded-2xl border p-4 text-start transition-all cursor-pointer ${
                     selectedStoreFilter === st.storeId
                       ? 'bg-[#0D5D43] text-white border-[#0D5D43] shadow-md'
