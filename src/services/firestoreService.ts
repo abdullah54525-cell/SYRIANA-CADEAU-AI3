@@ -51,6 +51,7 @@ import {
   StoreProduct,
   SupportIssue,
   PlatformCatalogConfig,
+  PublicStoreDirectoryEntry,
   PlatformContentConfig,
   StaffActivationRequest,
   UserProfile,
@@ -447,6 +448,7 @@ export async function registerMerchantStore(params: {
       governorateId: storeDoc.governorateId,
       city: storeDoc.city,
       category: storeDoc.category,
+      isVisible: false,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
@@ -736,6 +738,13 @@ export async function purgeLegacyBankAccountData(): Promise<{ privateAccounts: n
 }
 
 // --- Staff & Owner Governance ---
+export function subscribePublicStores(onData: (stores: PublicStoreDirectoryEntry[]) => void): () => void {
+  const q = query(collection(db, 'storePublicProfiles'), limit(500));
+  return onSnapshot(q, (snap) => {
+    onData(snap.docs.map((item) => item.data() as PublicStoreDirectoryEntry).filter((store) => store.isVisible === true));
+  }, () => onData([]));
+}
+
 export function subscribeAllStores(onData: (stores: Store[]) => void): () => void {
   onData([]);
   try {
@@ -843,12 +852,19 @@ export async function updateStoreGovernance(params: {
       await batch.commit();
     }
 
-    await updateDoc(doc(db, 'stores', params.storeId), {
+    const isVisible = params.status === 'approved' && params.canPublishProducts;
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'stores', params.storeId), {
       status: params.status,
       canPublishProducts: params.canPublishProducts,
       expressVerified: params.expressVerified,
       updatedAt: serverTimestamp(),
     });
+    batch.set(doc(db, 'storePublicProfiles', params.storeId), {
+      isVisible,
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `stores/${params.storeId} governance/products`);
   }
