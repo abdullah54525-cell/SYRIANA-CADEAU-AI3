@@ -192,6 +192,12 @@ export function MerchantPortal({
   }, [govId, lang, selectedGov]);
 
   useEffect(() => {
+    if (merchantSections.length > 0 && !merchantSections.some((section) => section.id === categorySectionId)) {
+      setCategorySectionId(merchantSections[0].id);
+    }
+  }, [category, platformCatalog, categorySectionId]);
+
+  useEffect(() => {
     if (!firebaseUser) {
       setStores([]);
       setProducts([]);
