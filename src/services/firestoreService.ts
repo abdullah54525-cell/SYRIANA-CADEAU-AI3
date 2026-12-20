@@ -409,6 +409,8 @@ export async function registerMerchantStore(params: {
   governorateId: string;
   city: string;
   category: Store['category'];
+  categorySectionId?: string;
+  storeImageUrl?: string;
   autoApprove?: boolean;
 }): Promise<Store> {
   const storeId = sanitizeId(`store-${params.governorateId}-${Date.now()}`);
@@ -426,6 +428,8 @@ export async function registerMerchantStore(params: {
     governorateId: params.governorateId,
     city: params.city.trim(),
     category: params.category,
+    ...(params.categorySectionId ? { categorySectionId: params.categorySectionId } : {}),
+    ...(params.storeImageUrl ? { storeImageUrl: params.storeImageUrl.trim() } : {}),
     status: params.autoApprove ? 'approved' : 'pending',
     canPublishProducts: Boolean(params.autoApprove),
     expressVerified: Boolean(params.autoApprove),
@@ -448,6 +452,8 @@ export async function registerMerchantStore(params: {
       governorateId: storeDoc.governorateId,
       city: storeDoc.city,
       category: storeDoc.category,
+      ...(storeDoc.categorySectionId ? { categorySectionId: storeDoc.categorySectionId } : {}),
+      ...(storeDoc.storeImageUrl ? { storeImageUrl: storeDoc.storeImageUrl } : {}),
       isVisible: Boolean(params.autoApprove),
       updatedAt: serverTimestamp(),
     });
@@ -518,7 +524,7 @@ export async function addStoreProduct(params: {
     ownerUid: params.store.ownerUid,
     governorateId: params.store.governorateId,
     ...(params.store.city ? { city: params.store.city } : {}),
-    category: params.store.category,
+    category: params.store.categorySectionId || params.store.category,
     ...(params.audience ? { audience: params.audience } : {}),
     ...(params.subType ? { subType: params.subType } : {}),
     ...(params.sizes && params.sizes.length > 0 ? { sizes: params.sizes.slice(0, 15) } : {}),
@@ -750,6 +756,8 @@ export async function syncPublicStoreDirectory(stores: Store[]): Promise<void> {
         governorateId: store.governorateId,
         city: store.city,
         category: store.category,
+        ...(store.categorySectionId ? { categorySectionId: store.categorySectionId } : {}),
+        ...(store.storeImageUrl ? { storeImageUrl: store.storeImageUrl } : {}),
         isVisible: store.status === 'approved' && store.canPublishProducts === true,
         updatedAt: serverTimestamp(),
       }, { merge: true });

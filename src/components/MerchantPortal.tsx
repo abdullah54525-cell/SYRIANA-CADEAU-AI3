@@ -107,7 +107,10 @@ export function MerchantPortal({
   const [city, setCity] = useState(
     SYRIAN_GOVERNORATES[0].cities[0]?.ar || SYRIAN_GOVERNORATES[0].name.ar
   );
-  const [category, setCategory] = useState<StoreCategory>('flowers_cakes_sweets');
+  const [category, setCategory] = useState<StoreCategory | string>('fashion');
+  const [categorySectionId, setCategorySectionId] = useState('');
+  const [storeImageUrl, setStoreImageUrl] = useState('');
+  const [storeImageBusy, setStoreImageBusy] = useState(false);
 
   const [stores, setStores] = useState<Store[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string>('');
@@ -164,10 +167,35 @@ export function MerchantPortal({
   }, [firebaseUser]);
 
   const selectedGov = SYRIAN_GOVERNORATES.find((g) => g.id === govId) || SYRIAN_GOVERNORATES[0];
+  const merchantCategoryRows = platformCatalog?.categoryRows?.length ? platformCatalog.categoryRows.filter((row) => row.visible) : [
+    { id: 'fashion', title: { ar: 'الأزياء والهدايا', en: 'Fashion & Gifts' }, categoryIds: ['flowers_cakes_sweets', 'kids_toys', 'fashion_shoes_accessories'], visible: true, order: 0 },
+    { id: 'shopping', title: { ar: 'الإلكترونيات والتسوق', en: 'Electronics & Shopping' }, categoryIds: ['home_supplies', 'electronics_telecom', 'gift_stores'], visible: true, order: 1 },
+    { id: 'food', title: { ar: 'المطاعم والمناسبات', en: 'Restaurants & Occasions' }, categoryIds: ['restaurants_cafes', 'flowers_cakes_sweets', 'cleaning_companies'], visible: true, order: 2 },
+  ];
+  const allMerchantSections = (platformCatalog?.customCategories || []).filter((section) =>
+    section.parentCategoryId === category || merchantCategoryRows.find((row) => row.id === category)?.categoryIds?.includes(section.parentCategoryId || '')
+  );
+  const merchantSections = (allMerchantSections.length ? allMerchantSections : CATEGORY_CARDS
+    .filter((item) => merchantCategoryRows.find((row) => row.id === category)?.categoryIds?.includes(item.id))
+    .map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label, subLabel: item.label, image: platformCatalog?.categoryImages?.[item.id] || item.image, parentCategoryId: category })))
+    .filter((section) => !(platformCatalog?.hiddenCategoryIds || []).includes(section.id));
+  const allSectionsForCategory = (categoryId: string) => {
+    const row = merchantCategoryRows.find((item) => item.id === categoryId);
+    const configured = (platformCatalog?.customCategories || []).filter((section) =>
+      section.parentCategoryId === categoryId || row?.categoryIds?.includes(section.parentCategoryId || '')
+    );
+    return configured.length ? configured : CATEGORY_CARDS.filter((item) => row?.categoryIds?.includes(item.id)).map((item) => ({ id: item.id }));
+  };
 
   useEffect(() => {
     setCity(selectedGov.cities[0]?.[lang] || selectedGov.name[lang]);
   }, [govId, lang, selectedGov]);
+
+  useEffect(() => {
+    if (merchantSections.length > 0 && !merchantSections.some((section) => section.id === categorySectionId)) {
+      setCategorySectionId(merchantSections[0].id);
+    }
+  }, [category, platformCatalog, categorySectionId]);
 
   useEffect(() => {
     if (!firebaseUser) {
@@ -330,8 +358,12 @@ export function MerchantPortal({
       setMerchantFeedback(lang === 'ar' ? 'انتهت جلسة الدخول. سجّل الدخول مجدداً ثم أعد تسجيل المتجر.' : 'Your sign-in session expired. Sign in again before registering the store.');
       return;
     }
-    if (!storeName.trim() || !ownerName.trim() || !storePhone.trim() || !city.trim()) {
-      setMerchantFeedback(lang === 'ar' ? 'يرجى إدخال اسم المتجر واسم المالك ورقم الهاتف والمدينة.' : 'Enter the store name, owner name, phone number, and city.');
+    if (!storeName.trim() || !ownerName.trim() || !storePhone.trim() || !city.trim() || !storeImageUrl.trim()) {
+      setMerchantFeedback(lang === 'ar' ? 'يرجى إدخال اسم المتجر واسم المالك ورقم الهاتف والمدينة ورفع صورة المتجر.' : 'Enter the store name, owner name, phone number, city, and store image.');
+      return;
+    }
+    if (merchantSections.length === 0 || !categorySectionId) {
+      setMerchantFeedback(lang === 'ar' ? 'اختر قسم الكاتجوري الذي يتبعه متجرك.' : 'Select the category section for your store.');
       return;
     }
     if (!commercialRegistry.trim() && !nationalId.trim()) {
@@ -354,11 +386,15 @@ export function MerchantPortal({
         governorateId: govId,
         city: city.trim(),
         category,
+        ...(categorySectionId ? { categorySectionId } : {}),
+        storeImageUrl,
         autoApprove: isOwnerEmail(firebaseUser.email),
       });
       setSelectedStoreId(created.storeId);
       setShowAddAnotherStore(false);
       setStoreName('');
+      setStoreImageUrl('');
+      setCategorySectionId('');
       setOwnerName('');
       setCommercialRegistry('');
       setNationalId('');
@@ -424,7 +460,7 @@ export function MerchantPortal({
         : 'Enter a product name, a price greater than zero, and a valid image.');
       return;
     }
-    const isWearable = activeStore.category === 'fashion_shoes_accessories';
+    const isWearable = activeStore.category === 'fashion' || activeStore.category === 'fashion_shoes_accessories';
     const parsedSizes = isWearable
       ? sizesText.split(',').map((size) => size.trim()).filter(Boolean).slice(0, 15)
       : undefined;
@@ -489,7 +525,7 @@ export function MerchantPortal({
       return;
     }
     const previousImage = editingProduct.imageUrl;
-    const isWearable = editingProduct.category === 'fashion_shoes_accessories';
+    const isWearable = activeStore?.category === 'fashion' || activeStore?.category === 'fashion_shoes_accessories';
     const parsedSizes = isWearable
       ? editProdSizesText.split(',').map((size) => size.trim()).filter(Boolean).slice(0, 15)
       : undefined;
@@ -1073,21 +1109,26 @@ export function MerchantPortal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#5B554E] mb-1">
-                {lang === 'ar' ? 'نوع المتجر / القسم' : 'Store Division'}
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as StoreCategory)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg"
-              >
-                {[
-                  ...CATEGORY_CARDS.map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label })),
-                  ...(platformCatalog?.customCategories || []).map((item) => ({ id: item.id, label: item.label })),
-                ].filter((item) => !(platformCatalog?.hiddenCategoryIds || []).includes(item.id)).map((item) => (
-                  <option key={item.id} value={item.id}>{item.label[lang]}</option>
-                ))}
+              <label className="block text-xs font-medium text-[#5B554E] mb-1">{lang === 'ar' ? 'الكاتجوري الرئيسية' : 'Main category'}</label>
+              <select value={category} onChange={(e) => { const nextId = e.target.value; setCategory(nextId); const firstSection = allSectionsForCategory(nextId)[0]; setCategorySectionId(firstSection?.id || ''); }} className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg" required>
+                {merchantCategoryRows.map((row) => <option key={row.id} value={row.id}>{row.title[lang]}</option>)}
               </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#5B554E] mb-1">{lang === 'ar' ? 'قسم الكاتجوري' : 'Category section'}</label>
+              <select value={categorySectionId} onChange={(e) => setCategorySectionId(e.target.value)} className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg" required>
+                <option value="">{merchantSections.length ? (lang === 'ar' ? 'اختر القسم' : 'Select a section') : (lang === 'ar' ? 'لا توجد أقسام فرعية بعد' : 'No sections configured yet')}</option>
+                {merchantSections.map((section) => <option key={section.id} value={section.id}>{section.label[lang]}</option>)}
+              </select>
+              <p className="mt-1 text-[10px] text-[#6B716C]">{lang === 'ar' ? 'تظهر هنا الأقسام التي أنشأتها الإدارة لهذا الكاتجوري فقط.' : 'Only sections created by the platform for this category appear here.'}</p>
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-xs font-medium text-[#5B554E] mb-1">{lang === 'ar' ? 'صورة المحل' : 'Store image'}</label>
+              {storeImageUrl && <img src={storeImageUrl} alt="Store" className="mb-2 h-28 w-40 rounded-lg object-cover" />}
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#007A3D] px-4 py-2.5 text-xs font-bold text-white">
+                <Upload className="h-4 w-4" />{storeImageBusy ? (lang === 'ar' ? 'جارٍ الرفع...' : 'Uploading...') : (lang === 'ar' ? 'رفع صورة المحل' : 'Upload store image')}
+                <input type="file" accept="image/*" className="hidden" disabled={storeImageBusy} onChange={async (event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; if (!file) return; setStoreImageBusy(true); try { const image = await uploadImageFromDevice(file, 'store', `store-${firebaseUser?.uid || 'merchant'}`); setStoreImageUrl(image); } catch (error) { setMerchantFeedback(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر رفع صورة المحل.' : 'Could not upload store image.'); } finally { setStoreImageBusy(false); } }} />
+              </label>
             </div>
           </div>
 

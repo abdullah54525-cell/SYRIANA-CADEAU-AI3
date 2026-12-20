@@ -1,6 +1,6 @@
 import { ImagePlus, MapPin, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../data/catalog';
+import { SYRIAN_GOVERNORATES } from '../data/catalog';
 import { Governorate, Language, LocalizedText, PlatformCatalogConfig, Store } from '../types';
 import { uploadImageFromDevice } from '../services/mediaService';
 
@@ -32,13 +32,14 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   const [newCategoryEn, setNewCategoryEn] = useState('');
   const [newCategoryImage, setNewCategoryImage] = useState('');
   const [newCategoryParentId, setNewCategoryParentId] = useState('');
+  const [newGroupAr, setNewGroupAr] = useState('');
+  const [newGroupEn, setNewGroupEn] = useState('');
   const [newHeroImage, setNewHeroImage] = useState('');
   const [newHeroTitle, setNewHeroTitle] = useState('');
   const [newHeroSubtitle, setNewHeroSubtitle] = useState('');
   const [occasionText, setOccasionText] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [moveTargets, setMoveTargets] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setDraft(config);
@@ -50,7 +51,6 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   );
   const cities = draft.governorateCities[selectedGov.id] || selectedGov.cities;
   const categoryRows = draft.categoryRows?.length ? draft.categoryRows : DEFAULT_CATEGORY_ROWS;
-  const availableGroupCategories = [...CATEGORY_CARDS.map((item) => ({ id: item.id, label: draft.categoryLabels[item.id] || item.label })), ...(draft.customCategories || []).filter((item) => !item.parentCategoryId).map((item) => ({ id: item.id, label: item.label }))];
 
   const updateDraft = (next: Partial<PlatformCatalogConfig>) => setDraft((prev) => ({ ...prev, ...next }));
   const persistConfig = async (nextConfig: PlatformCatalogConfig, successMessage?: string) => {
@@ -171,9 +171,10 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
     const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
     if (!newCategoryAr.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم القسم.' : 'Enter a category name.'); return; }
     if (!newCategoryImage.trim()) { setMessage(lang === 'ar' ? 'ارفع صورة القسم قبل إضافته.' : 'Upload a category image before adding it.'); return; }
+    if (!newCategoryParentId || !categoryRows.some((row) => row.id === newCategoryParentId)) { setMessage(lang === 'ar' ? 'اختر الكاتجوري الرئيسي الذي يتبعه هذا القسم.' : 'Choose the parent category for this section.'); return; }
     const normalizedAr = newCategoryAr.trim().toLocaleLowerCase();
     const normalizedEn = (newCategoryEn.trim() || newCategoryAr.trim()).toLocaleLowerCase();
-    const duplicate = CATEGORY_CARDS.some((item) => [item.label.ar, item.label.en, draft.categoryLabels?.[item.id]?.ar, draft.categoryLabels?.[item.id]?.en].filter(Boolean).some((name) => name!.trim().toLocaleLowerCase() === normalizedAr || name!.trim().toLocaleLowerCase() === normalizedEn)) || (draft.customCategories || []).some((item) => [item.label.ar, item.label.en].some((name) => name.trim().toLocaleLowerCase() === normalizedAr || name.trim().toLocaleLowerCase() === normalizedEn));
+    const duplicate = (draft.customCategories || []).some((item) => [item.label.ar, item.label.en].some((name) => name.trim().toLocaleLowerCase() === normalizedAr || name.trim().toLocaleLowerCase() === normalizedEn));
     if (duplicate) { setMessage(lang === 'ar' ? 'يوجد قسم بهذا الاسم بالفعل. أضف المتجر إلى القسم الموجود بدلاً من إنشاء قسم مكرر.' : 'A category with this name already exists. Add the store to the existing category instead.'); return; }
     if (newCategoryImage.trim() && !/^https:\/\//i.test(newCategoryImage.trim())) {
       setMessage(lang === 'ar' ? 'رابط الصورة يجب أن يبدأ بـ https://' : 'Image URL must start with https://');
@@ -208,22 +209,10 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   };
 
   const removeCustomCategory = async (categoryId: string) => {
-    const assignedStores = stores.filter((store) => store.category === categoryId);
+    const assignedStores = stores.filter((store) => store.categorySectionId === categoryId || store.category === categoryId);
     if (assignedStores.length > 0) {
-      const targetCategoryId = moveTargets[categoryId];
-      if (!targetCategoryId) {
-        setMessage(lang === 'ar' ? `هذا القسم مرتبط بـ ${assignedStores.length} متجر. اختر القسم البديل لنقل المتاجر إليه قبل الحذف.` : `This category has ${assignedStores.length} assigned store(s). Choose a destination category before deleting it.`);
-        return;
-      }
-      setBusy(true);
-      try {
-        await onReassignStores(assignedStores.map((store) => store.storeId), targetCategoryId);
-      } catch (error) {
-        setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر نقل المتاجر؛ لم يتم حذف القسم.' : 'Could not reassign stores; category was not deleted.');
-        setBusy(false);
-        return;
-      }
-      setBusy(false);
+      setMessage(lang === 'ar' ? `لا يمكن حذف هذا القسم لأنه مرتبط بـ ${assignedStores.length} متجر. انقل المتاجر إلى قسم آخر أولاً.` : `Cannot delete this section while ${assignedStores.length} store(s) are assigned to it. Move them first.`);
+      return;
     }
     const nextConfig = {
       ...draft,
@@ -293,45 +282,46 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
 
       <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <div><h3 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'مجموعات التصنيفات الرئيسية' : 'Main category groups'}</h3><p className="text-xs text-[#5B554E]">{lang === 'ar' ? 'غيّر أسماء المجموعات بالعربية والإنجليزية، أضف مجموعات، وحدد التصنيفات التي تظهر داخل كل مجموعة.' : 'Rename groups in Arabic and English, add groups, and choose which categories appear in each group.'}</p></div>
-          <button type="button" onClick={() => updateDraft({ categoryRows: [...categoryRows, { id: `group-${crypto.randomUUID().slice(0, 8)}`, title: { ar: '', en: '' }, categoryIds: [], visible: true, order: categoryRows.length }] })} className="rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white">{lang === 'ar' ? 'إضافة مجموعة' : 'Add group'}</button>
+          <div><h3 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'CATEGORY — الكاتجوري الرئيسية' : 'CATEGORY — Main categories'}</h3><p className="text-xs text-[#5B554E]">{lang === 'ar' ? 'هذه عناوين الخطوط الأفقية. أضف أو عدّل الاسم بالعربية والإنجليزية، ثم اربط أقسام الكاتجوري بها.' : 'These are the horizontal category headings. Add or rename them, then attach category sections.'}</p></div>
         </div>
-        {categoryRows.map((row) => <div key={row.id} className="grid gap-2 rounded-xl border border-[#DCD7CB] bg-white p-3 md:grid-cols-[1fr_1fr_1.4fr_auto]">
-          <input value={row.title.ar} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, ar: event.target.value } } : item) })} placeholder="اسم المجموعة بالعربية" aria-label="اسم المجموعة بالعربية" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
-          <input dir="ltr" value={row.title.en} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, en: event.target.value } } : item) })} placeholder="Group name in English" aria-label="Group name in English" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
-          <select multiple value={row.categoryIds} aria-label={lang === 'ar' ? 'التصنيفات داخل المجموعة' : 'Categories in this group'} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, categoryIds: Array.from(event.target.selectedOptions).map((option) => option.value) } : item) })} className="min-h-24 rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs">{availableGroupCategories.map((item) => <option key={item.id} value={item.id}>{item.label[lang]}</option>)}</select>
-          <div className="flex flex-col gap-1"><button type="button" onClick={() => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, visible: !item.visible } : item) })} className="rounded-lg border border-[#DCD7CB] px-2 py-1 text-[10px] font-bold">{row.visible ? (lang === 'ar' ? 'إخفاء' : 'Hide') : (lang === 'ar' ? 'إظهار' : 'Show')}</button><button type="button" onClick={() => updateDraft({ categoryRows: categoryRows.filter((item) => item.id !== row.id) })} className="rounded-lg border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700">{lang === 'ar' ? 'حذف' : 'Delete'}</button></div>
-        </div>)}
-        <p className="text-[11px] text-[#6B716C]">{lang === 'ar' ? 'في قائمة التصنيفات المتعددة اضغط Ctrl (أو Command) لاختيار أكثر من تصنيف.' : 'In the multi-select list, hold Ctrl (or Command) to select multiple categories.'}</p>
+        <div className="grid gap-2 rounded-xl border border-[#C6DDD1] bg-[#EAF4EE] p-3 sm:grid-cols-[1fr_1fr_auto]">
+          <input value={newGroupAr} onChange={(event) => setNewGroupAr(event.target.value)} placeholder="اسم الكاتجوري بالعربية" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
+          <input dir="ltr" value={newGroupEn} onChange={(event) => setNewGroupEn(event.target.value)} placeholder="Category name in English" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
+          <button type="button" disabled={busy || !newGroupAr.trim() || !newGroupEn.trim()} onClick={() => { const next = [...categoryRows, { id: `category-${crypto.randomUUID().slice(0, 8)}`, title: { ar: newGroupAr.trim(), en: newGroupEn.trim() }, categoryIds: [], visible: true, order: categoryRows.length }]; void persistConfig({ ...draft, categoryRows: next }, lang === 'ar' ? 'تمت إضافة الكاتجوري وحفظه.' : 'Category added and saved.'); setNewGroupAr(''); setNewGroupEn(''); }} className="rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white">{lang === 'ar' ? 'إضافة كاتجوري' : 'Add category'}</button>
+        </div>
+        {categoryRows.map((row) => {
+          const childCount = (draft.customCategories || []).filter((item) => item.parentCategoryId === row.id).length;
+          const assignedCount = stores.filter((store) => store.category === row.id || row.categoryIds.includes(store.category)).length;
+          return <div key={row.id} className="grid gap-2 rounded-xl border border-[#DCD7CB] bg-white p-3 md:grid-cols-[1fr_1fr_auto_auto]">
+            <input value={row.title.ar} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, ar: event.target.value } } : item) })} placeholder="اسم الكاتجوري بالعربية" aria-label="اسم الكاتجوري بالعربية" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
+            <input dir="ltr" value={row.title.en} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, en: event.target.value } } : item) })} placeholder="Category name in English" aria-label="Category name in English" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
+            <button type="button" onClick={() => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, visible: !item.visible } : item) })} className="rounded-lg border border-[#DCD7CB] px-2 py-1 text-[10px] font-bold">{row.visible ? (lang === 'ar' ? 'إخفاء' : 'Hide') : (lang === 'ar' ? 'إظهار' : 'Show')}</button>
+            <button type="button" onClick={() => { if (childCount || assignedCount) { setMessage(lang === 'ar' ? 'لا يمكن حذف كاتجوري يحتوي أقساماً أو متاجر. انقلها أولاً.' : 'Cannot delete a category that still has sections or stores. Move them first.'); return; } updateDraft({ categoryRows: categoryRows.filter((item) => item.id !== row.id) }); }} className="rounded-lg border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700">{lang === 'ar' ? 'حذف' : 'Delete'}</button>
+            <span className="text-[10px] text-[#6B716C] md:col-span-4">{childCount} {lang === 'ar' ? 'قسم كاتجوري' : 'category sections'} · {assignedCount} {lang === 'ar' ? 'متجر' : 'stores'}</span>
+          </div>;
+        })}
       </div>
 
       <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
         <h3 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'صور أقسام المتاجر' : 'Store category images'}</h3>
         <div className="rounded-xl border border-[#C6DDD1] bg-[#EAF4EE] p-3 space-y-2">
-          <div className="text-xs font-bold text-[#073B21]">{lang === 'ar' ? 'إضافة قسم جديد أو إخفاء قسم' : 'Add or hide a division'}</div>
+          <div className="text-xs font-bold text-[#073B21]">{lang === 'ar' ? 'إضافة قسم كاتجوري جديد' : 'Add a category section'}</div>
           <div className="grid gap-2 sm:grid-cols-4">
             
-            <input value={newCategoryAr} onChange={(event) => setNewCategoryAr(event.target.value)} placeholder="اسم القسم بالعربية" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
-            <input dir="ltr" value={newCategoryEn} onChange={(event) => setNewCategoryEn(event.target.value)} placeholder="English name" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
-            <select value={newCategoryParentId} onChange={(event) => setNewCategoryParentId(event.target.value)} aria-label={lang === 'ar' ? 'التصنيف الرئيسي الاختياري' : 'Optional parent category'} className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs"><option value="">{lang === 'ar' ? 'بدون تصنيف رئيسي (اختياري)' : 'No parent category (optional)'}</option>{CATEGORY_CARDS.map((item) => <option key={item.id} value={item.id}>{(draft.categoryLabels[item.id] || item.label)[lang]}</option>)}{(draft.customCategories || []).filter((item) => !item.parentCategoryId).map((item) => <option key={item.id} value={item.id}>{item.label[lang]}</option>)}</select>
+            <input value={newCategoryAr} onChange={(event) => setNewCategoryAr(event.target.value)} placeholder="اسم قسم الكاتجوري بالعربية" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+            <input dir="ltr" value={newCategoryEn} onChange={(event) => setNewCategoryEn(event.target.value)} placeholder="Category section name in English" className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
+            <select value={newCategoryParentId} onChange={(event) => setNewCategoryParentId(event.target.value)} aria-label={lang === 'ar' ? 'الكاتجوري الرئيسي' : 'Parent category'} required className="rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs"><option value="">{lang === 'ar' ? 'اختر الكاتجوري الرئيسي' : 'Select parent category'}</option>{categoryRows.filter((row) => row.visible).map((row) => <option key={row.id} value={row.id}>{row.title[lang]}</option>)}</select>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs"><Upload className="h-4 w-4" />{lang === 'ar' ? 'رفع صورة' : 'Upload image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'catalog', 'new-category', setNewCategoryImage); }} /></label>
             <input type="url" dir="ltr" value={newCategoryImage} onChange={(event) => setNewCategoryImage(event.target.value)} placeholder={lang === 'ar' ? 'أو الصق رابط صورة مباشر https://' : 'Or paste a direct image URL https://'} className="sm:col-span-4 rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
           </div>
-          <button type="button" disabled={busy} onClick={() => void addCategory()} className="inline-flex items-center gap-1 rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white cursor-pointer"><Plus className="h-3.5 w-3.5" />{lang === 'ar' ? 'إضافة القسم إلى الكتالوج' : 'Add division'}</button>
+          <button type="button" disabled={busy} onClick={() => void addCategory()} className="inline-flex items-center gap-1 rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white cursor-pointer"><Plus className="h-3.5 w-3.5" />{lang === 'ar' ? 'إضافة قسم الكاتجوري' : 'Add category section'}</button>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          {CATEGORY_CARDS.map((category) => {
-            const label = draft.categoryLabels[category.id] || STORE_CATEGORY_LABELS[category.id] || category.label;
-            const hidden = (draft.hiddenCategoryIds || []).includes(category.id);
-            return <div key={category.id} className={`rounded-xl border bg-white p-3 space-y-2 ${hidden ? 'border-red-200 opacity-60' : 'border-[#DCD7CB]'}`}><div className="flex items-center justify-between gap-2"><div className="grid grid-cols-2 gap-2">
-              <input value={label.ar} onChange={(event) => updateDraft({ categoryLabels: { ...draft.categoryLabels, [category.id]: { ...label, ar: event.target.value } } })} aria-label="اسم القسم بالعربية" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
-              <input dir="ltr" value={label.en} onChange={(event) => updateDraft({ categoryLabels: { ...draft.categoryLabels, [category.id]: { ...label, en: event.target.value } } })} aria-label="Category name in English" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
-            </div><button type="button" onClick={() => toggleCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{hidden ? 'إظهار' : 'إخفاء'}</button><div className="flex items-center gap-1"><button type="button" disabled={busy} onClick={() => void persistConfig({ ...draft, categoryLabels: { ...draft.categoryLabels, [category.id]: label } }, lang === 'ar' ? 'تم حفظ اسم التصنيف.' : 'Category name saved.')} className="rounded bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الاسم' : 'Save name'}</button>{onAddStoreToCategory && <button type="button" onClick={() => onAddStoreToCategory(category.id)} className="rounded border border-[#007A3D] px-2 py-1 text-[10px] font-bold text-[#007A3D]">{lang === 'ar' ? 'إضافة متجر هنا' : 'Add store here'}</button>}</div></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><div className="flex gap-2"><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'catalog', category.id, async (image) => { const next = { ...draft, categoryImages: { ...draft.categoryImages, [category.id]: image } }; await persistConfig(next, lang === 'ar' ? 'تم رفع صورة القسم وحفظها.' : 'Category image uploaded and saved.'); }); }} /></label><button type="button" onClick={() => { const next = { ...draft, categoryImages: { ...draft.categoryImages } }; delete next.categoryImages[category.id]; void persistConfig(next, lang === 'ar' ? 'تمت إزالة صورة القسم.' : 'Category image removed.'); }} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[10px] font-bold text-red-700 cursor-pointer"><X className="h-3 w-3" />{lang === 'ar' ? 'إزالة الصورة' : 'Remove image'}</button></div><input type="url" dir="ltr" value={draft.categoryImages[category.id] || ''} onChange={(event) => setCategoryImage(category.id, event.target.value)} placeholder={lang === 'ar' ? 'رابط صورة القسم https://' : 'Category image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-[10px]" /><button type="button" disabled={busy} onClick={() => void saveCategoryImage(category.id)} className="rounded-lg bg-[#007A3D] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الصورة' : 'Save image'}</button></div>;
-          })}
+          { /* Legacy fixed category cards remain readable for old stores; new sections are managed below. */ }
           {(draft.customCategories || []).map((category) => <div key={category.id} className="rounded-xl border border-[#007A3D] bg-white p-3 space-y-2"><div className="flex items-center justify-between gap-2"><div className="grid grid-cols-2 gap-2">
             <input value={category.label.ar} onChange={(event) => updateDraft({ customCategories: (draft.customCategories || []).map((item) => item.id === category.id ? { ...item, label: { ...item.label, ar: event.target.value } } : item) })} aria-label="اسم القسم بالعربية" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
             <input dir="ltr" value={category.label.en} onChange={(event) => updateDraft({ customCategories: (draft.customCategories || []).map((item) => item.id === category.id ? { ...item, label: { ...item.label, en: event.target.value } } : item) })} aria-label="Category name in English" className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs" />
-          </div><div className="flex items-center gap-2"><span className="text-[10px] text-[#766F64]">{stores.filter((store) => store.category === category.id).length} {lang === 'ar' ? 'متجر مرتبط' : 'assigned stores'}</span>{stores.some((store) => store.category === category.id) && <select value={moveTargets[category.id] || ''} onChange={(event) => setMoveTargets((prev) => ({ ...prev, [category.id]: event.target.value }))} className="max-w-[170px] rounded border border-[#CBC5B7] px-2 py-1 text-[10px]" aria-label={lang === 'ar' ? 'القسم البديل للمتاجر' : 'Destination category for stores'}><option value="">{lang === 'ar' ? 'نقل المتاجر إلى...' : 'Move stores to...'}</option>{CATEGORY_CARDS.filter((item) => item.id !== category.id && !(draft.hiddenCategoryIds || []).includes(item.id)).map((item) => <option key={item.id} value={item.id}>{(draft.categoryLabels[item.id] || item.label)[lang]}</option>)}{(draft.customCategories || []).filter((item) => item.id !== category.id).map((item) => <option key={item.id} value={item.id}>{item.label[lang]}</option>)}</select>}<button type="button" onClick={() => void removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button><button type="button" disabled={busy} onClick={() => void persistConfig(draft, lang === 'ar' ? 'تم حفظ اسم التصنيف.' : 'Category name saved.')} className="rounded bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الاسم' : 'Save name'}</button>{onAddStoreToCategory && <button type="button" onClick={() => onAddStoreToCategory(category.id)} className="rounded border border-[#007A3D] px-2 py-1 text-[10px] font-bold text-[#007A3D]">{lang === 'ar' ? 'إضافة متجر هنا' : 'Add store here'}</button>}</div></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'catalog', category.id, async (image) => { const next = { ...draft, categoryImages: { ...draft.categoryImages, [category.id]: image } }; await persistConfig(next, lang === 'ar' ? 'تم رفع صورة القسم وحفظها.' : 'Category image uploaded and saved.'); }); }} /></label><input type="url" dir="ltr" value={draft.categoryImages[category.id] || category.image || ''} onChange={(event) => setCategoryImage(category.id, event.target.value)} placeholder={lang === 'ar' ? 'رابط صورة القسم https://' : 'Category image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-[10px]" /><button type="button" disabled={busy} onClick={() => void saveCategoryImage(category.id)} className="rounded-lg bg-[#007A3D] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الصورة' : 'Save image'}</button></div>)}
+          </div><div className="flex items-center gap-2"><span className="text-[10px] text-[#766F64]">{stores.filter((store) => store.categorySectionId === category.id || store.category === category.id).length} {lang === 'ar' ? 'متجر مرتبط' : 'assigned stores'}</span><button type="button" onClick={() => void removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button><button type="button" disabled={busy} onClick={() => void persistConfig(draft, lang === 'ar' ? 'تم حفظ اسم التصنيف.' : 'Category name saved.')} className="rounded bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الاسم' : 'Save name'}</button>{onAddStoreToCategory && <button type="button" onClick={() => onAddStoreToCategory(category.id)} className="rounded border border-[#007A3D] px-2 py-1 text-[10px] font-bold text-[#007A3D]">{lang === 'ar' ? 'إضافة متجر هنا' : 'Add store here'}</button>}</div></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'catalog', category.id, async (image) => { const next = { ...draft, categoryImages: { ...draft.categoryImages, [category.id]: image } }; await persistConfig(next, lang === 'ar' ? 'تم رفع صورة القسم وحفظها.' : 'Category image uploaded and saved.'); }); }} /></label><input type="url" dir="ltr" value={draft.categoryImages[category.id] || category.image || ''} onChange={(event) => setCategoryImage(category.id, event.target.value)} placeholder={lang === 'ar' ? 'رابط صورة القسم https://' : 'Category image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-[10px]" /><button type="button" disabled={busy} onClick={() => void saveCategoryImage(category.id)} className="rounded-lg bg-[#007A3D] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الصورة' : 'Save image'}</button></div>)}
         </div>
       </div>
     </div>

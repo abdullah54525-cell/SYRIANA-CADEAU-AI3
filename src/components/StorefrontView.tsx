@@ -273,11 +273,14 @@ export function StorefrontView({
   );
 
   const storesInCurrentCity = useMemo(() => {
+    const publicStoreById = new Map(publicStores.map((store) => [store.storeId, store]));
+    const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory);
     const productsByStore = new Map<string, StoreProduct[]>();
     for (const product of liveAllProducts) {
       if (product.governorateId !== selectedGovernorate.id) continue;
       if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, product.city)) continue;
-      if (selectedCategory !== 'all' && product.category !== selectedCategory) continue;
+      const productStore = publicStoreById.get(product.storeId);
+      if (selectedCategory !== 'all' && product.category !== selectedCategory && productStore?.category !== selectedCategory && productStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(productStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === productStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) continue;
       const current = productsByStore.get(product.storeId) || [];
       current.push(product);
       productsByStore.set(product.storeId, current);
@@ -285,21 +288,23 @@ export function StorefrontView({
     return publicStores
       .filter((store) => store.isVisible && store.governorateId === selectedGovernorate.id)
       .filter((store) => !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))
-      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory || (platformCatalog?.customCategories || []).some((child) => child.id === store.category && child.parentCategoryId === selectedCategory))
+      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory || store.categorySectionId === selectedCategory || (selectedTopCategory?.categoryIds || []).includes(store.category))
       .map((store) => {
         const products = productsByStore.get(store.storeId) || [];
         return {
           storeId: store.storeId,
           storeName: store.storeName,
+          storeImageUrl: store.storeImageUrl || '',
           city: store.city || selectedGovernorate.name[lang],
           productCount: products.length,
           categoryCount: products.length ? new Set(products.map((product) => product.category)).size : 1,
           category: store.category,
+          categorySectionId: store.categorySectionId || '',
         };
       });
-  }, [publicStores, liveAllProducts, selectedGovernorate.id, selectedGovernorate.name, selectedCityObj, selectedCategory, platformCatalog?.customCategories, lang]);
+  }, [publicStores, liveAllProducts, selectedGovernorate.id, selectedGovernorate.name, selectedCityObj, selectedCategory, platformCatalog?.categoryRows, platformCatalog?.customCategories, lang]);
 
-  const showAudienceTabs = selectedCategory === 'fashion_shoes_accessories';
+  const showAudienceTabs = selectedCategory === 'fashion' || selectedCategory === 'fashion_shoes_accessories';
 
   // Owner / admin / staff managed storefront content
   const activeBanners = useMemo<PromoBanner[]>(
@@ -397,7 +402,7 @@ export function StorefrontView({
     const q = searchTerm.trim().toLowerCase();
     return liveProductsInSelection.filter((item) => {
       if (selectedStoreFilter !== 'all' && item.storeId !== selectedStoreFilter) return false;
-      if (selectedCategory !== 'all' && item.category !== selectedCategory && !(platformCatalog?.customCategories || []).some((child) => child.id === item.category && child.parentCategoryId === selectedCategory)) return false;
+      if (selectedCategory !== 'all') { const itemStore = publicStores.find((store) => store.storeId === item.storeId); const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory); if (item.category !== selectedCategory && itemStore?.category !== selectedCategory && itemStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(itemStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === itemStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) return false; }
       if (showAudienceTabs && selectedAudience !== 'all') {
         if (item.audience && item.audience !== 'unisex' && item.audience !== selectedAudience) {
           return false;
@@ -422,6 +427,7 @@ export function StorefrontView({
     selectedAudience,
     searchTerm,
     platformCatalog,
+    publicStores,
   ]);
 
   const handleEnterGovernorate = (id: string) => {
@@ -466,7 +472,7 @@ export function StorefrontView({
       onSelectDeliveryCity(getDefaultDeliveryCity(governorateId || selectedGovernorate.id));
     }
     const chosenStore = publicStores.find((store) => store.storeId === storeId);
-    setSelectedCategory(chosenStore?.category || 'all');
+    setSelectedCategory(chosenStore?.categorySectionId || chosenStore?.category || 'all');
     setAudience('all');
     setSelectedStoreFilter(storeId || 'all');
     setShowInlineStorefront(true);
@@ -1612,8 +1618,8 @@ export function StorefrontView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${selectedStoreFilter === st.storeId ? 'bg-white/15' : 'bg-[#E4F2E9]'}`}>
-                      <StoreIcon className={`w-5 h-5 ${selectedStoreFilter === st.storeId ? 'text-white' : 'text-[#0D5D43]'}`} />
+                    <span className={`w-12 h-12 overflow-hidden rounded-xl flex items-center justify-center ${selectedStoreFilter === st.storeId ? 'bg-white/15' : 'bg-[#E4F2E9]'}`}>
+                      {st.storeImageUrl ? <img src={st.storeImageUrl} alt={st.storeName} className="h-full w-full object-cover" /> : <StoreIcon className={`w-5 h-5 ${selectedStoreFilter === st.storeId ? 'text-white' : 'text-[#0D5D43]'}`} />}
                     </span>
                     <span className={`text-[10px] font-bold rounded-full px-2 py-1 ${selectedStoreFilter === st.storeId ? 'bg-white/15 text-[#D6EDE2]' : 'bg-[#EAF4EE] text-[#0D5D43]'}`}>
                       {st.productCount} {lang === 'ar' ? 'منتج' : 'items'}

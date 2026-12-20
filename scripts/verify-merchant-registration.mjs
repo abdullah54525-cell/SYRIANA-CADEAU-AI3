@@ -22,7 +22,7 @@ assert.match(merchant, /setEditProdAudience\(prod\.audience \|\| 'unisex'\)/,
   'Editing a fashion product must preload its saved audience.');
 assert.match(merchant, /setEditProdSizesText\(\(prod\.sizes \|\| \[\]\)\.join\(', '\)\)/,
   'Editing a fashion product must preload its saved sizes.');
-assert.match(merchant, /const isWearable = editingProduct\.category === 'fashion_shoes_accessories'[\s\S]*?audience: editProdAudience, sizes: parsedSizes/,
+assert.match(merchant, /const isWearable = activeStore\?\.category === 'fashion' \|\| activeStore\?\.category === 'fashion_shoes_accessories'[\s\S]*?audience: editProdAudience, sizes: parsedSizes/,
   'Saving a fashion product must persist audience and size changes.');
 assert.match(merchant, /const handleToggleProductActive = async[\s\S]*?catch \(error\)/,
   'Product activation and pause failures must be displayed instead of silently ignored.');
@@ -48,6 +48,13 @@ assert.match(service, /handleFirestoreError\(error, OperationType\.WRITE, `users
   'Google profile creation failures must be surfaced rather than silently reported as successful.');
 assert.match(service, /export async function registerMerchantStore\(/,
   'Merchant store registration must use the Firestore service layer.');
+assert.match(merchant, /categorySectionId/,
+  'Merchant registration must assign the store to a child category section.');
+assert.match(merchant, /storeImageUrl/,
+  'Merchant registration must save a store image URL.');
+assert.match(service, /category: params\.store\.categorySectionId \|\| params\.store\.category/,
+  'New products must be saved under their store section, not only the main category.');
+
 assert.match(rules, /match \/users\/\{uid\}[\s\S]*?request\.resource\.data\.role in \['customer', 'merchant'\]/,
   'Firestore must permit a signed-in user to create their own merchant profile.');
 assert.match(rules, /match \/stores\/\{id\}[\s\S]*?merchantAccount\(\)[\s\S]*?request\.resource\.data\.status == 'pending'/,

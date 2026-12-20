@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createHash, randomUUID } from 'node:crypto';
 import { createCloudinarySignature } from './cloudinary-signature.mjs';
+import { resolveStoreImageFolder } from './cloudinary-upload-policy.mjs';
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
@@ -74,7 +75,7 @@ app.post('/v1/media/signature', requireFirebaseUser, async (req, res) => {
   const area = req.body?.area;
   const entityId = String(req.body?.entityId || 'shared').trim();
   const storeId = String(req.body?.storeId || entityId).trim();
-  if (!['catalog', 'content', 'products'].includes(area) || !/^[A-Za-z0-9_-]{1,100}$/.test(entityId)) {
+  if (!['catalog', 'content', 'products', 'store'].includes(area) || !/^[A-Za-z0-9_-]{1,100}$/.test(entityId)) {
     return res.status(422).json({ error: 'INVALID_UPLOAD_TARGET' });
   }
 
@@ -90,6 +91,16 @@ app.post('/v1/media/signature', requireFirebaseUser, async (req, res) => {
       const isMerchantOwner = store.ownerUid === user.uid && store.status === 'approved' && store.canPublishProducts === true;
       if (!isOwner && !staffCanManageCatalog && !isMerchantOwner) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
       folder = `syriana-cadeau/stores/${storeId}/products`;
+    } else if (area === 'store') {
+      const profileSnap = isOwner || staffCanManageCatalog ? null : await db.collection('users').doc(user.uid).get();
+      folder = resolveStoreImageFolder({
+        isOwner,
+        staffCanManageCatalog,
+        userUid: user.uid,
+        entityId,
+        profileRole: profileSnap?.exists ? profileSnap.data()?.role : null,
+      });
+      if (!folder) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
     } else {
       if (!isOwner && !staffCanManageCatalog) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
       folder = `syriana-cadeau/platform/${user.uid}/${area}/${entityId}`;

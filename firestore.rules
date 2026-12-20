@@ -105,7 +105,7 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.resource.data.ownerUid
           && request.resource.data.storeId == storeId
           && request.resource.data.isVisible == false
-          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'isVisible', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['storeId', 'ownerUid', 'storeName', 'governorateId', 'city', 'category', 'categorySectionId', 'storeImageUrl', 'isVisible', 'updatedAt'])
           && (
             request.resource.data.ownerUid == request.auth.uid
             || (perm('canAddStores')
@@ -131,6 +131,7 @@ service cloud.firestore {
         && request.resource.data.priceUSD > 0
         && request.resource.data.governorateId == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.governorateId
         && request.resource.data.city == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.city
+        && ((('categorySectionId' in get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data) && request.resource.data.category == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.categorySectionId) || (!('categorySectionId' in get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data) && request.resource.data.category == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.category))
         && request.resource.data.titleAr is string
         && request.resource.data.titleEn is string);
       allow update: if owner() || perm('canManageCatalog')
