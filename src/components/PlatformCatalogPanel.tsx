@@ -78,7 +78,20 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
       setMessage(successMessage || (lang === 'ar' ? 'تم حفظ إعدادات المحافظات والمدن والأقسام.' : 'Catalog settings saved.'));
       return true;
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر الحفظ.' : 'Save failed.');
+      const raw = error instanceof Error ? error.message : String(error);
+      let detail = raw;
+      try {
+        const parsed = JSON.parse(raw) as { error?: string };
+        const code = String(parsed.error || '');
+        if (code === 'Missing or insufficient permissions.' || code === 'permission-denied') {
+          detail = lang === 'ar' ? 'رفضت Firestore العملية: تحقق من توثيق بريد حساب المالك ونشر قواعد الصلاحيات.' : 'Firestore denied this operation. Verify the owner email and deployed security rules.';
+        } else if (code) {
+          detail = code;
+        }
+      } catch {
+        // Keep the original human-readable error.
+      }
+      setMessage(detail || (lang === 'ar' ? 'تعذر الحفظ.' : 'Save failed.'));
       return false;
     } finally {
       setBusy(false);
@@ -174,7 +187,9 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
       const image = await uploadImageFromDevice(file, area, entityId);
       const saved = await onImage(image);
       if (saved === false) return;
-      setMessage(lang === 'ar' ? 'تم رفع الصورة وحفظ رابطها في إعدادات المنصة.' : 'Image uploaded and its URL saved to platform settings.');
+      setMessage(saved === true
+        ? (lang === 'ar' ? 'تم رفع الصورة وحفظ رابطها في إعدادات المنصة.' : 'Image uploaded and its URL saved to platform settings.')
+        : (lang === 'ar' ? 'تم رفع الصورة بنجاح. أصبحت جاهزة للإضافة؛ اضغط حفظ القسم لإتمام الحفظ.' : 'Image uploaded. It is ready to attach; save the section to persist it.'));
     } catch (error) {
       const code = (error as { code?: string })?.code || '';
       const detail = code === 'storage/bucket-not-found'
@@ -321,7 +336,7 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
         <div className="grid gap-2 rounded-xl border border-[#C6DDD1] bg-[#EAF4EE] p-3 sm:grid-cols-[1fr_1fr_auto]">
           <input value={newGroupAr} onChange={(event) => setNewGroupAr(event.target.value)} placeholder="اسم الكاتجوري بالعربية" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
           <input dir="ltr" value={newGroupEn} onChange={(event) => setNewGroupEn(event.target.value)} placeholder="Category name in English" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
-          <button type="button" disabled={busy || !newGroupAr.trim() || !newGroupEn.trim()} onClick={() => { const next = [...categoryRows, { id: `category-${crypto.randomUUID().slice(0, 8)}`, title: { ar: newGroupAr.trim(), en: newGroupEn.trim() }, categoryIds: [], visible: true, order: categoryRows.length }]; void persistConfig({ ...draft, categoryRows: next }, lang === 'ar' ? 'تمت إضافة الكاتجوري وحفظه.' : 'Category added and saved.'); setNewGroupAr(''); setNewGroupEn(''); }} className="rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white">{lang === 'ar' ? 'إضافة كاتجوري' : 'Add category'}</button>
+          <button type="button" disabled={busy || !newGroupAr.trim() || !newGroupEn.trim()} onClick={async () => { const next = [...categoryRows, { id: `category-${crypto.randomUUID().slice(0, 8)}`, title: { ar: newGroupAr.trim(), en: newGroupEn.trim() }, categoryIds: [], visible: true, order: categoryRows.length }]; if (await persistConfig({ ...draft, categoryRows: next }, lang === 'ar' ? 'تمت إضافة الكاتجوري وحفظه.' : 'Category added and saved.')) { setNewGroupAr(''); setNewGroupEn(''); } }} className="rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white">{lang === 'ar' ? 'إضافة كاتجوري' : 'Add category'}</button>
         </div>
         {categoryRows.map((row) => {
           const childCount = (draft.customCategories || []).filter((item) => item.parentCategoryId === row.id).length;

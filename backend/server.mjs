@@ -24,6 +24,9 @@ if (!getApps().length) {
 const auth = getAuth();
 const db = getFirestore();
 const app = express();
+// Render terminates TLS and forwards the original client address in X-Forwarded-For.
+// Trust exactly the first proxy hop so express-rate-limit can identify clients safely.
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(express.json({ limit: '64kb', strict: true }));
