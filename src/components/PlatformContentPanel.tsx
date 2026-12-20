@@ -93,6 +93,22 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
     }
   };
 
+  const persistChange = async (next: PlatformContentConfig, successMessage: string) => {
+    setBusy(true);
+    setMessage('');
+    try {
+      await onSave(next);
+      setDraft(next);
+      setMessage(successMessage);
+      return true;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : ar ? 'تعذر الحفظ.' : 'Save failed.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const upload = async (file: File | undefined, entityId: string, apply: (image: string) => void) => {
     if (!file) return;
     setBusy(true);
@@ -263,7 +279,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                 <button
                   type="button"
                   onClick={() =>
-                    setDraft((prev) => ({ ...prev, banners: prev.banners.filter((item) => item.id !== banner.id) }))
+                    void persistChange({ ...draft, banners: draft.banners.filter((item) => item.id !== banner.id) }, ar ? 'تم حذف البنر وحفظ الحذف.' : 'Banner deleted and saved.')
                   }
                   className="cursor-pointer text-[#CE1126]"
                   aria-label={ar ? 'حذف البنر' : 'Delete banner'}
@@ -350,10 +366,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                   <button
                     type="button"
                     onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        featuredStores: prev.featuredStores.filter((entry) => entry.id !== item.id),
-                      }))
+                      void persistChange({ ...draft, featuredStores: draft.featuredStores.filter((entry) => entry.id !== item.id) }, ar ? 'تم حذف المتجر المميز وحفظ الحذف.' : 'Featured store deleted and saved.')
                     }
                     className="cursor-pointer text-[#CE1126]"
                     aria-label={ar ? 'حذف المتجر' : 'Delete store'}
@@ -481,7 +494,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                   <button
                     type="button"
                     onClick={() =>
-                      setDraft((prev) => ({ ...prev, offers: prev.offers.filter((entry) => entry.id !== offer.id) }))
+                      void persistChange({ ...draft, offers: draft.offers.filter((entry) => entry.id !== offer.id) }, ar ? 'تم حذف العرض وحفظ الحذف.' : 'Offer deleted and saved.')
                     }
                     className="cursor-pointer text-[#CE1126]"
                     aria-label={ar ? 'حذف العرض' : 'Delete offer'}
