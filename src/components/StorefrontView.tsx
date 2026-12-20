@@ -280,7 +280,7 @@ export function StorefrontView({
       if (product.governorateId !== selectedGovernorate.id) continue;
       if (selectedCityObj && !isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, product.city)) continue;
       const productStore = publicStoreById.get(product.storeId);
-      if (selectedCategory !== 'all' && product.category !== selectedCategory && productStore?.category !== selectedCategory && productStore?.categorySectionId !== selectedCategory && !(selectedTopCategory?.categoryIds || []).includes(productStore?.category || '')) continue;
+      if (selectedCategory !== 'all' && product.category !== selectedCategory && productStore?.category !== selectedCategory && productStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(productStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === productStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) continue;
       const current = productsByStore.get(product.storeId) || [];
       current.push(product);
       productsByStore.set(product.storeId, current);
@@ -302,7 +302,7 @@ export function StorefrontView({
           categorySectionId: store.categorySectionId || '',
         };
       });
-  }, [publicStores, liveAllProducts, selectedGovernorate.id, selectedGovernorate.name, selectedCityObj, selectedCategory, platformCatalog?.categoryRows, lang]);
+  }, [publicStores, liveAllProducts, selectedGovernorate.id, selectedGovernorate.name, selectedCityObj, selectedCategory, platformCatalog?.categoryRows, platformCatalog?.customCategories, lang]);
 
   const showAudienceTabs = selectedCategory === 'fashion' || selectedCategory === 'fashion_shoes_accessories';
 
@@ -402,7 +402,7 @@ export function StorefrontView({
     const q = searchTerm.trim().toLowerCase();
     return liveProductsInSelection.filter((item) => {
       if (selectedStoreFilter !== 'all' && item.storeId !== selectedStoreFilter) return false;
-      if (selectedCategory !== 'all') { const itemStore = publicStores.find((store) => store.storeId === item.storeId); const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory); if (item.category !== selectedCategory && itemStore?.category !== selectedCategory && itemStore?.categorySectionId !== selectedCategory && !(selectedTopCategory?.categoryIds || []).includes(itemStore?.category || '')) return false; }
+      if (selectedCategory !== 'all') { const itemStore = publicStores.find((store) => store.storeId === item.storeId); const selectedTopCategory = platformCatalog?.categoryRows?.find((row) => row.id === selectedCategory); if (item.category !== selectedCategory && itemStore?.category !== selectedCategory && itemStore?.categorySectionId !== selectedCategory && (!(selectedTopCategory?.categoryIds || []).includes(itemStore?.category || '') && !(platformCatalog?.customCategories || []).some((section) => section.id === itemStore?.category && (section.parentCategoryId === selectedTopCategory?.id || (selectedTopCategory?.categoryIds || []).includes(section.parentCategoryId || ''))))) return false; }
       if (showAudienceTabs && selectedAudience !== 'all') {
         if (item.audience && item.audience !== 'unisex' && item.audience !== selectedAudience) {
           return false;
