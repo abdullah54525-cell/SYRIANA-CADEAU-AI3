@@ -36,6 +36,7 @@ import {
   OrderStatus,
   StaffPermission,
   Store,
+  StoreProduct,
   StoreCategory,
   SupportIssue,
   PlatformCatalogConfig,
@@ -55,6 +56,7 @@ interface StaffPortalProps {
   staffPerm: StaffPermission | null;
   onGoCustomerAuth: () => void;
   platformCatalog?: PlatformCatalogConfig;
+  products: StoreProduct[];
   onSavePlatformCatalog?: (config: PlatformCatalogConfig) => Promise<void>;
 }
 
@@ -64,6 +66,7 @@ export function StaffPortal({
   firebaseUser,
   staffPerm,
   platformCatalog,
+  products,
   onSavePlatformCatalog,
 }: StaffPortalProps) {
   const isOwner = isOwnerEmail(firebaseUser?.email);
