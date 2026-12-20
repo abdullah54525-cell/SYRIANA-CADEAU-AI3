@@ -161,6 +161,7 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   const addCategory = async () => {
     const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
     if (!newCategoryAr.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم القسم.' : 'Enter a category name.'); return; }
+    if (!newCategoryImage.trim()) { setMessage(lang === 'ar' ? 'ارفع صورة القسم قبل إضافته.' : 'Upload a category image before adding it.'); return; }
     const normalizedAr = newCategoryAr.trim().toLocaleLowerCase();
     const normalizedEn = (newCategoryEn.trim() || newCategoryAr.trim()).toLocaleLowerCase();
     const duplicate = CATEGORY_CARDS.some((item) => [item.label.ar, item.label.en, draft.categoryLabels?.[item.id]?.ar, draft.categoryLabels?.[item.id]?.en].filter(Boolean).some((name) => name!.trim().toLocaleLowerCase() === normalizedAr || name!.trim().toLocaleLowerCase() === normalizedEn)) || (draft.customCategories || []).some((item) => [item.label.ar, item.label.en].some((name) => name.trim().toLocaleLowerCase() === normalizedAr || name.trim().toLocaleLowerCase() === normalizedEn));
