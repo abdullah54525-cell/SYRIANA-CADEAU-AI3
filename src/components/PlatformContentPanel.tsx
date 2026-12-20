@@ -19,9 +19,9 @@ interface Props {
   onSave: (content: PlatformContentConfig) => Promise<void>;
 }
 
-const MAX_BANNERS = 3;
-const MAX_FEATURED = 8;
-const MAX_OFFERS = 12;
+const MAX_BANNERS = 500;
+const MAX_FEATURED = 500;
+const MAX_OFFERS = 1000;
 
 
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -226,7 +226,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
         </div>
         <p className="text-[11px] text-[#5B554E]">
           {ar
-            ? 'حتى 3 بنرات تتبدّل بالسهم في أعلى الصفحة تحت الشعار. أول بنر مفعّل يظهر أولاً.'
+            ? 'يمكنك إضافة العدد الذي تحتاجه من البنرات وتفعيلها أو إخفاؤها. أول بنر مفعّل يظهر أولاً.'
             : 'Up to 3 banners rotate with arrows under the logo. The first active banner shows first.'}
         </p>
         {draft.banners.length === 0 && (
@@ -311,7 +311,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
         </div>
         <p className="text-[11px] text-[#5B554E]">
           {ar
-            ? 'أربعة متاجر تظهر بالشاشة الرئيسية بصورها وأسمائها. اربطها بمتجر مسجّل ليصل العميل إلى منتجاته.'
+            ? 'تظهر المتاجر المميزة في شريط أفقي قابل للسحب. اربط كل بطاقة بمتجر معتمد ليصل العميل إلى منتجاته.'
             : 'Four stores show on the home screen with their images and names. Link one to a registered store so customers reach its products.'}
         </p>
         {draft.featuredStores.length === 0 && (
@@ -445,7 +445,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
         </p>
         {draft.offers.length === 0 && (
           <div className="rounded-xl border border-dashed border-[#DCD7CB] bg-[#F8FAF9] p-4 text-center text-xs text-[#5B554E]">
-            {ar ? 'لا يوجد عروض بعد. أضف 4 عروض على الأقل لتظهر في الرئيسية.' : 'No offers yet. Add at least 4 to show them on the home screen.'}
+            {ar ? 'أضف العروض واربط كل عرض بمتجر ومنتج تابع له حتى يتمكن العميل من طلبه مباشرة.' : 'No offers yet. Add at least 4 to show them on the home screen.'}
           </div>
         )}
         <div className="grid gap-3 lg:grid-cols-2">
@@ -486,6 +486,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                     const linked = approvedStores.find((store) => store.storeId === storeId);
                     updateOffer(offer.id, {
                       storeId,
+                      productId: '',
                       storeName: linked?.storeName || '',
                       governorateId: linked?.governorateId,
                       city: linked?.city,
