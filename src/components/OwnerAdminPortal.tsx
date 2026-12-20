@@ -48,6 +48,7 @@ import {
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
   reassignStoresToCategory,
+  renameGovernorateCity,
   upsertStaffPermission,
   subscribeAllStorePrivateFinance,
   purgeLegacyBankAccountData,
@@ -2175,6 +2176,7 @@ export function OwnerAdminPortal({
           stores={stores}
           onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
           onAddStoreToCategory={(categoryId) => { setNewStoreCategory(categoryId as StoreCategory); setShowAddStoreForm(true); setActiveTab('stores'); }}
+          onRenameCity={renameGovernorateCity}
           onSave={onSavePlatformCatalog}
         />
       )}
