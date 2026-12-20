@@ -95,8 +95,9 @@ type AdminTab =
   | 'orders'
   | 'treasury'
   | 'accounting'
-  | 'catalog'
-  | 'content'
+  | 'governorates'
+  | 'display'
+  | 'designs'
   | 'security';
 
 export function OwnerAdminPortal({
@@ -727,11 +728,9 @@ export function OwnerAdminPortal({
     { key: 'orders', label: lang === 'ar' ? `الطلبات والمشاكل (${orders.length})` : 'Orders & Issues' },
     { key: 'treasury', label: lang === 'ar' ? 'التحويلات وكشف الحساب' : 'Treasury & Statements' },
     { key: 'accounting', label: lang === 'ar' ? '⚖️ النظام المحاسبي (Part 5)' : 'Accounting' },
-    { key: 'catalog', label: lang === 'ar' ? '🗺️ المحافظات والمدن وصور الأقسام' : 'Catalog & Media' },
-    {
-      key: 'content',
-      label: lang === 'ar' ? '🖼️ البنرات والمتاجر المميزة والعروض' : 'Banners, Featured & Offers',
-    },
+    { key: 'governorates', label: lang === 'ar' ? '🗺️ المحافظات والمدن' : 'Governorates & Cities' },
+    { key: 'display', label: lang === 'ar' ? '🧩 مجموعات عرض التطبيق وأقسام المتاجر' : 'App Display Groups & Store Sections' },
+    { key: 'designs', label: lang === 'ar' ? '🎨 تصاميم التطبيق والعروض' : 'App Designs & Promotions' },
     { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
@@ -741,7 +740,7 @@ export function OwnerAdminPortal({
     if (item.key === 'stores') return canManageStores;
     if (item.key === 'orders') return canManageOrders;
     if (item.key === 'treasury' || item.key === 'accounting') return canManageAccounting;
-    if (item.key === 'catalog' || item.key === 'content') return canManageCatalog;
+    if (item.key === 'governorates' || item.key === 'display' || item.key === 'designs') return canManageCatalog;
     if (item.key === 'chat_high_mgmt') return canAccessHighMgmt;
     if (item.key === 'chat_store_mgmt') return canManageStores || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries);
     return false;
@@ -2168,8 +2167,9 @@ export function OwnerAdminPortal({
         </div>
       )}
 
-      {activeTab === 'catalog' && (
+      {activeTab === 'governorates' && (
         <PlatformCatalogPanel
+          mode="governorates"
           lang={lang}
           config={platformCatalog}
           stores={stores}
@@ -2179,26 +2179,46 @@ export function OwnerAdminPortal({
         />
       )}
 
-      {activeTab === 'content' && (
-        <PlatformContentPanel
+      {activeTab === 'display' && (
+        <PlatformCatalogPanel
+          mode="display"
           lang={lang}
+          config={platformCatalog}
           stores={stores}
-          content={
-            {
+          onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
+          onAddStoreToCategory={(categoryId) => { setNewStoreCategory(categoryId as StoreCategory); setShowAddStoreForm(true); setActiveTab('stores'); }}
+          onSave={onSavePlatformCatalog}
+        />
+      )}
+
+      {activeTab === 'designs' && (
+        <div className="space-y-8">
+          <PlatformCatalogPanel
+            mode="design"
+            lang={lang}
+            config={platformCatalog}
+            stores={stores}
+            onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
+            onSave={onSavePlatformCatalog}
+          />
+          <PlatformContentPanel
+            lang={lang}
+            stores={stores}
+            content={{
               banners: platformCatalog.banners || [],
               featuredStores: platformCatalog.featuredStores || [],
               offers: platformCatalog.offers || [],
-            } as PlatformContentConfig
-          }
-          onSave={async (next) => {
-            await onSavePlatformCatalog({
-              ...platformCatalog,
-              banners: next.banners,
-              featuredStores: next.featuredStores,
-              offers: next.offers,
-            });
-          }}
-        />
+            } as PlatformContentConfig}
+            onSave={async (next) => {
+              await onSavePlatformCatalog({
+                ...platformCatalog,
+                banners: next.banners,
+                featuredStores: next.featuredStores,
+                offers: next.offers,
+              });
+            }}
+          />
+        </div>
       )}
 
       {/* TAB: SECURITY CENTER (PDF PAGE 35 & 38) */}
