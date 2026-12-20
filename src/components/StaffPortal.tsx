@@ -670,19 +670,20 @@ export function StaffPortal({
         <h2 className="font-display text-2xl font-bold text-[#141517]">
           {lang === 'ar' ? `مراقبة المتاجر (${stores.length})` : `Stores Governance (${stores.length})`}
         </h2>
-        <div className="divide-y divide-[#EAE7DF]">
-          {stores.map((st) => (
+        <div dir="ltr" className="grid gap-4 xl:grid-cols-2">
+          <section dir={lang === 'ar' ? 'rtl' : 'ltr'} className="rounded-xl border border-amber-200 bg-amber-50/50 p-3"><h3 className="mb-2 text-sm font-bold text-amber-900">{lang === 'ar' ? 'المتاجر بانتظار الاعتماد' : 'Pending approval'}</h3><div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status === 'pending').map((st) => (
             <div
               key={st.storeId}
               className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
             >
-              <div>
+              <div className="flex items-start gap-3">{st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-14 w-14 rounded-lg object-cover" />}<div className="min-w-0">
                 <div className="font-semibold text-sm text-[#141517]">{st.storeName}</div>
                 <div className="text-xs text-[#5B554E]">
-                  {st.ownerName} · {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]} ({st.city}) ·{' '}
+                  {st.ownerName} · {(platformCatalog?.governorateNames?.[st.governorateId]?.[lang] || SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang])} ({st.city}) ·{' '}
                   {STORE_CATEGORY_LABELS[st.category as StoreCategory]?.[lang] || platformCatalog?.customCategories?.find((item) => item.id === st.category)?.label[lang] || st.category}
                 </div>
-              </div>
+                <div className="mt-1 text-[10px] text-[#6B716C]">{st.email} · {st.phone} · {st.commercialRegistry || '—'} · {st.nationalId || '—'}</div>
+                </div></div>
 
               <div className="flex flex-wrap items-center gap-2">
                 {canApproveStores && (
@@ -724,7 +725,64 @@ export function StaffPortal({
                 )}
               </div>
             </div>
-          ))}
+
+          ))}</div></section>
+          <section dir={lang === 'ar' ? 'rtl' : 'ltr'} className="rounded-xl border border-[#C6DDD1] bg-[#F8FBF9] p-3"><h3 className="mb-2 text-sm font-bold text-[#073B21]">{lang === 'ar' ? 'المتاجر المعتمدة والمعلقة' : 'Approved & suspended stores'}</h3><div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status !== 'pending').map((st) => (
+            <div
+              key={st.storeId}
+              className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            >
+              <div className="flex items-start gap-3">{st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-14 w-14 rounded-lg object-cover" />}<div className="min-w-0">
+                <div className="font-semibold text-sm text-[#141517]">{st.storeName}</div>
+                <div className="text-xs text-[#5B554E]">
+                  {st.ownerName} · {(platformCatalog?.governorateNames?.[st.governorateId]?.[lang] || SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang])} ({st.city}) ·{' '}
+                  {STORE_CATEGORY_LABELS[st.category as StoreCategory]?.[lang] || platformCatalog?.customCategories?.find((item) => item.id === st.category)?.label[lang] || st.category}
+                </div>
+                <div className="mt-1 text-[10px] text-[#6B716C]">{st.email} · {st.phone} · {st.commercialRegistry || '—'} · {st.nationalId || '—'}</div>
+                </div></div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {canApproveStores && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void updateStoreGovernance({
+                        storeId: st.storeId,
+                        status: st.status === 'approved' ? 'suspended' : 'approved',
+                        canPublishProducts: st.status !== 'approved',
+                        expressVerified: st.status !== 'approved',
+                      })
+                    }
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
+                      st.status === 'approved'
+                        ? 'bg-[#EAF4EE] text-[#007A3D]'
+                        : 'bg-[#007A3D] text-white'
+                    }`}
+                  >
+                    {st.status === 'approved'
+                      ? lang === 'ar'
+                        ? 'معتمد (اضغط للتعليق)'
+                        : 'Approved (Suspend)'
+                      : lang === 'ar'
+                        ? 'اعتماد ومنح صلاحية النشر'
+                        : 'Approve & Grant Publish'}
+                  </button>
+                )}
+
+                {canRemoveStores && (
+                  <button
+                    type="button"
+                    onClick={() => void removeStoreByStaffOrOwner(st.storeId)}
+                    className="p-2 text-[#CE1126] hover:bg-red-50 rounded-md cursor-pointer"
+                    title={lang === 'ar' ? 'إزالة المتجر' : 'Remove Store'}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+          ))}</div></section>
         </div>
       </div>
       )}
