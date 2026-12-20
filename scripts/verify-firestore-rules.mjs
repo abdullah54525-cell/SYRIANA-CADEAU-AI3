@@ -52,6 +52,7 @@ try {
       governorateId: 'damascus',
       city: 'Damascus',
       category: 'gifts',
+      isVisible: false,
     });
     await setDoc(doc(db, 'stores', 'store_keep_profile'), {
       storeId: 'store_keep_profile',
@@ -67,6 +68,7 @@ try {
       governorateId: 'damascus',
       city: 'Damascus',
       category: 'gifts',
+      isVisible: false,
     });
     await setDoc(doc(db, 'staffPermissions', accountantUid), {
       uid: accountantUid,
@@ -197,6 +199,7 @@ try {
     governorateId: 'damascus',
     city: 'Damascus',
     category: 'gifts',
+    isVisible: false,
     updatedAt: new Date(),
   });
   await assertSucceeds(merchantStoreBatch.commit());
@@ -281,6 +284,7 @@ try {
     governorateId: 'damascus',
     city: 'Damascus',
     category: 'gifts',
+    isVisible: false,
     updatedAt: new Date(),
   });
   await assertSucceeds(batch.commit());
