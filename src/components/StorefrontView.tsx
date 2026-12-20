@@ -395,7 +395,7 @@ export function StorefrontView({
 
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return allProductsInSelection.filter((item) => {
+    return liveProductsInSelection.filter((item) => {
       if (selectedStoreFilter !== 'all' && item.storeId !== selectedStoreFilter) return false;
       if (selectedCategory !== 'all' && item.category !== selectedCategory && !(platformCatalog?.customCategories || []).some((child) => child.id === item.category && child.parentCategoryId === selectedCategory)) return false;
       if (showAudienceTabs && selectedAudience !== 'all') {
@@ -415,7 +415,7 @@ export function StorefrontView({
       );
     });
   }, [
-    allProductsInSelection,
+    liveProductsInSelection,
     selectedStoreFilter,
     selectedCategory,
     showAudienceTabs,
