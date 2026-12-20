@@ -174,7 +174,9 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
       const image = await uploadImageFromDevice(file, area, entityId);
       const saved = await onImage(image);
       if (saved === false) return;
-      setMessage(lang === 'ar' ? 'تم رفع الصورة وحفظ رابطها في إعدادات المنصة.' : 'Image uploaded and its URL saved to platform settings.');
+      setMessage(saved === true
+        ? (lang === 'ar' ? 'تم رفع الصورة وحفظ رابطها في إعدادات المنصة.' : 'Image uploaded and saved to platform settings.')
+        : (lang === 'ar' ? 'تم رفع الصورة. اضغط زر إضافة/حفظ العنصر لتثبيتها في المنصة.' : 'Image uploaded. Save the item to apply it to the platform.'));
     } catch (error) {
       const code = (error as { code?: string })?.code || '';
       const detail = code === 'storage/bucket-not-found'
