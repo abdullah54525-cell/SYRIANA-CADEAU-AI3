@@ -285,7 +285,7 @@ export function StorefrontView({
     return publicStores
       .filter((store) => store.isVisible && store.governorateId === selectedGovernorate.id)
       .filter((store) => !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))
-      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory)
+      .filter((store) => selectedCategory === 'all' || store.category === selectedCategory || (platformCatalog?.customCategories || []).some((child) => child.id === store.category && child.parentCategoryId === selectedCategory))
       .map((store) => {
         const products = productsByStore.get(store.storeId) || [];
         return {
@@ -297,7 +297,7 @@ export function StorefrontView({
           category: store.category,
         };
       });
-  }, [publicStores, liveAllProducts, selectedGovernorate.id, selectedGovernorate.name, selectedCityObj, selectedCategory, lang]);
+  }, [publicStores, liveAllProducts, selectedGovernorate.id, selectedGovernorate.name, selectedCityObj, selectedCategory, platformCatalog?.customCategories, lang]);
 
   const showAudienceTabs = selectedCategory === 'fashion_shoes_accessories';
 
@@ -397,7 +397,7 @@ export function StorefrontView({
     const q = searchTerm.trim().toLowerCase();
     return allProductsInSelection.filter((item) => {
       if (selectedStoreFilter !== 'all' && item.storeId !== selectedStoreFilter) return false;
-      if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
+      if (selectedCategory !== 'all' && item.category !== selectedCategory && !(platformCatalog?.customCategories || []).some((child) => child.id === item.category && child.parentCategoryId === selectedCategory)) return false;
       if (showAudienceTabs && selectedAudience !== 'all') {
         if (item.audience && item.audience !== 'unisex' && item.audience !== selectedAudience) {
           return false;
@@ -1539,19 +1539,17 @@ export function StorefrontView({
           </div>
 
           {/* Subcategories Bar if a category is selected */}
-          {selectedCategory !== 'all' && CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES] && (
+          {selectedCategory !== 'all' && ((CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES] || []).length > 0 || (platformCatalog?.customCategories || []).some((item) => item.parentCategoryId === selectedCategory)) && (
             <div className="bg-[#F3F6F4] border border-[#DCE5DF] rounded-2xl p-4 space-y-2 animate-fadeIn">
               <div className="text-xs font-bold text-[#0D5D43]">
                 {lang === 'ar' ? 'الأقسام الفرعية التابعة للقسم الرئيسي:' : 'Subcategories in this Division:'}
               </div>
               <div className="flex flex-wrap gap-2">
-                {CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES].map((sub, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1.5 bg-white border border-[#DCE5DF] rounded-xl text-xs font-semibold text-[#33463E] shadow-xs"
-                  >
-                    {sub[lang]}
-                  </span>
+                {(CATEGORY_SUBCATEGORIES[selectedCategory as keyof typeof CATEGORY_SUBCATEGORIES] || []).map((sub, idx) => (
+                  <span key={idx} className="px-3 py-1.5 bg-white border border-[#DCE5DF] rounded-xl text-xs font-semibold text-[#33463E] shadow-xs">{sub[lang]}</span>
+                ))}
+                {(platformCatalog?.customCategories || []).filter((item) => item.parentCategoryId === selectedCategory).map((sub) => (
+                  <button key={sub.id} type="button" onClick={() => handleChooseCategory(sub.id)} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-xs cursor-pointer ${selectedCategory === sub.id ? 'bg-[#0D5D43] text-white border-[#0D5D43]' : 'bg-white border-[#DCE5DF] text-[#33463E] hover:border-[#0D5D43]'}`}>{sub.label[lang]}</button>
                 ))}
               </div>
             </div>
@@ -1665,8 +1663,8 @@ export function StorefrontView({
               <StoreIcon className="w-9 h-9 text-[#C6D6CD] mx-auto" aria-hidden="true" />
               <p className="text-sm font-bold text-[#16241E]">
                 {lang === 'ar'
-                  ? 'لا يوجد متاجر في هذا القسم بعد.'
-                  : 'No stores in this division yet.'}
+                  ? (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'هذا المتجر لم ينشر منتجات بعد.' : 'المتاجر غير متاحة حالياً في هذه المنطقة.')
+                  : (selectedStoreFilter !== 'all' && storesInCurrentCity.some((store) => store.storeId === selectedStoreFilter) ? 'This store has not published products yet.' : 'Stores are not available in this area right now.')}
               </p>
               <p className="text-xs text-[#5A6B63]">
                 {lang === 'ar'
