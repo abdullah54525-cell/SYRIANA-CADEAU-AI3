@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canWritePlatformCatalog } from './catalog-write-policy.mjs';
@@ -32,4 +33,10 @@ test('inactive staff cannot write platform catalog', () => {
     emailVerified: true,
     staffPermissions: { active: false, canManageCatalog: true },
   }), false);
+});
+
+test('catalog PUT endpoint is allowed by browser CORS preflight', () => {
+  const server = fs.readFileSync(new URL('./server.mjs', import.meta.url), 'utf8');
+  assert.match(server, /Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS'/);
+  assert.match(server, /app\\.put\\('\/v1\/platform\/catalog'/);
 });
