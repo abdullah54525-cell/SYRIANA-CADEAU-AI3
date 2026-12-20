@@ -99,6 +99,7 @@ export interface StaffPermission {
 
 export interface PlatformCatalogConfig {
   governorateImages: Record<string, string>;
+  governorateNames?: Record<string, LocalizedText>;
   governorateCities: Record<string, LocalizedText[]>;
   categoryImages: Record<string, string>;
   categoryLabels: Record<string, LocalizedText>;
