@@ -74,7 +74,7 @@ app.post('/v1/media/signature', requireFirebaseUser, async (req, res) => {
   const area = req.body?.area;
   const entityId = String(req.body?.entityId || 'shared').trim();
   const storeId = String(req.body?.storeId || entityId).trim();
-  if (!['catalog', 'content', 'products'].includes(area) || !/^[A-Za-z0-9_-]{1,100}$/.test(entityId)) {
+  if (!['catalog', 'content', 'products', 'store'].includes(area) || !/^[A-Za-z0-9_-]{1,100}$/.test(entityId)) {
     return res.status(422).json({ error: 'INVALID_UPLOAD_TARGET' });
   }
 
@@ -90,6 +90,15 @@ app.post('/v1/media/signature', requireFirebaseUser, async (req, res) => {
       const isMerchantOwner = store.ownerUid === user.uid && store.status === 'approved' && store.canPublishProducts === true;
       if (!isOwner && !staffCanManageCatalog && !isMerchantOwner) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
       folder = `syriana-cadeau/stores/${storeId}/products`;
+    } else if (area === 'store') {
+      if (isOwner || staffCanManageCatalog) {
+        folder = `syriana-cadeau/platform/${user.uid}/stores/${entityId}`;
+      } else {
+        if (entityId !== user.uid) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
+        const profileSnap = await db.collection('users').doc(user.uid).get();
+        if (!profileSnap.exists || profileSnap.data()?.role !== 'merchant') return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
+        folder = `syriana-cadeau/merchant-applications/${user.uid}/store`;
+      }
     } else {
       if (!isOwner && !staffCanManageCatalog) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
       folder = `syriana-cadeau/platform/${user.uid}/${area}/${entityId}`;
