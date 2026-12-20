@@ -1,7 +1,8 @@
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { createCloudinarySignature } from './cloudinary-signature.mjs';
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
@@ -57,6 +58,53 @@ async function requireFirebaseUser(req, res, next) {
 }
 
 app.get('/healthz', (_req, res) => res.json({ service: 'syriana-cadeau-order-api', status: 'ok' }));
+
+
+app.post('/v1/media/signature', requireFirebaseUser, async (req, res) => {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) {
+    return res.status(503).json({ error: 'IMAGE_STORAGE_NOT_CONFIGURED' });
+  }
+
+  const user = req.firebaseUser;
+  const email = String(user.email || '').trim().toLowerCase();
+  const isOwner = email === 'abdullah54525@gmail.com' && user.email_verified === true;
+  const area = req.body?.area;
+  const entityId = String(req.body?.entityId || 'shared').trim();
+  const storeId = String(req.body?.storeId || entityId).trim();
+  if (!['catalog', 'content', 'products'].includes(area) || !/^[A-Za-z0-9_-]{1,100}$/.test(entityId)) {
+    return res.status(422).json({ error: 'INVALID_UPLOAD_TARGET' });
+  }
+
+  try {
+    const staffSnap = isOwner ? null : await db.collection('staffPermissions').doc(user.uid).get();
+    const staffCanManageCatalog = Boolean(staffSnap?.exists && staffSnap.data()?.active === true && staffSnap.data()?.canManageCatalog === true);
+    let folder;
+    if (area === 'products') {
+      if (!/^[A-Za-z0-9_-]{1,150}$/.test(storeId)) return res.status(422).json({ error: 'INVALID_STORE_ID' });
+      const storeSnap = await db.collection('stores').doc(storeId).get();
+      if (!storeSnap.exists) return res.status(404).json({ error: 'STORE_NOT_FOUND' });
+      const store = storeSnap.data();
+      const isMerchantOwner = store.ownerUid === user.uid && store.status === 'approved' && store.canPublishProducts === true;
+      if (!isOwner && !staffCanManageCatalog && !isMerchantOwner) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
+      folder = `syriana-cadeau/stores/${storeId}/products`;
+    } else {
+      if (!isOwner && !staffCanManageCatalog) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
+      folder = `syriana-cadeau/platform/${user.uid}/${area}/${entityId}`;
+    }
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const publicId = `image-${randomUUID()}`;
+    const paramsToSign = { folder, public_id: publicId, timestamp };
+    const signature = createCloudinarySignature(paramsToSign, apiSecret);
+    return res.json({ cloudName, apiKey, timestamp, folder, publicId, signature });
+  } catch (error) {
+    console.error('Cloudinary upload signature error:', error instanceof Error ? error.message : 'unknown');
+    return res.status(500).json({ error: 'IMAGE_UPLOAD_AUTHORIZATION_FAILED' });
+  }
+});
 
 app.post('/v1/orders', requireFirebaseUser, async (req, res) => {
   try {

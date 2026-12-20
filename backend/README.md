@@ -19,6 +19,7 @@ The verified owner can set the above-$1,000 commission rate through `POST /v1/ad
 - `FIREBASE_PROJECT_ID=syriana-cadeau-ai3`
 - Application Default Credentials with a service account authorized for Firestore, or `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret containing the service-account JSON.
 - `ALLOWED_ORIGINS` as a comma-separated exact origin allowlist.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` as Render environment variables. Keep the API secret server-side only; never add it to Vite variables, source control, or the browser.
 - Firestore document `platformSettings/commission` with `above1000Rate` as a decimal fraction (for example `0.01`) and optional `version`. Orders above $1,000 fail closed until this owner-managed rate exists. The existing tier schedule for lower amounts is 3%, 2.5%, 2%, and 1%.
 
 The service account key must never be committed to the repository or sent in chat. Prefer workload identity / application default credentials on the hosting provider.
@@ -36,6 +37,8 @@ npm start
 ```
 
 Health: `GET /healthz`
+
+Image upload signing: `POST /v1/media/signature` with a Firebase ID token and `{ "area": "catalog" | "content" | "products", "entityId": "...", "storeId": "..." }`. The server authorizes the owner or staff with `canManageCatalog`; product uploads additionally require the merchant to own an approved, publish-enabled store. It returns a short-lived timestamped signature for a direct HTTPS upload to Cloudinary. The browser never receives the API secret. Images are compressed to JPEG (maximum 1800px edge and 5 MB) before upload.
 
 Create order: `POST /v1/orders` with `Authorization: Bearer <Firebase ID token>`.
 
