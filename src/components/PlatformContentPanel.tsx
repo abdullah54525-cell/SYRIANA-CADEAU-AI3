@@ -7,6 +7,7 @@ import {
   PromoBanner,
   Store,
   StoreOffer,
+  StoreProduct,
 } from '../types';
 import { deleteUploadedImage, uploadImageFromDevice } from '../services/mediaService';
 
@@ -14,12 +15,13 @@ interface Props {
   lang: Language;
   content: PlatformContentConfig;
   stores: Store[];
+  products: StoreProduct[];
   onSave: (content: PlatformContentConfig) => Promise<void>;
 }
 
-const MAX_BANNERS = 3;
-const MAX_FEATURED = 8;
-const MAX_OFFERS = 12;
+const MAX_BANNERS = 500;
+const MAX_FEATURED = 500;
+const MAX_OFFERS = 1000;
 
 
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -28,7 +30,7 @@ const inputClass =
   'w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs text-[#16241E] focus:outline-none focus:border-[#007A3D]';
 const labelClass = 'block text-[11px] font-bold text-[#33463E] mb-1';
 
-export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
+export function PlatformContentPanel({ lang, content, stores, products, onSave }: Props) {
   const ar = lang === 'ar';
   const [draft, setDraft] = useState<PlatformContentConfig>(content);
   const [busy, setBusy] = useState(false);
@@ -39,6 +41,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
       banners: content.banners || [],
       featuredStores: content.featuredStores || [],
       offers: content.offers || [],
+      offerGroups: content.offerGroups?.length ? content.offerGroups : [{ id: 'offers-default', titleAr: 'عروض مميزة', titleEn: 'Featured Offers', active: true, order: 0 }],
     });
   }, [content]);
 
@@ -48,12 +51,22 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
   );
 
   const save = async () => {
+    const invalidOffer = draft.offers.find((offer) => offer.active && (!offer.storeId || !offer.productId || !products.some((product) => product.productId === offer.productId && product.storeId === offer.storeId) || (!offer.image && !offer.beforeImage && !offer.afterImage) || !offer.titleAr.trim() || !offer.titleEn.trim()));
+    if (invalidOffer) {
+      setMessage(ar ? 'كل عرض منشور يحتاج متجراً معتمداً ومنتجاً تابعاً له وعنواناً عربياً وإنجليزياً وصورة واحدة على الأقل.' : 'Every active offer needs an approved store, one of its products, bilingual title and at least one image.');
+      return;
+    }
+    const invalidGroup = (draft.offerGroups || []).find((group) => group.active && (!group.titleAr.trim() || !group.titleEn.trim()));
+    if (invalidGroup) {
+      setMessage(ar ? 'أدخل اسم كل مجموعة عروض مفعّلة بالعربية والإنجليزية.' : 'Enter Arabic and English names for every active offer group.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     const imageUrls = [
       ...draft.banners.map((item) => item.image),
       ...draft.featuredStores.map((item) => item.image),
-      ...draft.offers.flatMap((item) => [item.beforeImage, item.afterImage]),
+      ...draft.offers.flatMap((item) => [item.image || '', item.beforeImage || '', item.afterImage || '']),
     ].filter(Boolean);
     if (imageUrls.some((url) => !/^https:\/\//i.test(url))) {
       setBusy(false);
@@ -223,7 +236,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
         </div>
         <p className="text-[11px] text-[#5B554E]">
           {ar
-            ? 'حتى 3 بنرات تتبدّل بالسهم في أعلى الصفحة تحت الشعار. أول بنر مفعّل يظهر أولاً.'
+            ? 'يمكنك إضافة العدد الذي تحتاجه من البنرات وتفعيلها أو إخفاؤها. أول بنر مفعّل يظهر أولاً.'
             : 'Up to 3 banners rotate with arrows under the logo. The first active banner shows first.'}
         </p>
         {draft.banners.length === 0 && (
@@ -308,7 +321,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
         </div>
         <p className="text-[11px] text-[#5B554E]">
           {ar
-            ? 'أربعة متاجر تظهر بالشاشة الرئيسية بصورها وأسمائها. اربطها بمتجر مسجّل ليصل العميل إلى منتجاته.'
+            ? 'تظهر المتاجر المميزة في شريط أفقي قابل للسحب. اربط كل بطاقة بمتجر معتمد ليصل العميل إلى منتجاته.'
             : 'Four stores show on the home screen with their images and names. Link one to a registered store so customers reach its products.'}
         </p>
         {draft.featuredStores.length === 0 && (
@@ -390,6 +403,11 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
         </div>
       </section>
 
+      <section className="space-y-3 rounded-2xl border border-[#DCD7CB] bg-white p-5">
+        <div className="flex items-center justify-between gap-2"><h3 className="font-display text-lg font-bold">{ar ? 'مجموعات العروض الأفقية' : 'Horizontal offer groups'}</h3><button type="button" onClick={() => setDraft((prev) => ({ ...prev, offerGroups: [...(prev.offerGroups || []), { id: newId('offer-group'), titleAr: '', titleEn: '', active: true, order: (prev.offerGroups || []).length }] }))} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white">{ar ? 'إضافة مجموعة عروض' : 'Add offer group'}</button></div>
+        {(draft.offerGroups || []).map((group) => <div key={group.id} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-3 sm:grid-cols-[1fr_1fr_auto_auto]"><input className={inputClass} value={group.titleAr} placeholder="اسم المجموعة بالعربية" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleAr: event.target.value } : item) }))} /><input dir="ltr" className={inputClass} value={group.titleEn} placeholder="Group name in English" onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, titleEn: event.target.value } : item) }))} /><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={group.active} onChange={(event) => setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).map((item) => item.id === group.id ? { ...item, active: event.target.checked } : item) }))} />{ar ? 'مفعلة' : 'Active'}</label><button type="button" onClick={() => { if (draft.offers.some((offer) => offer.groupId === group.id)) { setMessage(ar ? 'انقل العروض التابعة لهذه المجموعة أولاً.' : 'Move the offers in this group before deleting it.'); return; } setDraft((prev) => ({ ...prev, offerGroups: (prev.offerGroups || []).filter((item) => item.id !== group.id) })); }} className="text-xs font-bold text-red-700">{ar ? 'حذف المجموعة' : 'Delete group'}</button></div>)}
+      </section>
+
       {/* Offers */}
       <section className="space-y-3 rounded-2xl border border-[#DCD7CB] bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -409,10 +427,13 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
                     id: newId('offer'),
                     storeId: '',
                     storeName: '',
+                    productId: '',
+                    groupId: (prev.offerGroups || [])[0]?.id || 'offers-default',
                     titleAr: '',
                     titleEn: '',
                     priceUSD: 0,
                     compareAtUSD: 0,
+                    image: '',
                     beforeImage: '',
                     afterImage: '',
                     active: true,
@@ -435,7 +456,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
         </p>
         {draft.offers.length === 0 && (
           <div className="rounded-xl border border-dashed border-[#DCD7CB] bg-[#F8FAF9] p-4 text-center text-xs text-[#5B554E]">
-            {ar ? 'لا يوجد عروض بعد. أضف 4 عروض على الأقل لتظهر في الرئيسية.' : 'No offers yet. Add at least 4 to show them on the home screen.'}
+            {ar ? 'أضف العروض واربط كل عرض بمتجر ومنتج تابع له حتى يتمكن العميل من طلبه مباشرة.' : 'No offers yet. Add at least 4 to show them on the home screen.'}
           </div>
         )}
         <div className="grid gap-3 lg:grid-cols-2">
@@ -476,6 +497,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
                     const linked = approvedStores.find((store) => store.storeId === storeId);
                     updateOffer(offer.id, {
                       storeId,
+                      productId: '',
                       storeName: linked?.storeName || '',
                       governorateId: linked?.governorateId,
                       city: linked?.city,
@@ -489,6 +511,10 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label><span className={labelClass}>{ar ? 'مجموعة العرض' : 'Offer group'}</span><select className={inputClass} value={offer.groupId || (draft.offerGroups || [])[0]?.id || ''} onChange={(event) => updateOffer(offer.id, { groupId: event.target.value })}><option value="">{ar ? 'اختر مجموعة' : 'Choose group'}</option>{(draft.offerGroups || []).map((group) => <option key={group.id} value={group.id}>{ar ? group.titleAr : group.titleEn}</option>)}</select></label>
+                <label><span className={labelClass}>{ar ? 'منتج المتجر المرتبط بالعرض' : 'Store product linked to offer'}</span><select className={inputClass} value={offer.productId || ''} onChange={(event) => { const linkedProduct = products.find((product) => product.productId === event.target.value && product.storeId === offer.storeId); updateOffer(offer.id, { productId: event.target.value, ...(linkedProduct ? { priceUSD: linkedProduct.priceUSD } : {}) }); }} disabled={!offer.storeId}><option value="">{ar ? 'اختر منتجاً حتى يمكن طلب العرض' : 'Choose a product to make this offer orderable'}</option>{products.filter((product) => product.storeId === offer.storeId && product.active && !product.storeSuspended).map((product) => <option key={product.productId} value={product.productId}>{ar ? product.titleAr : product.titleEn} — ${product.priceUSD}</option>)}</select></label>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
@@ -524,10 +550,7 @@ export function PlatformContentPanel({ lang, content, stores, onSave }: Props) {
                   />
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {imageField(ar ? 'صورة قبل' : 'Before image', offer.beforeImage, (image) => updateOffer(offer.id, { beforeImage: image }), `${offer.id}-before`)}
-                {imageField(ar ? 'صورة بعد' : 'After image', offer.afterImage, (image) => updateOffer(offer.id, { afterImage: image }), `${offer.id}-after`)}
-              </div>
+              {imageField(ar ? 'صورة العرض' : 'Offer image', offer.image || offer.afterImage || offer.beforeImage || '', (image) => updateOffer(offer.id, { image, beforeImage: '', afterImage: '' }), `${offer.id}-image`)}
             </div>
           ))}
         </div>

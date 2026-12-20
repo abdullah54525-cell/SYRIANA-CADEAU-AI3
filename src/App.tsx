@@ -246,6 +246,7 @@ export default function App() {
   const configuredGovernorates = useMemo(
     () => SYRIAN_GOVERNORATES.map((governorate) => ({
       ...governorate,
+      name: platformCatalog.governorateNames?.[governorate.id] || governorate.name,
       landmarkImage: platformCatalog.governorateImages[governorate.id] || governorate.landmarkImage,
       cities: platformCatalog.governorateCities[governorate.id] || governorate.cities,
     })),
@@ -518,6 +519,7 @@ export default function App() {
                   setActiveCustomerTab('account');
                 }}
                 platformCatalog={platformCatalog}
+                products={liveAllProducts}
                 onSavePlatformCatalog={async (next) => {
                   // Persist first; do not make unsaved catalog changes appear successful in the UI.
                   await savePlatformCatalog(next);
@@ -533,6 +535,7 @@ export default function App() {
                 firebaseUser={firebaseUser}
                 staffPerm={staffPerm}
                 platformCatalog={platformCatalog}
+                products={liveAllProducts}
                 onSavePlatformCatalog={async (next) => {
                   // Persist first; do not make unsaved catalog changes appear successful in the UI.
                   await savePlatformCatalog(next);

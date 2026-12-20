@@ -48,6 +48,7 @@ import {
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
   reassignStoresToCategory,
+  renameGovernorateCity,
   upsertStaffPermission,
   subscribeAllStorePrivateFinance,
   purgeLegacyBankAccountData,
@@ -67,6 +68,7 @@ import {
   StaffPermission,
   StorePrivateFinance,
   Store,
+  StoreProduct,
   StoreCategory,
   SupportIssue,
   UserProfile,
@@ -83,6 +85,7 @@ interface OwnerAdminPortalProps {
   staffPerm: StaffPermission | null;
   onGoCustomerAuth: () => void;
   platformCatalog: PlatformCatalogConfig;
+  products: StoreProduct[];
   onSavePlatformCatalog: (config: PlatformCatalogConfig) => Promise<void>;
 }
 
@@ -95,8 +98,9 @@ type AdminTab =
   | 'orders'
   | 'treasury'
   | 'accounting'
-  | 'catalog'
-  | 'content'
+  | 'governorates'
+  | 'display'
+  | 'designs'
   | 'security';
 
 export function OwnerAdminPortal({
@@ -105,6 +109,7 @@ export function OwnerAdminPortal({
   firebaseUser,
   staffPerm,
   platformCatalog,
+  products,
   onSavePlatformCatalog,
 }: OwnerAdminPortalProps) {
   const isOwner = isOwnerEmail(firebaseUser?.email);
@@ -209,8 +214,8 @@ export function OwnerAdminPortal({
   const [statementTargetStoreId, setStatementTargetStoreId] = useState<string>('ALL');
   const [statementOpen, setStatementOpen] = useState(false);
 
-  const selectedAddStoreGov =
-    SYRIAN_GOVERNORATES.find((g) => g.id === newStoreGovId) || SYRIAN_GOVERNORATES[0];
+  const selectedAddStoreGovBase = SYRIAN_GOVERNORATES.find((g) => g.id === newStoreGovId) || SYRIAN_GOVERNORATES[0];
+  const selectedAddStoreGov = { ...selectedAddStoreGovBase, name: platformCatalog.governorateNames?.[selectedAddStoreGovBase.id] || selectedAddStoreGovBase.name };
   const selectedAddStoreCities =
     platformCatalog?.governorateCities?.[selectedAddStoreGov.id] || selectedAddStoreGov.cities;
 
@@ -727,11 +732,9 @@ export function OwnerAdminPortal({
     { key: 'orders', label: lang === 'ar' ? `الطلبات والمشاكل (${orders.length})` : 'Orders & Issues' },
     { key: 'treasury', label: lang === 'ar' ? 'التحويلات وكشف الحساب' : 'Treasury & Statements' },
     { key: 'accounting', label: lang === 'ar' ? '⚖️ النظام المحاسبي (Part 5)' : 'Accounting' },
-    { key: 'catalog', label: lang === 'ar' ? '🗺️ المحافظات والمدن وصور الأقسام' : 'Catalog & Media' },
-    {
-      key: 'content',
-      label: lang === 'ar' ? '🖼️ البنرات والمتاجر المميزة والعروض' : 'Banners, Featured & Offers',
-    },
+    { key: 'governorates', label: lang === 'ar' ? '🗺️ المحافظات والمدن' : 'Governorates & Cities' },
+    { key: 'display', label: lang === 'ar' ? '🧩 مجموعات عرض التطبيق وأقسام المتاجر' : 'App Display Groups & Store Sections' },
+    { key: 'designs', label: lang === 'ar' ? '🎨 تصاميم التطبيق والعروض' : 'App Designs & Promotions' },
     { key: 'security', label: lang === 'ar' ? '🛡️ مركز الأمان (Part 7)' : 'Security Center' },
   ];
 
@@ -741,7 +744,7 @@ export function OwnerAdminPortal({
     if (item.key === 'stores') return canManageStores;
     if (item.key === 'orders') return canManageOrders;
     if (item.key === 'treasury' || item.key === 'accounting') return canManageAccounting;
-    if (item.key === 'catalog' || item.key === 'content') return canManageCatalog;
+    if (item.key === 'governorates' || item.key === 'display' || item.key === 'designs') return canManageCatalog;
     if (item.key === 'chat_high_mgmt') return canAccessHighMgmt;
     if (item.key === 'chat_store_mgmt') return canManageStores || Boolean(staffPerm?.canMonitorOrders || staffPerm?.canTrackDeliveries);
     return false;
@@ -1595,8 +1598,86 @@ export function OwnerAdminPortal({
               </form>
             )}
 
-            <div className="divide-y divide-[#EAE7DF]">
-              {stores.map((st) => (
+            <div dir="ltr" className="grid gap-4 xl:grid-cols-2">
+              <section dir={lang === 'ar' ? 'rtl' : 'ltr'} className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
+                <h3 className="mb-2 font-bold text-sm text-amber-900">{lang === 'ar' ? `متاجر بانتظار الاعتماد (${pendingStores.length})` : `Pending approval (${pendingStores.length})`}</h3>
+                <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status === 'pending').map((st) => (
+                <div
+                  key={st.storeId}
+                  className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  {st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-16 w-16 shrink-0 rounded-lg border border-[#DCD7CB] object-cover" />}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="font-semibold text-sm text-[#141517]">
+                      {st.storeName} · <span className="text-[#007A3D]">{st.ownerName}</span>
+                    </div>
+                    <div className="text-xs text-[#5B554E]">
+                      {(platformCatalog.governorateNames?.[st.governorateId]?.[lang] || SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang])} ({st.city}) ·{' '}
+                      {STORE_CATEGORY_LABELS[st.category]?.[lang] || platformCatalog?.customCategories?.find((category) => category.id === st.category)?.label?.[lang] || st.category} · {st.phone}
+                    </div>
+                    <div className="text-[11px] text-[#5B554E]">{st.email} · {lang === 'ar' ? 'السجل التجاري' : 'Commercial registry'}: {st.commercialRegistry || '—'} · {lang === 'ar' ? 'رقم الهوية' : 'ID'}: {st.nationalId || '—'}</div>
+                    <div className={`text-[10px] font-semibold ${st.status === 'pending' ? 'text-amber-700' : st.status === 'approved' ? 'text-[#007A3D]' : 'text-red-700'}`}>{st.status === 'pending' ? (lang === 'ar' ? 'بانتظار الاعتماد' : 'Pending approval') : st.status === 'approved' ? (lang === 'ar' ? 'معتمد' : 'Approved') : (lang === 'ar' ? 'معلق' : 'Suspended')}</div>
+                    <div className="text-[11px] font-mono-code text-[#7D756C]">
+                      (lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void updateStoreGovernance({
+                          storeId: st.storeId,
+                          status: st.status === 'approved' ? 'suspended' : 'approved',
+                          canPublishProducts: st.status !== 'approved',
+                          expressVerified: st.status !== 'approved',
+                        })
+                      }
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                        st.status === 'approved'
+                          ? 'bg-[#EAF4EE] text-[#007A3D]'
+                          : 'bg-[#007A3D] text-white'
+                      }`}
+                    >
+                      {st.status === 'approved'
+                        ? lang === 'ar'
+                          ? 'معتمد (تعليق)'
+                          : 'Approved (Suspend)'
+                        : lang === 'ar'
+                          ? 'اعتماد المتجر الآن'
+                          : 'Approve Store'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatementTargetStoreId(st.storeId);
+                        setStatementOpen(true);
+                      }}
+                      className="px-3 py-1.5 text-xs font-medium bg-[#EAE7DF] text-[#141517] rounded-lg cursor-pointer"
+                    >
+                      {lang === 'ar' ? 'كشف حساب المتجر' : 'Statement'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
+                          void removeStoreByStaffOrOwner(st.storeId);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#CE1126] bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer"
+                      aria-label={lang === 'ar' ? 'حذف المتجر نهائياً' : 'Delete store permanently'}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                ))}</div>
+              </section>
+              <section dir={lang === 'ar' ? 'rtl' : 'ltr'} className="rounded-xl border border-[#C6DDD1] bg-[#F8FBF9] p-3">
+                <h3 className="mb-2 font-bold text-sm text-[#073B21]">{lang === 'ar' ? `المتاجر المعتمدة والمعلقة (${stores.filter((st) => st.status !== 'pending').length})` : `Approved stores (${stores.filter((st) => st.status === 'approved').length})`}</h3>
+                <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status !== 'pending').map((st) => (
                 <div
                   key={st.storeId}
                   className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -1664,7 +1745,9 @@ export function OwnerAdminPortal({
                     </button>
                   </div>
                 </div>
-              ))}
+
+                ))}</div>
+              </section>
             </div>
           </div>
         </div>
@@ -2168,8 +2251,22 @@ export function OwnerAdminPortal({
         </div>
       )}
 
-      {activeTab === 'catalog' && (
+      {activeTab === 'governorates' && (
         <PlatformCatalogPanel
+          mode="governorates"
+          lang={lang}
+          config={platformCatalog}
+          stores={stores}
+          onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
+          onAddStoreToCategory={(categoryId) => { setNewStoreCategory(categoryId as StoreCategory); setShowAddStoreForm(true); setActiveTab('stores'); }}
+          onRenameCity={renameGovernorateCity}
+          onSave={onSavePlatformCatalog}
+        />
+      )}
+
+      {activeTab === 'display' && (
+        <PlatformCatalogPanel
+          mode="display"
           lang={lang}
           config={platformCatalog}
           stores={stores}
@@ -2179,26 +2276,37 @@ export function OwnerAdminPortal({
         />
       )}
 
-      {activeTab === 'content' && (
-        <PlatformContentPanel
-          lang={lang}
-          stores={stores}
-          content={
-            {
+      {activeTab === 'designs' && (
+        <div className="space-y-8">
+          <PlatformCatalogPanel
+            mode="design"
+            lang={lang}
+            config={platformCatalog}
+            stores={stores}
+            onReassignStores={async (storeIds, categoryId) => { await reassignStoresToCategory(storeIds, categoryId); }}
+            onSave={onSavePlatformCatalog}
+          />
+          <PlatformContentPanel
+            lang={lang}
+            stores={stores}
+            products={products}
+            content={{
               banners: platformCatalog.banners || [],
               featuredStores: platformCatalog.featuredStores || [],
               offers: platformCatalog.offers || [],
-            } as PlatformContentConfig
-          }
-          onSave={async (next) => {
-            await onSavePlatformCatalog({
-              ...platformCatalog,
-              banners: next.banners,
-              featuredStores: next.featuredStores,
-              offers: next.offers,
-            });
-          }}
-        />
+              offerGroups: platformCatalog.offerGroups || [],
+            } as PlatformContentConfig}
+            onSave={async (next) => {
+              await onSavePlatformCatalog({
+                ...platformCatalog,
+                banners: next.banners,
+                featuredStores: next.featuredStores,
+                offers: next.offers,
+                offerGroups: next.offerGroups,
+              });
+            }}
+          />
+        </div>
       )}
 
       {/* TAB: SECURITY CENTER (PDF PAGE 35 & 38) */}

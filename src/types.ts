@@ -99,6 +99,7 @@ export interface StaffPermission {
 
 export interface PlatformCatalogConfig {
   governorateImages: Record<string, string>;
+  governorateNames?: Record<string, LocalizedText>;
   governorateCities: Record<string, LocalizedText[]>;
   categoryImages: Record<string, string>;
   categoryLabels: Record<string, LocalizedText>;
@@ -140,6 +141,7 @@ export interface PlatformCatalogConfig {
   banners?: PromoBanner[];
   featuredStores?: FeaturedStoreCard[];
   offers?: StoreOffer[];
+  offerGroups?: OfferGroup[];
   updatedAt?: unknown;
   updatedBy?: string;
 }
@@ -369,18 +371,23 @@ export interface FeaturedStoreCard {
   active: boolean;
 }
 
+export interface OfferGroup { id: string; titleAr: string; titleEn: string; active: boolean; order: number; }
+
 export interface StoreOffer {
   id: string;
   storeId: string;
   storeName: string;
+  productId?: string;
+  groupId?: string;
   governorateId?: string;
   city?: string;
   titleAr: string;
   titleEn: string;
   priceUSD: number;
   compareAtUSD?: number;
-  beforeImage: string;
-  afterImage: string;
+  image?: string;
+  beforeImage?: string;
+  afterImage?: string;
   active: boolean;
   createdByEmail: string;
   createdAt?: number;
@@ -390,6 +397,7 @@ export interface PlatformContentConfig {
   banners: PromoBanner[];
   featuredStores: FeaturedStoreCard[];
   offers: StoreOffer[];
+  offerGroups?: OfferGroup[];
   updatedAt?: unknown;
   updatedBy?: string;
 }

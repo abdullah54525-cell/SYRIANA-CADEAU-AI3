@@ -84,6 +84,8 @@ service cloud.firestore {
           && request.resource.data.canPublishProducts == false
           && request.resource.data.expressVerified == false);
       allow update: if owner()
+        || (staff() && perm('canManageCatalog')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'updatedAt']))
         || (perm('canApproveStores')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'canPublishProducts', 'expressVerified', 'updatedAt'])
           && request.resource.data.status in ['approved', 'suspended']
@@ -114,6 +116,8 @@ service cloud.firestore {
               && getAfter(/databases/$(database)/documents/stores/$(storeId)).data.expressVerified == false)
           ));
       allow update: if owner()
+        || (staff() && perm('canManageCatalog')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'updatedAt']))
         || (ownsStore(storeId)
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName', 'updatedAt']));

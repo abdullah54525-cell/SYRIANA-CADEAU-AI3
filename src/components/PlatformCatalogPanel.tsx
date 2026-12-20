@@ -13,17 +13,19 @@ const DEFAULT_CATEGORY_ROWS: NonNullable<PlatformCatalogConfig['categoryRows']> 
 
 interface Props {
   lang: Language;
+  mode?: 'governorates' | 'display' | 'design';
   config: PlatformCatalogConfig;
   stores: Store[];
   onReassignStores: (storeIds: string[], categoryId: string) => Promise<void>;
   onAddStoreToCategory?: (categoryId: string) => void;
   onSave: (config: PlatformCatalogConfig) => Promise<void>;
+  onRenameCity?: (governorateId: string, oldCityNames: string[], newCityName: string) => Promise<void>;
 }
 
 const emptyText = (): LocalizedText => ({ ar: '', en: '' });
 
 
-export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, onAddStoreToCategory, onSave }: Props) {
+export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stores, onReassignStores, onAddStoreToCategory, onSave, onRenameCity }: Props) {
   const [draft, setDraft] = useState<PlatformCatalogConfig>(config);
   const [selectedGovId, setSelectedGovId] = useState(SYRIAN_GOVERNORATES[0].id);
   const [newCityAr, setNewCityAr] = useState('');
@@ -36,8 +38,11 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   const [newGroupEn, setNewGroupEn] = useState('');
   const [newHeroImage, setNewHeroImage] = useState('');
   const [newHeroTitle, setNewHeroTitle] = useState('');
+  const [newHeroTitleEn, setNewHeroTitleEn] = useState('');
   const [newHeroSubtitle, setNewHeroSubtitle] = useState('');
-  const [occasionText, setOccasionText] = useState('');
+  const [newHeroSubtitleEn, setNewHeroSubtitleEn] = useState('');
+  const [occasionText, setOccasionText] = useState<string | null>(null);
+  const [occasionTextEn, setOccasionTextEn] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -46,8 +51,8 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   }, [config]);
 
   const selectedGov = useMemo<Governorate>(
-    () => SYRIAN_GOVERNORATES.find((item) => item.id === selectedGovId) || SYRIAN_GOVERNORATES[0],
-    [selectedGovId]
+    () => { const base = SYRIAN_GOVERNORATES.find((item) => item.id === selectedGovId) || SYRIAN_GOVERNORATES[0]; return { ...base, name: draft.governorateNames?.[base.id] || base.name }; },
+    [selectedGovId, draft.governorateNames]
   );
   const cities = draft.governorateCities[selectedGov.id] || selectedGov.cities;
   const categoryRows = draft.categoryRows?.length ? draft.categoryRows : DEFAULT_CATEGORY_ROWS;
@@ -84,16 +89,31 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
 
   const addCity = async () => {
     const cityAr = newCityAr.trim();
-    if (!cityAr) { setMessage(lang === 'ar' ? 'أدخل اسم المدينة بالعربية.' : 'Enter the city name.'); return; }
+    if (!cityAr || !newCityEn.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم المدينة بالعربية والإنجليزية.' : 'Enter the city name in Arabic and English.'); return; }
     if (cities.some((city) => city.ar.trim().toLocaleLowerCase() === cityAr.toLocaleLowerCase() || city.en.trim().toLocaleLowerCase() === (newCityEn.trim() || cityAr).toLocaleLowerCase())) {
       setMessage(lang === 'ar' ? 'هذه المدينة موجودة بالفعل.' : 'This city already exists.');
       return;
     }
-    const nextCities = [...cities, { ar: cityAr, en: newCityEn.trim() || cityAr }];
+    const nextCities = [...cities, { ar: cityAr, en: newCityEn.trim() }];
     const nextConfig = { ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } };
     if (await persistConfig(nextConfig, lang === 'ar' ? 'تمت إضافة المدينة وحفظها مباشرة.' : 'City added and saved.')) {
       setNewCityAr('');
       setNewCityEn('');
+    }
+  };
+
+  const saveCity = async (index: number) => {
+    const current = cities[index];
+    if (!current) return;
+    const nextCities = cities.map((item, cityIndex) => cityIndex === index ? { ...item } : item);
+    const nextCity = nextCities[index];
+    if (!nextCity.ar.trim() || !nextCity.en.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم المدينة بالعربية والإنجليزية.' : 'Enter the city name in Arabic and English.'); return; }
+    if (cities.some((item, cityIndex) => cityIndex !== index && (item.ar.trim().toLowerCase() === nextCity.ar.trim().toLowerCase() || item.en.trim().toLowerCase() === nextCity.en.trim().toLowerCase()))) { setMessage(lang === 'ar' ? 'يوجد اسم مدينة مكرر في المحافظة.' : 'A city with that name already exists.'); return; }
+    try {
+      await onRenameCity?.(selectedGov.id, [current.ar, current.en], nextCity.ar.trim());
+      await persistConfig({ ...draft, governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities.map((item, cityIndex) => cityIndex === index ? { ar: item.ar.trim(), en: item.en.trim() } : item) } }, lang === 'ar' ? 'تم تحديث المدينة وربط المتاجر والمنتجات باسمها الجديد.' : 'City renamed and linked stores/products updated.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر تحديث المدينة.' : 'Could not rename city.');
     }
   };
 
@@ -120,6 +140,12 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
 
   const setGovImage = (image: string) => {
     updateDraft({ governorateImages: { ...draft.governorateImages, [selectedGov.id]: image.trim() } });
+  };
+
+  const saveGovernorateName = async () => {
+    if (!selectedGov.name.ar.trim() || !selectedGov.name.en.trim()) { setMessage(lang === 'ar' ? 'أدخل اسم المحافظة بالعربية والإنجليزية.' : 'Enter the governorate name in Arabic and English.'); return; }
+    const next = { ...draft, governorateNames: { ...(draft.governorateNames || {}), [selectedGov.id]: selectedGov.name } };
+    await persistConfig(next, lang === 'ar' ? 'تم حفظ اسمي المحافظة بالعربية والإنجليزية.' : 'Governorate names saved.');
   };
 
   const saveGovernorateImage = async () => {
@@ -197,15 +223,21 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
   };
 
   const addHeroSlide = async () => {
-    if (!newHeroImage.trim() || !newHeroTitle.trim()) { setMessage(lang === 'ar' ? 'ارفع صورة البنر وأدخل عنوانه أولاً.' : 'Upload a banner image and enter its title first.'); return; }
+    if (!newHeroImage.trim() || !newHeroTitle.trim() || !newHeroTitleEn.trim()) { setMessage(lang === 'ar' ? 'ارفع صورة البنر وأدخل عنوانه أولاً.' : 'Upload a banner image and enter its title first.'); return; }
     const slides = draft.heroSlides || [];
-    const next = { ...draft, heroSlides: [...slides, { id: `hero-${Date.now()}`, image: newHeroImage.trim(), title: { ar: newHeroTitle.trim(), en: newHeroTitle.trim() }, subtitle: { ar: newHeroSubtitle.trim(), en: newHeroSubtitle.trim() }, cta: { ar: 'اختر محافظتك أولاً', en: 'Choose your governorate' }, visible: true, order: slides.length }] };
-    if (await persistConfig(next, lang === 'ar' ? 'تمت إضافة البنر وحفظه.' : 'Banner added and saved.')) { setNewHeroImage(''); setNewHeroTitle(''); setNewHeroSubtitle(''); }
+    const next = { ...draft, heroSlides: [...slides, { id: `hero-${Date.now()}`, image: newHeroImage.trim(), title: { ar: newHeroTitle.trim(), en: newHeroTitleEn.trim() }, subtitle: { ar: newHeroSubtitle.trim(), en: newHeroSubtitleEn.trim() }, cta: { ar: 'اختر محافظتك أولاً', en: 'Choose your governorate' }, visible: true, order: slides.length }] };
+    if (await persistConfig(next, lang === 'ar' ? 'تمت إضافة البنر وحفظه.' : 'Banner added and saved.')) { setNewHeroImage(''); setNewHeroTitle(''); setNewHeroTitleEn(''); setNewHeroSubtitle(''); setNewHeroSubtitleEn(''); }
   };
 
-  const setOccasions = (value: string) => {
-    setOccasionText(value);
-    updateDraft({ occasionItems: value.split('\n').map((label) => label.trim()).filter(Boolean).map((label, index) => ({ id: `occasion-${index}`, label: { ar: label, en: label }, visible: true, order: index })) });
+  const setOccasions = (value: string, locale: 'ar' | 'en') => {
+    if (locale === 'ar') setOccasionText(value); else setOccasionTextEn(value);
+    const lines = value.split('\n').map((label) => label.trim());
+    const current = (draft.occasionItems || []).slice().sort((a, b) => a.order - b.order);
+    const arLines = locale === 'ar' ? lines : current.map((item) => item.label.ar);
+    const enLines = locale === 'en' ? lines : current.map((item) => item.label.en);
+    const count = Math.max(arLines.length, enLines.length);
+    const items = Array.from({ length: count }, (_, index) => ({ id: current[index]?.id || `occasion-${index}`, label: { ar: arLines[index] || enLines[index] || '', en: enLines[index] || arLines[index] || '' }, visible: true, order: index })).filter((item) => item.label.ar || item.label.en);
+    updateDraft({ occasionItems: items });
   };
 
   const removeCustomCategory = async (categoryId: string) => {
@@ -232,8 +264,8 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
       <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold text-[#141517]">{lang === 'ar' ? 'إدارة المحافظات والمدن والأقسام' : 'Catalog Governance'}</h2>
-            <p className="text-xs text-[#5B554E] mt-1">{lang === 'ar' ? 'التعديلات تحفظ في Firestore وتظهر للتطبيق بعد المزامنة. يمكن منح هذه الصلاحية للآدمن أو الموظف.' : 'Changes are stored in Firestore and synchronized to the customer app.'}</p>
+            <h2 className="font-display text-2xl font-bold text-[#141517]">{mode === 'governorates' ? (lang === 'ar' ? 'إدارة المحافظات والمدن' : 'Governorates & Cities') : mode === 'display' ? (lang === 'ar' ? 'مجموعات عرض التطبيق وأقسام المتاجر' : 'App Display Groups & Store Sections') : (lang === 'ar' ? 'تصاميم التطبيق والبنرات والشريط المتحرك' : 'App Designs, Banners & Ticker')}</h2>
+            <p className="text-xs text-[#5B554E] mt-1">{mode === 'governorates' ? (lang === 'ar' ? 'إدارة مستقلة لأسماء المحافظات والمدن وصور المحافظات.' : 'Independent management of governorate names, city names and landmark images.') : mode === 'display' ? (lang === 'ar' ? 'إدارة المجموعات الرئيسية وأقسام المتاجر والصور والظهور.' : 'Manage main groups, store sections, images and visibility.') : (lang === 'ar' ? 'إدارة البنرات والعناوين والعروض النصية المتحركة.' : 'Manage banners, titles and rotating promotional text.')}</p>
           </div>
           <button type="button" onClick={() => void save()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#007A3D] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer">
             <Save className="h-4 w-4" />{busy ? (lang === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (lang === 'ar' ? 'حفظ كل التعديلات' : 'Save all changes')}
@@ -241,28 +273,29 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
         </div>
         {message && <div className="rounded-lg border border-[#C6DDD1] bg-[#EAF4EE] p-3 text-xs font-semibold text-[#073B21]">{message}</div>}
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        {mode === 'design' && <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3">
             <h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'شرائح البنر المتحرك' : 'Hero carousel slides'}</h3>
-            {(draft.heroSlides || []).sort((a, b) => a.order - b.order).map((slide) => <div key={slide.id} className="flex items-center gap-2 rounded-lg bg-[#F4F2EC] p-2"><img src={slide.image} alt="" className="h-10 w-14 rounded object-cover" /><span className="flex-1 text-xs font-bold">{slide.title[lang]}</span><button type="button" onClick={() => updateDraft({ heroSlides: (draft.heroSlides || []).filter((item) => item.id !== slide.id) })} className="text-xs font-bold text-red-700 cursor-pointer">حذف</button></div>)}
+            {(draft.heroSlides || []).slice().sort((a, b) => a.order - b.order).map((slide) => <div key={slide.id} className="grid gap-2 rounded-lg border border-[#E4E0D5] bg-[#F4F2EC] p-3 sm:grid-cols-[100px_1fr_auto]"><img src={slide.image} alt="" className="h-16 w-24 rounded object-cover" /><div className="grid gap-2 sm:grid-cols-2"><input value={slide.title.ar} onChange={(event) => updateDraft({ heroSlides: (draft.heroSlides || []).map((item) => item.id === slide.id ? { ...item, title: { ...item.title, ar: event.target.value } } : item) })} placeholder="عنوان البنر بالعربية" className="rounded border px-2 py-1 text-xs" /><input dir="ltr" value={slide.title.en} onChange={(event) => updateDraft({ heroSlides: (draft.heroSlides || []).map((item) => item.id === slide.id ? { ...item, title: { ...item.title, en: event.target.value } } : item) })} placeholder="Banner title in English" className="rounded border px-2 py-1 text-xs" /><input value={slide.subtitle.ar} onChange={(event) => updateDraft({ heroSlides: (draft.heroSlides || []).map((item) => item.id === slide.id ? { ...item, subtitle: { ...item.subtitle, ar: event.target.value } } : item) })} placeholder="النص الفرعي بالعربية" className="rounded border px-2 py-1 text-xs" /><input dir="ltr" value={slide.subtitle.en} onChange={(event) => updateDraft({ heroSlides: (draft.heroSlides || []).map((item) => item.id === slide.id ? { ...item, subtitle: { ...item.subtitle, en: event.target.value } } : item) })} placeholder="Subtitle in English" className="rounded border px-2 py-1 text-xs" /></div><div className="flex flex-col gap-2"><label className="cursor-pointer rounded bg-[#007A3D] px-2 py-1 text-center text-[10px] font-bold text-white">تغيير الصورة<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'content', slide.id, async (image) => { const next = { ...draft, heroSlides: (draft.heroSlides || []).map((item) => item.id === slide.id ? { ...item, image } : item) }; await persistConfig(next, lang === 'ar' ? 'تم تحديث صورة البنر.' : 'Banner image updated.'); }); }} /></label><label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={slide.visible} onChange={(event) => updateDraft({ heroSlides: (draft.heroSlides || []).map((item) => item.id === slide.id ? { ...item, visible: event.target.checked } : item) })} />{lang === 'ar' ? 'ظاهر' : 'Visible'}</label><button type="button" onClick={() => updateDraft({ heroSlides: (draft.heroSlides || []).filter((item) => item.id !== slide.id) })} className="text-xs font-bold text-red-700">حذف</button></div></div>)}
             <div className="flex items-center gap-3"><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white"><Upload className="h-4 w-4" />{lang === 'ar' ? 'اختيار صورة البنر من الجهاز' : 'Choose banner image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'content', 'hero-banner', setNewHeroImage); }} /></label>{newHeroImage && <img src={newHeroImage} alt="" className="h-12 w-20 rounded object-cover" />}</div>
-            <input value={newHeroTitle} onChange={(event) => setNewHeroTitle(event.target.value)} placeholder="عنوان الشريحة" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
-            <input value={newHeroSubtitle} onChange={(event) => setNewHeroSubtitle(event.target.value)} placeholder="النص الفرعي" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" />
+            <div className="grid gap-2 sm:grid-cols-2"><input value={newHeroTitle} onChange={(event) => setNewHeroTitle(event.target.value)} placeholder="عنوان البنر بالعربية" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input dir="ltr" value={newHeroTitleEn} onChange={(event) => setNewHeroTitleEn(event.target.value)} placeholder="Banner title in English" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input value={newHeroSubtitle} onChange={(event) => setNewHeroSubtitle(event.target.value)} placeholder="النص الفرعي بالعربية" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input dir="ltr" value={newHeroSubtitleEn} onChange={(event) => setNewHeroSubtitleEn(event.target.value)} placeholder="Subtitle in English" className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /></div>
+            
             <button type="button" onClick={() => void addHeroSlide()} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white cursor-pointer">إضافة شريحة</button>
           </div>
-          <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3"><h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'شريط المناسبات' : 'Occasions ticker'}</h3><p className="text-[11px] text-[#5B554E]">اكتب مناسبة واحدة في كل سطر، دون مطاعم أو خدمات.</p><textarea value={occasionText || (draft.occasionItems || []).sort((a, b) => a.order - b.order).map((item) => item.label[lang]).join('\n')} onChange={(event) => setOccasions(event.target.value)} rows={9} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs leading-6" placeholder="هدايا التخرج\nهدايا أعياد الزواج\nهدايا المواليد" /></div>
-        </div>
+          <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3"><h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'الشريط المتحرك' : 'Rotating ticker'}</h3><p className="text-[11px] text-[#5B554E]">{lang === 'ar' ? 'أضف أو احذف أو عدّل عبارة في كل سطر، مع ترجمتها الإنجليزية.' : 'Add, remove or edit one phrase per line in both languages.'}</p><label className="block text-xs font-bold">العبارات بالعربية<textarea value={occasionText ?? (draft.occasionItems || []).slice().sort((a, b) => a.order - b.order).map((item) => item.label.ar).join('\n')} onChange={(event) => setOccasions(event.target.value, 'ar')} rows={6} className="mt-1 w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs leading-6" placeholder="هدايا التخرج\nهدايا أعياد الزواج\nهدايا المواليد" /></label><label className="block text-xs font-bold">Ticker phrases in English<textarea dir="ltr" value={occasionTextEn ?? (draft.occasionItems || []).slice().sort((a, b) => a.order - b.order).map((item) => item.label.en).join('\n')} onChange={(event) => setOccasions(event.target.value, 'en')} rows={6} className="mt-1 w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs leading-6" placeholder="Graduation gifts\nAnniversary gifts\nNew baby gifts" /></label></div>
+        </div>}
 
-        <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+        {mode === 'governorates' && <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
           <div className="space-y-2">
-            {SYRIAN_GOVERNORATES.map((gov) => (
+            {SYRIAN_GOVERNORATES.map((baseGov) => { const gov = { ...baseGov, name: draft.governorateNames?.[baseGov.id] || baseGov.name }; return (
               <button key={gov.id} type="button" onClick={() => setSelectedGovId(gov.id)} className={`w-full rounded-xl border px-3 py-2.5 text-right text-xs font-bold cursor-pointer ${selectedGov.id === gov.id ? 'border-[#007A3D] bg-[#EAF4EE] text-[#073B21]' : 'border-[#DCD7CB] bg-white text-[#4B4E52]'}`}>
                 <span className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />{gov.name[lang]}</span>
               </button>
-            ))}
+            ); })}
           </div>
           <div className="space-y-4">
             <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2"><label className="text-xs font-bold">اسم المحافظة بالعربية<input value={selectedGov.name.ar} onChange={(event) => updateDraft({ governorateNames: { ...(draft.governorateNames || {}), [selectedGov.id]: { ...selectedGov.name, ar: event.target.value } } })} className="mt-1 w-full rounded-lg border border-[#CBC5B7] px-3 py-2 font-normal" /></label><label className="text-xs font-bold">Governorate name in English<input dir="ltr" value={selectedGov.name.en} onChange={(event) => updateDraft({ governorateNames: { ...(draft.governorateNames || {}), [selectedGov.id]: { ...selectedGov.name, en: event.target.value } } })} className="mt-1 w-full rounded-lg border border-[#CBC5B7] px-3 py-2 font-normal" /></label></div><button type="button" disabled={busy} onClick={() => void saveGovernorateName()} className="w-fit rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white">{lang === 'ar' ? 'حفظ اسم المحافظة' : 'Save governorate name'}</button>
               <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'صورة المحافظة' : 'Governorate image'}</label>
               <div className="flex flex-wrap items-center gap-2">
                 <img src={draft.governorateImages[selectedGov.id] || selectedGov.landmarkImage} alt="" className="h-16 w-24 rounded-lg object-cover" />
@@ -273,14 +306,14 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
               <input type="url" dir="ltr" value={draft.governorateImages[selectedGov.id] || ''} onChange={(event) => setGovImage(event.target.value)} placeholder={lang === 'ar' ? 'الصق رابط صورة المحافظة https://' : 'Paste governorate image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-3 py-2 text-xs" />
               <button type="button" disabled={busy} onClick={() => void saveGovernorateImage()} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ صورة المحافظة' : 'Save governorate image'}</button>
               <label className="block text-xs font-bold text-[#33463E]">{lang === 'ar' ? 'مدن المحافظة' : 'Cities'}</label>
-              <div className="flex flex-wrap gap-2">{cities.map((city, index) => <span key={`${city.ar}-${index}`} className="inline-flex items-center gap-1 rounded-full border border-[#DCD7CB] bg-[#F8FAF9] px-2.5 py-1 text-[11px]">{city[lang]}<button type="button" onClick={() => void removeCity(index)} className="text-[#CE1126] cursor-pointer"><Trash2 className="h-3 w-3" /></button></span>)}</div>
+              <div className="space-y-2">{cities.map((city, index) => <div key={`${selectedGov.id}-${index}`} className="grid gap-2 rounded-lg border border-[#E4E0D5] p-2 sm:grid-cols-[1fr_1fr_auto_auto]"><input value={city.ar} aria-label="اسم المدينة بالعربية" onChange={(event) => { const nextCities = cities.map((item, i) => i === index ? { ...item, ar: event.target.value } : item); updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } }); }} className="rounded border border-[#CBC5B7] px-2 py-1.5 text-xs" /><input dir="ltr" value={city.en} aria-label="City name in English" onChange={(event) => { const nextCities = cities.map((item, i) => i === index ? { ...item, en: event.target.value } : item); updateDraft({ governorateCities: { ...draft.governorateCities, [selectedGov.id]: nextCities } }); }} className="rounded border border-[#CBC5B7] px-2 py-1.5 text-xs" /><button type="button" disabled={busy} onClick={() => void saveCity(index)} className="rounded bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{lang === 'ar' ? 'حفظ' : 'Save'}</button><button type="button" onClick={() => void removeCity(index)} className="rounded border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700"><Trash2 className="inline h-3 w-3" /> {lang === 'ar' ? 'حذف' : 'Delete'}</button></div>)}</div>
               <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input value={newCityAr} onChange={(event) => setNewCityAr(event.target.value)} placeholder="اسم المدينة بالعربية" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><input dir="ltr" value={newCityEn} onChange={(event) => setNewCityEn(event.target.value)} placeholder="City name in English" className="rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs" /><button type="button" disabled={busy} onClick={() => void addCity()} className="inline-flex items-center justify-center rounded-lg bg-[#141517] px-3 py-2 text-white cursor-pointer"><Plus className="h-4 w-4" /></button></div>
             </div>
           </div>
-        </div>
+        </div>}
       </div>
 
-      <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
+      {mode === 'display' && <><div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div><h3 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'CATEGORY — الكاتجوري الرئيسية' : 'CATEGORY — Main categories'}</h3><p className="text-xs text-[#5B554E]">{lang === 'ar' ? 'هذه عناوين الخطوط الأفقية. أضف أو عدّل الاسم بالعربية والإنجليزية، ثم اربط أقسام الكاتجوري بها.' : 'These are the horizontal category headings. Add or rename them, then attach category sections.'}</p></div>
         </div>
@@ -325,7 +358,7 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
             <select value={category.parentCategoryId || ''} onChange={(event) => updateDraft({ customCategories: (draft.customCategories || []).map((item) => item.id === category.id ? { ...item, parentCategoryId: event.target.value } : item) })} aria-label={lang === 'ar' ? 'المجموعة الرئيسية للقسم' : 'Parent group'} className="col-span-2 rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-xs"><option value="">{lang === 'ar' ? 'اختر المجموعة الرئيسية' : 'Select parent group'}</option>{categoryRows.map((row) => <option key={row.id} value={row.id}>{row.title[lang]}</option>)}</select>
           </div><div className="flex items-center gap-2"><span className="text-[10px] text-[#766F64]">{stores.filter((store) => store.categorySectionId === category.id || store.category === category.id).length} {lang === 'ar' ? 'متجر مرتبط' : 'assigned stores'}</span><button type="button" onClick={() => void toggleCategory(category.id)} className="rounded border border-[#DCD7CB] px-2 py-1 text-[10px] font-bold">{(draft.hiddenCategoryIds || []).includes(category.id) ? (lang === 'ar' ? 'إظهار' : 'Show') : (lang === 'ar' ? 'إخفاء' : 'Hide')}</button><button type="button" onClick={() => void removeCustomCategory(category.id)} className="text-[11px] font-semibold text-[#CE1126] cursor-pointer">{lang === 'ar' ? 'حذف' : 'Delete'}</button><button type="button" disabled={busy} onClick={() => void persistConfig(draft, lang === 'ar' ? 'تم حفظ اسم التصنيف.' : 'Category name saved.')} className="rounded bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الاسم' : 'Save name'}</button>{onAddStoreToCategory && <button type="button" onClick={() => onAddStoreToCategory(category.id)} className="rounded border border-[#007A3D] px-2 py-1 text-[10px] font-bold text-[#007A3D]">{lang === 'ar' ? 'إضافة متجر هنا' : 'Add store here'}</button>}</div></div><img src={draft.categoryImages[category.id] || category.image} alt="" className="h-20 w-full rounded-lg object-cover" /><label className="inline-flex items-center gap-1 rounded-lg bg-[#007A3D] px-2.5 py-1.5 text-[10px] font-bold text-white cursor-pointer"><Upload className="h-3 w-3" />{lang === 'ar' ? 'رفع صورة' : 'Upload'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void handleImageUpload(file, 'catalog', category.id, async (image) => { const next = { ...draft, categoryImages: { ...draft.categoryImages, [category.id]: image } }; await persistConfig(next, lang === 'ar' ? 'تم رفع صورة القسم وحفظها.' : 'Category image uploaded and saved.'); }); }} /></label><input type="url" dir="ltr" value={draft.categoryImages[category.id] || category.image || ''} onChange={(event) => setCategoryImage(category.id, event.target.value)} placeholder={lang === 'ar' ? 'رابط صورة القسم https://' : 'Category image URL https://'} className="w-full rounded-lg border border-[#CBC5B7] bg-white px-2 py-1.5 text-[10px]" /><button type="button" disabled={busy} onClick={() => void saveCategoryImage(category.id)} className="rounded-lg bg-[#007A3D] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'حفظ الصورة' : 'Save image'}</button></div>)}
         </div>
-      </div>
+      </div></>}
     </div>
   );
 }
