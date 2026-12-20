@@ -4,6 +4,13 @@ import { CATEGORY_CARDS, STORE_CATEGORY_LABELS, SYRIAN_GOVERNORATES } from '../d
 import { Governorate, Language, LocalizedText, PlatformCatalogConfig, Store } from '../types';
 import { uploadImageFromDevice } from '../services/mediaService';
 
+const DEFAULT_CATEGORY_ROWS: NonNullable<PlatformCatalogConfig['categoryRows']> = [
+  { id: 'fashion', title: { ar: 'الأزياء والهدايا', en: 'Fashion & Gifts' }, categoryIds: ['flowers_cakes_sweets', 'kids_toys', 'fashion_shoes_accessories'], visible: true, order: 0 },
+  { id: 'shopping', title: { ar: 'الإلكترونيات والتسوق', en: 'Electronics & Shopping' }, categoryIds: ['home_supplies', 'electronics_telecom', 'gift_stores'], visible: true, order: 1 },
+  { id: 'food', title: { ar: 'المطاعم والمناسبات', en: 'Restaurants & Occasions' }, categoryIds: ['restaurants_cafes', 'flowers_cakes_sweets', 'cleaning_companies'], visible: true, order: 2 },
+];
+
+
 interface Props {
   lang: Language;
   config: PlatformCatalogConfig;
@@ -42,6 +49,8 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
     [selectedGovId]
   );
   const cities = draft.governorateCities[selectedGov.id] || selectedGov.cities;
+  const categoryRows = draft.categoryRows?.length ? draft.categoryRows : DEFAULT_CATEGORY_ROWS;
+  const availableGroupCategories = [...CATEGORY_CARDS.map((item) => ({ id: item.id, label: draft.categoryLabels[item.id] || item.label })), ...(draft.customCategories || []).filter((item) => !item.parentCategoryId).map((item) => ({ id: item.id, label: item.label }))];
 
   const updateDraft = (next: Partial<PlatformCatalogConfig>) => setDraft((prev) => ({ ...prev, ...next }));
   const persistConfig = async (nextConfig: PlatformCatalogConfig, successMessage?: string) => {
@@ -280,6 +289,20 @@ export function PlatformCatalogPanel({ lang, config, stores, onReassignStores, o
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div><h3 className="font-display text-xl font-bold text-[#141517]">{lang === 'ar' ? 'مجموعات التصنيفات الرئيسية' : 'Main category groups'}</h3><p className="text-xs text-[#5B554E]">{lang === 'ar' ? 'غيّر أسماء المجموعات بالعربية والإنجليزية، أضف مجموعات، وحدد التصنيفات التي تظهر داخل كل مجموعة.' : 'Rename groups in Arabic and English, add groups, and choose which categories appear in each group.'}</p></div>
+          <button type="button" onClick={() => updateDraft({ categoryRows: [...categoryRows, { id: `group-${crypto.randomUUID().slice(0, 8)}`, title: { ar: '', en: '' }, categoryIds: [], visible: true, order: categoryRows.length }] })} className="rounded-lg bg-[#141517] px-3 py-2 text-xs font-bold text-white">{lang === 'ar' ? 'إضافة مجموعة' : 'Add group'}</button>
+        </div>
+        {categoryRows.map((row) => <div key={row.id} className="grid gap-2 rounded-xl border border-[#DCD7CB] bg-white p-3 md:grid-cols-[1fr_1fr_1.4fr_auto]">
+          <input value={row.title.ar} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, ar: event.target.value } } : item) })} placeholder="اسم المجموعة بالعربية" aria-label="اسم المجموعة بالعربية" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
+          <input dir="ltr" value={row.title.en} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, title: { ...item.title, en: event.target.value } } : item) })} placeholder="Group name in English" aria-label="Group name in English" className="rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs" />
+          <select multiple value={row.categoryIds} aria-label={lang === 'ar' ? 'التصنيفات داخل المجموعة' : 'Categories in this group'} onChange={(event) => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, categoryIds: Array.from(event.target.selectedOptions).map((option) => option.value) } : item) })} className="min-h-24 rounded-lg border border-[#CBC5B7] px-3 py-2 text-xs">{availableGroupCategories.map((item) => <option key={item.id} value={item.id}>{item.label[lang]}</option>)}</select>
+          <div className="flex flex-col gap-1"><button type="button" onClick={() => updateDraft({ categoryRows: categoryRows.map((item) => item.id === row.id ? { ...item, visible: !item.visible } : item) })} className="rounded-lg border border-[#DCD7CB] px-2 py-1 text-[10px] font-bold">{row.visible ? (lang === 'ar' ? 'إخفاء' : 'Hide') : (lang === 'ar' ? 'إظهار' : 'Show')}</button><button type="button" onClick={() => updateDraft({ categoryRows: categoryRows.filter((item) => item.id !== row.id) })} className="rounded-lg border border-red-200 px-2 py-1 text-[10px] font-bold text-red-700">{lang === 'ar' ? 'حذف' : 'Delete'}</button></div>
+        </div>)}
+        <p className="text-[11px] text-[#6B716C]">{lang === 'ar' ? 'في قائمة التصنيفات المتعددة اضغط Ctrl (أو Command) لاختيار أكثر من تصنيف.' : 'In the multi-select list, hold Ctrl (or Command) to select multiple categories.'}</p>
       </div>
 
       <div className="rounded-2xl border border-[#DCD7CB] bg-[#FCFBF8] p-5 space-y-3">
