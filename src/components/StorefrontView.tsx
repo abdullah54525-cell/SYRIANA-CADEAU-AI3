@@ -476,7 +476,7 @@ export function StorefrontView({
     setAudience('all');
     setSelectedStoreFilter(storeId || 'all');
     setShowInlineStorefront(true);
-    setDrillLevel('governorates');
+    setDrillLevel('city_stores');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -493,7 +493,7 @@ export function StorefrontView({
     setSelectedCategory(cat);
     setAudience('all');
     setShowInlineStorefront(true);
-    setDrillLevel('governorates');
+    setDrillLevel('city_stores');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -530,6 +530,7 @@ export function StorefrontView({
         platformCatalog={platformCatalog}
         onSelectGovernorate={handleEnterGovernorate}
         onChooseCategory={handleQuickOpenDivision}
+        onChooseStore={handleOpenStoreArea}
         onAddToBag={onAddToBag}
       />
     );
