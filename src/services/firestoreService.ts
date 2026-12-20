@@ -815,26 +815,38 @@ export function subscribePlatformCatalog(onData: (config: PlatformCatalogConfig)
 }
 
 export async function savePlatformCatalog(config: PlatformCatalogConfig): Promise<void> {
-  const ref = doc(db, 'platformConfig', 'catalog');
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('يجب تسجيل الدخول بحساب المالك أو موظف لديه صلاحية إدارة الكتالوج.');
+  }
+
+  const apiUrl = (import.meta.env.VITE_ORDER_API_URL || 'https://syriana-cadeau-order-api-mhwe.onrender.com')
+    .trim()
+    .replace(/\\/$/, '');
   try {
-    if (!auth.currentUser) {
-      throw new Error('يجب تسجيل الدخول بحساب المالك أو موظف لديه صلاحية إدارة الكتالوج.');
-    }
-    await setDoc(
-      ref,
-      {
-        ...config,
-        updatedBy: auth.currentUser.email || OWNER_DISPLAY_EMAIL,
-        updatedAt: serverTimestamp(),
+    const token = await user.getIdToken();
+    const response = await fetch(`${apiUrl}/v1/platform/catalog`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
       },
-      { merge: true }
-    );
-    const saved = await getDoc(ref);
-    if (!saved.exists()) {
-      throw new Error('لم يتم العثور على إعدادات الكتالوج بعد الحفظ. أعد المحاولة وتحقق من صلاحيات Firestore.');
+      body: JSON.stringify({ config }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string; saved?: boolean };
+    if (!response.ok || result.saved !== true) {
+      const code = typeof result.error === 'string' ? result.error : 'CATALOG_SAVE_FAILED';
+      if (code === 'CATALOG_WRITE_FORBIDDEN') {
+        throw new Error('رفض الخادم حفظ الكتالوج: تحقق من بريد المالك الموثق أو صلاحية إدارة الكتالوج للموظف.');
+      }
+      if (code === 'CATALOG_CONFIG_TOO_LARGE') {
+        throw new Error('حجم إعدادات الكتالوج كبير جداً. قلّل عدد الصور أو البنرات ثم أعد المحاولة.');
+      }
+      throw new Error(code);
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'platformConfig/catalog');
+    if (error instanceof Error) throw error;
+    throw new Error('تعذر الاتصال بخدمة حفظ إعدادات المنصة.');
   }
 }
 
