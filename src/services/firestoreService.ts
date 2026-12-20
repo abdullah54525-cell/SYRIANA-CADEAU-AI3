@@ -448,7 +448,7 @@ export async function registerMerchantStore(params: {
       governorateId: storeDoc.governorateId,
       city: storeDoc.city,
       category: storeDoc.category,
-      isVisible: false,
+      isVisible: Boolean(params.autoApprove),
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
