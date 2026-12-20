@@ -372,7 +372,7 @@ export function OwnerAdminPortal({
     }
   };
 
-  // Keep this permission-driven tab reset above all conditional returns.
+  // Keep this permission-driven tab reset effect above all conditional returns.
   useEffect(() => {
     const canSeeActiveTab =
       activeTab === 'overview' ||
