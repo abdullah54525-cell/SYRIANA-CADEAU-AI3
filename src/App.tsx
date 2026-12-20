@@ -34,6 +34,7 @@ import {
   Language,
   StaffPermission,
   StoreProduct,
+  PublicStoreDirectoryEntry,
   UserProfile,
   PlatformCatalogConfig,
 } from './types';
