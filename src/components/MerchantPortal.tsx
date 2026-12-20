@@ -362,7 +362,7 @@ export function MerchantPortal({
       setMerchantFeedback(lang === 'ar' ? 'يرجى إدخال اسم المتجر واسم المالك ورقم الهاتف والمدينة ورفع صورة المتجر.' : 'Enter the store name, owner name, phone number, city, and store image.');
       return;
     }
-    if (merchantSections.length > 0 && !categorySectionId) {
+    if (merchantSections.length === 0 || !categorySectionId) {
       setMerchantFeedback(lang === 'ar' ? 'اختر قسم الكاتجوري الذي يتبعه متجرك.' : 'Select the category section for your store.');
       return;
     }
@@ -1116,7 +1116,7 @@ export function MerchantPortal({
             </div>
             <div>
               <label className="block text-xs font-medium text-[#5B554E] mb-1">{lang === 'ar' ? 'قسم الكاتجوري' : 'Category section'}</label>
-              <select value={categorySectionId} onChange={(e) => setCategorySectionId(e.target.value)} className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg" required={merchantSections.length > 0}>
+              <select value={categorySectionId} onChange={(e) => setCategorySectionId(e.target.value)} className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg" required>
                 <option value="">{merchantSections.length ? (lang === 'ar' ? 'اختر القسم' : 'Select a section') : (lang === 'ar' ? 'لا توجد أقسام فرعية بعد' : 'No sections configured yet')}</option>
                 {merchantSections.map((section) => <option key={section.id} value={section.id}>{section.label[lang]}</option>)}
               </select>
