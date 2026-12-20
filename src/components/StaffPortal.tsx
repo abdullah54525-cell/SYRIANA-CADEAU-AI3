@@ -885,10 +885,12 @@ export function StaffPortal({
               <PlatformContentPanel
                 lang={lang}
                 stores={stores}
+                products={products}
                 content={{
                   banners: platformCatalog.banners || [],
                   featuredStores: platformCatalog.featuredStores || [],
                   offers: platformCatalog.offers || [],
+                  offerGroups: platformCatalog.offerGroups || [],
                 }}
                 onSave={async (next) => {
                   await onSavePlatformCatalog({
@@ -896,6 +898,7 @@ export function StaffPortal({
                     banners: next.banners,
                     featuredStores: next.featuredStores,
                     offers: next.offers,
+                    offerGroups: next.offerGroups,
                   });
                 }}
               />
