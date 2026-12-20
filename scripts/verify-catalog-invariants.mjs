@@ -51,6 +51,9 @@ assert.match(media, /MAX_IMAGE_BYTES = 5 \* 1024 \* 1024/, 'Image upload size mu
 assert.match(panel, /const categoryRows = draft\.categoryRows \?\? DEFAULT_CATEGORY_ROWS/, 'An intentionally empty group list must remain empty instead of recreating default groups.');
 assert.match(panel, /const next = \{ \.\.\.draft, categoryRows: categoryRows\.filter\(\(item\) => item\.id !== row\.id\) \}; void persistConfig\(next/, 'Deleting a display group must persist the deletion immediately.');
 assert.match(panel, /const saved = await onImage\(image\);[\s\S]*?if \(saved === false\) return/, 'Image upload must not report success when saving its URL failed.');
+assert.match(panel, /cityOriginalNames/, 'City editing must retain the original persisted Arabic and English names.');
+assert.match(panel, /onRenameCity\?\.\(selectedGov\.id, \[original\.ar, original\.en\], nextCity\.ar\)/, 'Renaming a city must update linked records using the original persisted city names.');
+assert.match(panel, /if \(!saved\)[\s\S]*?onRenameCity\?\.\(selectedGov\.id, \[nextCity\.ar\], original\.ar\)/, 'A failed catalog save must attempt to roll back linked city records.');
 const contentPanel = fs.readFileSync('src/components/PlatformContentPanel.tsx', 'utf8');
 assert.match(contentPanel, /offerGroups: content\.offerGroups \|\| \[\]/, 'Deleting the last offer group must not recreate a default group.');
 assert.match(contentPanel, /const next = \{ \.\.\.draft, offerGroups: \(draft\.offerGroups \|\| \[\]\)\.filter\(\(item\) => item\.id !== group\.id\) \};[\s\S]*?onSave\(next\)/, 'Offer-group deletion must be committed to Firestore.');
