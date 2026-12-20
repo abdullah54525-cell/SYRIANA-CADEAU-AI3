@@ -1614,6 +1614,8 @@ export function OwnerAdminPortal({
                       {(platformCatalog.governorateNames?.[st.governorateId]?.[lang] || SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang])} ({st.city}) ·{' '}
                       {STORE_CATEGORY_LABELS[st.category]?.[lang] || platformCatalog?.customCategories?.find((category) => category.id === st.category)?.label?.[lang] || st.category} · {st.phone}
                     </div>
+                    <div className="text-[11px] text-[#5B554E]">{st.email} · {lang === 'ar' ? 'السجل التجاري' : 'Commercial registry'}: {st.commercialRegistry || '—'} · {lang === 'ar' ? 'رقم الهوية' : 'ID'}: {st.nationalId || '—'}</div>
+                    <div className="text-[10px] font-semibold ${st.status === 'pending' ? 'text-amber-700' : st.status === 'approved' ? 'text-[#007A3D]' : 'text-red-700'}">{st.status === 'pending' ? (lang === 'ar' ? 'بانتظار الاعتماد' : 'Pending approval') : st.status === 'approved' ? (lang === 'ar' ? 'معتمد' : 'Approved') : (lang === 'ar' ? 'معلق' : 'Suspended')}</div>
                     <div className="text-[11px] font-mono-code text-[#7D756C]">
                       (lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')
                     </div>
@@ -1673,7 +1675,7 @@ export function OwnerAdminPortal({
                 ))}</div>
               </section>
               <section className="rounded-xl border border-[#C6DDD1] bg-[#F8FBF9] p-3">
-                <h3 className="mb-2 font-bold text-sm text-[#073B21]">{lang === 'ar' ? `المتاجر المعتمدة (${stores.filter((st) => st.status !== 'pending').length})` : `Approved stores (${stores.filter((st) => st.status === 'approved').length})`}</h3>
+                <h3 className="mb-2 font-bold text-sm text-[#073B21]">{lang === 'ar' ? `المتاجر المعتمدة والمعلقة (${stores.filter((st) => st.status !== 'pending').length})` : `Approved stores (${stores.filter((st) => st.status === 'approved').length})`}</h3>
                 <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status !== 'pending').map((st) => (
                 <div
                   key={st.storeId}
