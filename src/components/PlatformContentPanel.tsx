@@ -51,7 +51,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
   );
 
   const save = async () => {
-    const invalidOffer = draft.offers.find((offer) => offer.active && (!offer.storeId || !offer.productId || !products.some((product) => product.productId === offer.productId && product.storeId === offer.storeId) || (!offer.beforeImage && !offer.afterImage) || !offer.titleAr.trim() || !offer.titleEn.trim()));
+    const invalidOffer = draft.offers.find((offer) => offer.active && (!offer.storeId || !offer.productId || !products.some((product) => product.productId === offer.productId && product.storeId === offer.storeId) || (!offer.image && !offer.beforeImage && !offer.afterImage) || !offer.titleAr.trim() || !offer.titleEn.trim()));
     if (invalidOffer) {
       setMessage(ar ? 'كل عرض منشور يحتاج متجراً معتمداً ومنتجاً تابعاً له وعنواناً عربياً وإنجليزياً وصورة واحدة على الأقل.' : 'Every active offer needs an approved store, one of its products, bilingual title and at least one image.');
       return;
@@ -66,7 +66,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
     const imageUrls = [
       ...draft.banners.map((item) => item.image),
       ...draft.featuredStores.map((item) => item.image),
-      ...draft.offers.flatMap((item) => [item.beforeImage, item.afterImage]),
+      ...draft.offers.flatMap((item) => [item.image || '', item.beforeImage || '', item.afterImage || '']),
     ].filter(Boolean);
     if (imageUrls.some((url) => !/^https:\/\//i.test(url))) {
       setBusy(false);
@@ -433,6 +433,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                     titleEn: '',
                     priceUSD: 0,
                     compareAtUSD: 0,
+                    image: '',
                     beforeImage: '',
                     afterImage: '',
                     active: true,
@@ -549,10 +550,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                   />
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {imageField(ar ? 'صورة قبل' : 'Before image', offer.beforeImage, (image) => updateOffer(offer.id, { beforeImage: image }), `${offer.id}-before`)}
-                {imageField(ar ? 'صورة بعد' : 'After image', offer.afterImage, (image) => updateOffer(offer.id, { afterImage: image }), `${offer.id}-after`)}
-              </div>
+              {imageField(ar ? 'صورة العرض' : 'Offer image', offer.image || offer.afterImage || offer.beforeImage || '', (image) => updateOffer(offer.id, { image, beforeImage: '', afterImage: '' }), `${offer.id}-image`)}
             </div>
           ))}
         </div>
