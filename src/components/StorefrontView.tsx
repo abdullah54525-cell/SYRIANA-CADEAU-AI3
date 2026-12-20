@@ -1701,7 +1701,7 @@ export function StorefrontView({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div id="store-products-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredProducts.map((product) => {
                 const hasSizes = Boolean(product.sizes && product.sizes.length > 0);
                 const chosenSize = hasSizes
