@@ -155,7 +155,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={(event) => void upload(event.target.files?.[0], entityId, onChange)}
+            onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; void upload(file, entityId, onChange); }}
           />
         </label>
         <button
