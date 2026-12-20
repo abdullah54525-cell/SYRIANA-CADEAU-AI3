@@ -27,6 +27,7 @@ import {
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
   reassignStoresToCategory,
+  renameGovernorateCity,
 } from '../services/firestoreService';
 import {
   AppUser,
@@ -91,6 +92,7 @@ export function StaffPortal({
   const [activationBusy, setActivationBusy] = useState(false);
   const [activationMsg, setActivationMsg] = useState('');
   const [showContentPanel, setShowContentPanel] = useState(false);
+  const [catalogMode, setCatalogMode] = useState<'governorates' | 'display' | 'designs'>('governorates');
   const [stores, setStores] = useState<Store[]>([]);
   const [orders, setOrders] = useState<GiftOrder[]>([]);
   const [issues, setIssues] = useState<SupportIssue[]>([]);
@@ -881,34 +883,15 @@ export function StaffPortal({
             </button>
           </div>
           {showContentPanel && (
-            <div className="space-y-8">
-              <PlatformContentPanel
-                lang={lang}
-                stores={stores}
-                products={products}
-                content={{
-                  banners: platformCatalog.banners || [],
-                  featuredStores: platformCatalog.featuredStores || [],
-                  offers: platformCatalog.offers || [],
-                  offerGroups: platformCatalog.offerGroups || [],
-                }}
-                onSave={async (next) => {
-                  await onSavePlatformCatalog({
-                    ...platformCatalog,
-                    banners: next.banners,
-                    featuredStores: next.featuredStores,
-                    offers: next.offers,
-                    offerGroups: next.offerGroups,
-                  });
-                }}
-              />
-              <PlatformCatalogPanel
-                lang={lang}
-                config={platformCatalog}
-                stores={stores}
-                onReassignStores={async (storeIds, categoryId) => { if (!isOwner) throw new Error(lang === 'ar' ? 'نقل المتاجر بين الأقسام متاح للمالك فقط.' : 'Only the owner can move stores between categories.'); await reassignStoresToCategory(storeIds, categoryId); }}
-                onSave={onSavePlatformCatalog}
-              />
+            <div className="space-y-5">
+              <div className="flex flex-wrap gap-2 rounded-xl border border-[#DCD7CB] bg-white p-2">
+                <button type="button" onClick={() => setCatalogMode('governorates')} className={`rounded-lg px-3 py-2 text-xs font-bold ${catalogMode === 'governorates' ? 'bg-[#007A3D] text-white' : 'bg-[#F4F2EC] text-[#33463E]'}`}>{lang === 'ar' ? 'المحافظات والمدن' : 'Governorates & Cities'}</button>
+                <button type="button" onClick={() => setCatalogMode('display')} className={`rounded-lg px-3 py-2 text-xs font-bold ${catalogMode === 'display' ? 'bg-[#007A3D] text-white' : 'bg-[#F4F2EC] text-[#33463E]'}`}>{lang === 'ar' ? 'مجموعات عرض التطبيق' : 'App Display Groups'}</button>
+                <button type="button" onClick={() => setCatalogMode('designs')} className={`rounded-lg px-3 py-2 text-xs font-bold ${catalogMode === 'designs' ? 'bg-[#007A3D] text-white' : 'bg-[#F4F2EC] text-[#33463E]'}`}>{lang === 'ar' ? 'تصاميم التطبيق والعروض' : 'App Designs & Offers'}</button>
+              </div>
+              {catalogMode === 'governorates' && <PlatformCatalogPanel mode="governorates" lang={lang} config={platformCatalog} stores={stores} onRenameCity={renameGovernorateCity} onReassignStores={async (storeIds, categoryId) => { if (!isOwner) throw new Error(lang === 'ar' ? 'نقل المتاجر بين الأقسام متاح للمالك فقط.' : 'Only the owner can move stores between categories.'); await reassignStoresToCategory(storeIds, categoryId); }} onSave={onSavePlatformCatalog} />}
+              {catalogMode === 'display' && <PlatformCatalogPanel mode="display" lang={lang} config={platformCatalog} stores={stores} onReassignStores={async (storeIds, categoryId) => { if (!isOwner) throw new Error(lang === 'ar' ? 'نقل المتاجر بين الأقسام متاح للمالك فقط.' : 'Only the owner can move stores between categories.'); await reassignStoresToCategory(storeIds, categoryId); }} onSave={onSavePlatformCatalog} />}
+              {catalogMode === 'designs' && <div className="space-y-8"><PlatformCatalogPanel mode="design" lang={lang} config={platformCatalog} stores={stores} onSave={onSavePlatformCatalog} /><PlatformContentPanel lang={lang} stores={stores} products={products} content={{ banners: platformCatalog.banners || [], featuredStores: platformCatalog.featuredStores || [], offers: platformCatalog.offers || [], offerGroups: platformCatalog.offerGroups || [] }} onSave={async (next) => { await onSavePlatformCatalog({ ...platformCatalog, banners: next.banners, featuredStores: next.featuredStores, offers: next.offers, offerGroups: next.offerGroups }); }} /></div>}
             </div>
           )}
         </div>
