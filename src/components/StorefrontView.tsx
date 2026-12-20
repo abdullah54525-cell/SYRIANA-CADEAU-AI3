@@ -312,9 +312,10 @@ export function StorefrontView({
     [platformCatalog?.banners]
   );
   const activeOffers = useMemo(
-    () => (platformCatalog?.offers || []).filter((offer) => offer.active),
-    [platformCatalog?.offers]
+    () => (platformCatalog?.offers || []).filter((offer) => offer.active && (!offer.governorateId || offer.governorateId === selectedGovernorate.id) && (!offer.city || !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, offer.city))),
+    [platformCatalog?.offers, selectedGovernorate.id, selectedCityObj]
   );
+  const activeOfferGroups = useMemo(() => (platformCatalog?.offerGroups || [{ id: 'offers-default', titleAr: 'عروض مميزة', titleEn: 'Featured Offers', active: true, order: 0 }]).filter((group) => group.active).sort((a, b) => a.order - b.order), [platformCatalog?.offerGroups]);
   const activeFeaturedStores = useMemo(
     () => (platformCatalog?.featuredStores || []).filter((item) => item.active),
     [platformCatalog?.featuredStores]
@@ -917,92 +918,28 @@ export function StorefrontView({
             </div>
           </section>
 
-          {/* Offers published by the owner / admin / staff from the dashboard */}
-          {activeOffers.length > 0 && (
-            <section className="rounded-[28px] border border-[#e4c66b]/50 bg-[linear-gradient(135deg,rgba(255,250,235,0.98),rgba(214,235,222,0.96))] p-4 sm:p-6 space-y-4 shadow-[0_16px_38px_rgba(13,93,67,0.16)]">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
-                    <BadgePercent className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{lang === 'ar' ? 'عروض الأسبوع' : 'Weekly offers'}</span>
-                  </div>
-                  <h2 className="mt-2 font-display text-xl sm:text-2xl font-bold text-[#16241E]">
-                    {lang === 'ar' ? 'قبل وبعد — عروض مختارة من متاجرنا' : 'Before & after — picked offers from our stores'}
-                  </h2>
-                  <p className="mt-1 text-xs text-[#5A6B63]">
-                    {lang === 'ar'
-                      ? 'العروض ينزّلها المالك والآدمن والموظفون فقط، وكل عرض مرتبط بالمتجر الذي قدّمه.'
-                      : 'Published by the owner, admins and staff only, each offer tied to the store that made it.'}
-                  </p>
+          {/* Store-linked offers are scoped to the customer's selected governorate and city. */}
+          {activeOfferGroups.map((group) => {
+            const groupOffers = activeOffers.filter((offer) => (offer.groupId || 'offers-default') === group.id);
+            if (!groupOffers.length) return null;
+            return (
+              <section key={group.id} className="rounded-[28px] border border-[#e4c66b]/50 bg-[linear-gradient(135deg,rgba(255,250,235,0.98),rgba(214,235,222,0.96))] p-4 sm:p-6 space-y-4 shadow-[0_16px_38px_rgba(13,93,67,0.16)]">
+                <div className="flex flex-wrap items-end justify-between gap-3"><div><div className="inline-flex items-center gap-2 rounded-full bg-[#0D5D43] px-3 py-1 text-[11px] font-bold text-white"><BadgePercent className="w-3.5 h-3.5" /><span>{lang === 'ar' ? 'عروض المتاجر' : 'Store offers'}</span></div><h2 className="mt-2 font-display text-xl sm:text-2xl font-bold text-[#16241E]">{lang === 'ar' ? group.titleAr : group.titleEn}</h2></div></div>
+                <div className="flex snap-x gap-4 overflow-x-auto pb-3">
+                  {groupOffers.map((offer) => {
+                    const discount = offer.compareAtUSD && offer.compareAtUSD > offer.priceUSD ? Math.round(((offer.compareAtUSD - offer.priceUSD) / offer.compareAtUSD) * 100) : 0;
+                    const offerProduct = liveAllProducts.find((product) => product.productId === offer.productId && product.storeId === offer.storeId && product.active && !product.storeSuspended);
+                    return <article key={offer.id} className="flex w-[250px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#e4d9b6] bg-white shadow-sm">
+                      <div className="grid grid-cols-2 gap-0.5 bg-[#EFEAD8]"><div className="relative aspect-square bg-[#E3EDE7]">{offer.beforeImage && <img src={offer.beforeImage} alt={`${offer.titleAr} قبل`} className="h-full w-full object-cover" />}<span className="absolute start-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white">{lang === 'ar' ? 'قبل' : 'Before'}</span></div><div className="relative aspect-square bg-[#E3EDE7]">{offer.afterImage && <img src={offer.afterImage} alt={`${offer.titleAr} بعد`} className="h-full w-full object-cover" />}<span className="absolute start-1.5 top-1.5 rounded-full bg-[#0D5D43] px-2 py-0.5 text-[10px] font-bold text-white">{lang === 'ar' ? 'بعد' : 'After'}</span>{discount > 0 && <span className="absolute end-1.5 top-1.5 rounded-full bg-[#CE1126] px-2 py-0.5 text-[10px] font-bold text-white">-{discount}%</span>}</div></div>
+                      <div className="flex flex-1 flex-col gap-2 p-3.5"><h3 className="line-clamp-2 text-sm font-bold text-[#16241E]">{lang === 'ar' ? offer.titleAr || offer.titleEn : offer.titleEn || offer.titleAr}</h3><p className="line-clamp-1 text-[11px] text-[#5A6B63]">{offer.storeName}</p><div className="mt-auto flex items-baseline gap-2"><strong className="text-lg font-bold text-[#0D5D43]">{formatMoney(offer.priceUSD, currency, lang)}</strong>{offer.compareAtUSD && offer.compareAtUSD > offer.priceUSD && <span className="text-xs text-[#9AA6A0] line-through">{formatMoney(offer.compareAtUSD, currency, lang)}</span>}</div>
+                        {offerProduct ? <button type="button" onClick={() => onAddToBag({ ...offerProduct, priceUSD: offer.priceUSD, titleAr: offer.titleAr || offerProduct.titleAr, titleEn: offer.titleEn || offerProduct.titleEn })} className="mt-2 rounded-full bg-[#0D5D43] px-3 py-2 text-xs font-bold text-white">{lang === 'ar' ? 'اطلب العرض' : 'Order offer'}</button> : offer.storeId ? <button type="button" onClick={() => handleOpenStoreArea(offer.storeId, offer.governorateId, offer.city)} className="mt-2 rounded-full border border-[#0D5D43] px-3 py-2 text-xs font-bold text-[#0D5D43]">{lang === 'ar' ? 'افتح المتجر' : 'Open store'}</button> : null}
+                      </div>
+                    </article>;
+                  })}
                 </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {activeOffers.slice(0, 4).map((offer) => {
-                  const discount =
-                    offer.compareAtUSD && offer.compareAtUSD > offer.priceUSD
-                      ? Math.round(((offer.compareAtUSD - offer.priceUSD) / offer.compareAtUSD) * 100)
-                      : 0;
-                  return (
-                    <article
-                      key={offer.id}
-                      className="overflow-hidden rounded-2xl border border-[#e4d9b6] bg-white shadow-sm flex flex-col"
-                    >
-                      <div className="grid grid-cols-2 gap-0.5 bg-[#EFEAD8]">
-                        <div className="relative aspect-square bg-[#E3EDE7]">
-                          {offer.beforeImage ? (
-                            <img src={offer.beforeImage} alt={`${offer.titleAr} قبل`} className="w-full h-full object-cover" />
-                          ) : null}
-                          <span className="absolute top-1.5 start-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white">
-                            {lang === 'ar' ? 'قبل' : 'Before'}
-                          </span>
-                        </div>
-                        <div className="relative aspect-square bg-[#E3EDE7]">
-                          {offer.afterImage ? (
-                            <img src={offer.afterImage} alt={`${offer.titleAr} بعد`} className="w-full h-full object-cover" />
-                          ) : null}
-                          <span className="absolute top-1.5 start-1.5 rounded-full bg-[#0D5D43] px-2 py-0.5 text-[10px] font-bold text-white">
-                            {lang === 'ar' ? 'بعد' : 'After'}
-                          </span>
-                          {discount > 0 && (
-                            <span className="absolute top-1.5 end-1.5 rounded-full bg-[#CE1126] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
-                              -{discount}%
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex flex-1 flex-col gap-2 p-3.5">
-                        <h3 className="text-sm font-bold text-[#16241E] line-clamp-2">
-                          {lang === 'ar' ? offer.titleAr || offer.titleEn : offer.titleEn || offer.titleAr}
-                        </h3>
-                        <p className="text-[11px] text-[#5A6B63] line-clamp-1">{offer.storeName}</p>
-                        <div className="mt-auto flex items-end justify-between gap-2">
-                          <div className="flex items-baseline gap-2">
-                            <strong className="text-lg font-bold text-[#0D5D43] tabular-nums">
-                              {formatMoney(offer.priceUSD, currency, lang)}
-                            </strong>
-                            {offer.compareAtUSD && offer.compareAtUSD > offer.priceUSD ? (
-                              <span className="text-xs text-[#9AA6A0] line-through tabular-nums">
-                                {formatMoney(offer.compareAtUSD, currency, lang)}
-                              </span>
-                            ) : null}
-                          </div>
-                          {offer.storeId && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenStoreArea(offer.storeId, offer.governorateId, offer.city)}
-                              className="rounded-full bg-[#0D5D43] px-3 py-1.5 text-[10px] font-bold text-white cursor-pointer"
-                            >
-                              {lang === 'ar' ? 'شوف العرض' : 'View offer'}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+              </section>
+            );
+          })}
 
           {/* Featured stores chosen by the owner / admin / staff */}
           {activeFeaturedStores.length > 0 && (
