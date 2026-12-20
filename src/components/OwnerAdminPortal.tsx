@@ -1598,8 +1598,10 @@ export function OwnerAdminPortal({
               </form>
             )}
 
-            <div className="divide-y divide-[#EAE7DF]">
-              {stores.map((st) => (
+            <div className="grid gap-4 xl:grid-cols-2">
+              <section className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
+                <h3 className="mb-2 font-bold text-sm text-amber-900">{lang === 'ar' ? `متاجر بانتظار الاعتماد (${pendingStores.length})` : `Pending approval (${pendingStores.length})`}</h3>
+                <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status === 'pending').map((st) => (
                 <div
                   key={st.storeId}
                   className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -1667,7 +1669,82 @@ export function OwnerAdminPortal({
                     </button>
                   </div>
                 </div>
-              ))}
+
+                ))}</div>
+              </section>
+              <section className="rounded-xl border border-[#C6DDD1] bg-[#F8FBF9] p-3">
+                <h3 className="mb-2 font-bold text-sm text-[#073B21]">{lang === 'ar' ? `المتاجر المعتمدة (${stores.filter((st) => st.status === 'approved').length})` : `Approved stores (${stores.filter((st) => st.status === 'approved').length})`}</h3>
+                <div className="divide-y divide-[#EAE7DF]">{stores.filter((st) => st.status === 'approved').map((st) => (
+                <div
+                  key={st.storeId}
+                  className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="font-semibold text-sm text-[#141517]">
+                      {st.storeName} · <span className="text-[#007A3D]">{st.ownerName}</span>
+                    </div>
+                    <div className="text-xs text-[#5B554E]">
+                      {SYRIAN_GOVERNORATES.find((g) => g.id === st.governorateId)?.name[lang]} ({st.city}) ·{' '}
+                      {STORE_CATEGORY_LABELS[st.category]?.[lang] || platformCatalog?.customCategories?.find((category) => category.id === st.category)?.label?.[lang] || st.category} · {st.phone}
+                    </div>
+                    <div className="text-[11px] font-mono-code text-[#7D756C]">
+                      (lang === 'ar' ? 'لا يوجد حساب بنكي معتمد' : 'No verified bank account')
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void updateStoreGovernance({
+                          storeId: st.storeId,
+                          status: st.status === 'approved' ? 'suspended' : 'approved',
+                          canPublishProducts: st.status !== 'approved',
+                          expressVerified: st.status !== 'approved',
+                        })
+                      }
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                        st.status === 'approved'
+                          ? 'bg-[#EAF4EE] text-[#007A3D]'
+                          : 'bg-[#007A3D] text-white'
+                      }`}
+                    >
+                      {st.status === 'approved'
+                        ? lang === 'ar'
+                          ? 'معتمد (تعليق)'
+                          : 'Approved (Suspend)'
+                        : lang === 'ar'
+                          ? 'اعتماد المتجر الآن'
+                          : 'Approve Store'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatementTargetStoreId(st.storeId);
+                        setStatementOpen(true);
+                      }}
+                      className="px-3 py-1.5 text-xs font-medium bg-[#EAE7DF] text-[#141517] rounded-lg cursor-pointer"
+                    >
+                      {lang === 'ar' ? 'كشف حساب المتجر' : 'Statement'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
+                          void removeStoreByStaffOrOwner(st.storeId);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#CE1126] bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer"
+                      aria-label={lang === 'ar' ? 'حذف المتجر نهائياً' : 'Delete store permanently'}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                ))}</div>
+              </section>
             </div>
           </div>
         </div>
