@@ -1078,7 +1078,7 @@ export function MerchantPortal({
                   <option key={g.id} value={g.id}>
                     {g.name[lang]}
                   </option>
-                ))}
+                ); })}
               </select>
             </div>
 
