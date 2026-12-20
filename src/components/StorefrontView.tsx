@@ -315,7 +315,7 @@ export function StorefrontView({
     () => (platformCatalog?.offers || []).filter((offer) => offer.active && (!offer.governorateId || offer.governorateId === selectedGovernorate.id) && (!offer.city || !selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, offer.city))),
     [platformCatalog?.offers, selectedGovernorate.id, selectedCityObj]
   );
-  const activeOfferGroups = useMemo(() => (platformCatalog?.offerGroups || [{ id: 'offers-default', titleAr: 'عروض مميزة', titleEn: 'Featured Offers', active: true, order: 0 }]).filter((group) => group.active).sort((a, b) => a.order - b.order), [platformCatalog?.offerGroups]);
+  const activeOfferGroups = useMemo(() => (platformCatalog?.offerGroups?.length ? platformCatalog.offerGroups : [{ id: 'offers-default', titleAr: 'عروض مميزة', titleEn: 'Featured Offers', active: true, order: 0 }]).filter((group) => group.active).sort((a, b) => a.order - b.order), [platformCatalog?.offerGroups]);
   const activeFeaturedStores = useMemo(
     () => (platformCatalog?.featuredStores || []).filter((item) => { if (!item.active) return false; if (!item.storeId) return true; const store = publicStores.find((entry) => entry.storeId === item.storeId); return !store || (store.governorateId === selectedGovernorate.id && (!selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))); }),
     [platformCatalog?.featuredStores, publicStores, selectedGovernorate.id, selectedCityObj]
