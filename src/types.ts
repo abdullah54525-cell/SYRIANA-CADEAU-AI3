@@ -158,6 +158,8 @@ export interface Store {
   governorateId: string;
   city: string;
   category: StoreCategory | string;
+  categorySectionId?: string;
+  storeImageUrl?: string;
   status: 'pending' | 'approved' | 'suspended';
   canPublishProducts: boolean;
   expressVerified: boolean;
@@ -175,6 +177,8 @@ export interface PublicStoreDirectoryEntry {
   governorateId: string;
   city: string;
   category: StoreCategory | string;
+  categorySectionId?: string;
+  storeImageUrl?: string;
   isVisible: boolean;
   updatedAt?: unknown;
 }
