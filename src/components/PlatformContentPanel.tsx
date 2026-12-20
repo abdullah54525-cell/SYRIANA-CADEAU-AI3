@@ -259,6 +259,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                   />
                   {ar ? 'مفعّل' : 'Active'}
                 </label>
+                <button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{ar ? 'حفظ' : 'Save'}</button>
                 <button
                   type="button"
                   onClick={() =>
@@ -345,6 +346,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                     />
                     {ar ? 'مفعّل' : 'Active'}
                   </label>
+                  <button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{ar ? 'حفظ' : 'Save'}</button>
                   <button
                     type="button"
                     onClick={() =>
@@ -475,6 +477,7 @@ export function PlatformContentPanel({ lang, content, stores, products, onSave }
                     />
                     {ar ? 'مفعّل' : 'Active'}
                   </label>
+                  <button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#007A3D] px-2 py-1 text-[10px] font-bold text-white">{ar ? 'حفظ' : 'Save'}</button>
                   <button
                     type="button"
                     onClick={() =>
