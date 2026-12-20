@@ -738,6 +738,26 @@ export async function purgeLegacyBankAccountData(): Promise<{ privateAccounts: n
 }
 
 // --- Staff & Owner Governance ---
+export async function syncPublicStoreDirectory(stores: Store[]): Promise<void> {
+  if (!isOwnerEmail(auth.currentUser?.email) || stores.length === 0) return;
+  for (let offset = 0; offset < stores.length; offset += 400) {
+    const batch = writeBatch(db);
+    stores.slice(offset, offset + 400).forEach((store) => {
+      batch.set(doc(db, 'storePublicProfiles', store.storeId), {
+        storeId: store.storeId,
+        ownerUid: store.ownerUid,
+        storeName: store.storeName,
+        governorateId: store.governorateId,
+        city: store.city,
+        category: store.category,
+        isVisible: store.status === 'approved' && store.canPublishProducts === true,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    });
+    await batch.commit();
+  }
+}
+
 export function subscribePublicStores(onData: (stores: PublicStoreDirectoryEntry[]) => void): () => void {
   const q = query(collection(db, 'storePublicProfiles'), limit(500));
   return onSnapshot(q, (snap) => {
