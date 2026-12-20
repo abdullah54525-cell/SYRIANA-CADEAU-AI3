@@ -12,6 +12,18 @@ async function openCleanHome(page: import('@playwright/test').Page) {
 }
 
 test.describe('التنقل من القسم إلى المحافظة', () => {
+  test('يُظهر قائمة المدن عمودياً ويُبرز مدينة المركز بعد اختيار المحافظة', async ({ page }) => {
+    await openCleanHome(page);
+
+    await page.locator('button').filter({ hasText: 'دمشق' }).first().click();
+
+    const citySelector = page.locator('#governorate-city-selector');
+    await expect(citySelector).toBeVisible();
+    await expect(citySelector.getByRole('heading', { name: 'اختر مدينة التوصيل' })).toBeVisible();
+    await expect(citySelector.locator('button[aria-pressed="true"]')).toHaveCount(1);
+    await expect(citySelector.locator('button[aria-pressed="true"]')).toContainText('دمشق');
+  });
+
   test('يحفظ قسم المطاعم بعد اختيار دمشق ويفتح شاشة المتاجر', async ({ page }) => {
     await openCleanHome(page);
 
