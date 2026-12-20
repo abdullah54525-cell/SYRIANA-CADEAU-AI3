@@ -317,8 +317,8 @@ export function StorefrontView({
   );
   const activeOfferGroups = useMemo(() => (platformCatalog?.offerGroups || [{ id: 'offers-default', titleAr: 'عروض مميزة', titleEn: 'Featured Offers', active: true, order: 0 }]).filter((group) => group.active).sort((a, b) => a.order - b.order), [platformCatalog?.offerGroups]);
   const activeFeaturedStores = useMemo(
-    () => (platformCatalog?.featuredStores || []).filter((item) => item.active),
-    [platformCatalog?.featuredStores]
+    () => (platformCatalog?.featuredStores || []).filter((item) => { if (!item.active) return false; if (!item.storeId) return true; const store = publicStores.find((entry) => entry.storeId === item.storeId); return !store || (store.governorateId === selectedGovernorate.id && (!selectedCityObj || isDeliveryCityMatch(selectedGovernorate.id, selectedCityObj.ar, store.city))); }),
+    [platformCatalog?.featuredStores, publicStores, selectedGovernorate.id, selectedCityObj]
   );
   const currentBanner = activeBanners.length > 0 ? activeBanners[bannerIndex % activeBanners.length] : null;
 
@@ -961,7 +961,7 @@ export function StorefrontView({
                     key={item.id}
                     type="button"
                     onClick={() => item.storeId && handleOpenStoreArea(item.storeId)}
-                    className="group overflow-hidden rounded-2xl border border-[#DCE5DF] bg-[#F8FBF9] text-start transition-all cursor-pointer hover:border-[#0D5D43] hover:-translate-y-0.5"
+                    className="group w-[220px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#DCE5DF] bg-[#F8FBF9] text-start transition-all cursor-pointer hover:border-[#0D5D43] hover:-translate-y-0.5"
                   >
                     <div className="aspect-[4/3] bg-[#E3EDE7] overflow-hidden">
                       {item.image ? (
