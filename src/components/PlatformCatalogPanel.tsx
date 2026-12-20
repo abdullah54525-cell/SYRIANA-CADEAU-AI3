@@ -41,7 +41,8 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
   const [newHeroTitleEn, setNewHeroTitleEn] = useState('');
   const [newHeroSubtitle, setNewHeroSubtitle] = useState('');
   const [newHeroSubtitleEn, setNewHeroSubtitleEn] = useState('');
-  const [occasionText, setOccasionText] = useState('');
+  const [occasionText, setOccasionText] = useState<string | null>(null);
+  const [occasionTextEn, setOccasionTextEn] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -228,9 +229,15 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
     if (await persistConfig(next, lang === 'ar' ? 'تمت إضافة البنر وحفظه.' : 'Banner added and saved.')) { setNewHeroImage(''); setNewHeroTitle(''); setNewHeroTitleEn(''); setNewHeroSubtitle(''); setNewHeroSubtitleEn(''); }
   };
 
-  const setOccasions = (value: string) => {
-    setOccasionText(value);
-    updateDraft({ occasionItems: value.split('\n').map((label) => label.trim()).filter(Boolean).map((label, index) => ({ id: `occasion-${index}`, label: { ar: label, en: label }, visible: true, order: index })) });
+  const setOccasions = (value: string, locale: 'ar' | 'en') => {
+    if (locale === 'ar') setOccasionText(value); else setOccasionTextEn(value);
+    const lines = value.split('\n').map((label) => label.trim());
+    const current = (draft.occasionItems || []).slice().sort((a, b) => a.order - b.order);
+    const arLines = locale === 'ar' ? lines : current.map((item) => item.label.ar);
+    const enLines = locale === 'en' ? lines : current.map((item) => item.label.en);
+    const count = Math.max(arLines.length, enLines.length);
+    const items = Array.from({ length: count }, (_, index) => ({ id: current[index]?.id || `occasion-${index}`, label: { ar: arLines[index] || enLines[index] || '', en: enLines[index] || arLines[index] || '' }, visible: true, order: index })).filter((item) => item.label.ar || item.label.en);
+    updateDraft({ occasionItems: items });
   };
 
   const removeCustomCategory = async (categoryId: string) => {
@@ -275,7 +282,7 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
             
             <button type="button" onClick={() => void addHeroSlide()} className="rounded-lg bg-[#007A3D] px-3 py-2 text-xs font-bold text-white cursor-pointer">إضافة شريحة</button>
           </div>
-          <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3"><h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'شريط المناسبات' : 'Occasions ticker'}</h3><p className="text-[11px] text-[#5B554E]">اكتب مناسبة واحدة في كل سطر، دون مطاعم أو خدمات.</p><textarea value={occasionText || (draft.occasionItems || []).sort((a, b) => a.order - b.order).map((item) => item.label[lang]).join('\n')} onChange={(event) => setOccasions(event.target.value)} rows={9} className="w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs leading-6" placeholder="هدايا التخرج\nهدايا أعياد الزواج\nهدايا المواليد" /></div>
+          <div className="rounded-xl border border-[#DCD7CB] bg-white p-4 space-y-3"><h3 className="text-sm font-bold text-[#16241E]">{lang === 'ar' ? 'الشريط المتحرك' : 'Rotating ticker'}</h3><p className="text-[11px] text-[#5B554E]">{lang === 'ar' ? 'أضف أو احذف أو عدّل عبارة في كل سطر، مع ترجمتها الإنجليزية.' : 'Add, remove or edit one phrase per line in both languages.'}</p><label className="block text-xs font-bold">العبارات بالعربية<textarea value={occasionText ?? (draft.occasionItems || []).slice().sort((a, b) => a.order - b.order).map((item) => item.label.ar).join('\n')} onChange={(event) => setOccasions(event.target.value, 'ar')} rows={6} className="mt-1 w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs leading-6" placeholder="هدايا التخرج\nهدايا أعياد الزواج\nهدايا المواليد" /></label><label className="block text-xs font-bold">Ticker phrases in English<textarea dir="ltr" value={occasionTextEn ?? (draft.occasionItems || []).slice().sort((a, b) => a.order - b.order).map((item) => item.label.en).join('\n')} onChange={(event) => setOccasions(event.target.value, 'en')} rows={6} className="mt-1 w-full rounded-lg border border-[#CBC5B7] bg-[#F4F2EC] px-3 py-2 text-xs leading-6" placeholder="Graduation gifts\nAnniversary gifts\nNew baby gifts" /></label></div>
         </div>}
 
         {mode === 'governorates' && <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
