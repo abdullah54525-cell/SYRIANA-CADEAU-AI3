@@ -769,21 +769,33 @@ export function subscribePlatformCatalog(onData: (config: PlatformCatalogConfig)
   return onSnapshot(
     ref,
     (snap) => onData(snap.exists() ? ({ ...EMPTY_PLATFORM_CATALOG, ...snap.data() } as PlatformCatalogConfig) : EMPTY_PLATFORM_CATALOG),
-    () => onData(EMPTY_PLATFORM_CATALOG)
+    (error) => {
+      // Keep the last known catalog in the UI; replacing it with an empty object
+      // would make saved cities, category names and images appear to disappear.
+      console.error('Platform catalog subscription failed:', error);
+    }
   );
 }
 
 export async function savePlatformCatalog(config: PlatformCatalogConfig): Promise<void> {
+  const ref = doc(db, 'platformConfig', 'catalog');
   try {
+    if (!auth.currentUser) {
+      throw new Error('يجب تسجيل الدخول بحساب المالك أو موظف لديه صلاحية إدارة الكتالوج.');
+    }
     await setDoc(
-      doc(db, 'platformConfig', 'catalog'),
+      ref,
       {
         ...config,
-        updatedBy: auth.currentUser?.email || OWNER_DISPLAY_EMAIL,
+        updatedBy: auth.currentUser.email || OWNER_DISPLAY_EMAIL,
         updatedAt: serverTimestamp(),
       },
       { merge: true }
     );
+    const saved = await getDoc(ref);
+    if (!saved.exists()) {
+      throw new Error('لم يتم العثور على إعدادات الكتالوج بعد الحفظ. أعد المحاولة وتحقق من صلاحيات Firestore.');
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'platformConfig/catalog');
   }
