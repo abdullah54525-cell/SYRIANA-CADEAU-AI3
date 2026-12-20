@@ -822,7 +822,7 @@ export async function savePlatformCatalog(config: PlatformCatalogConfig): Promis
 
   const apiUrl = (import.meta.env.VITE_ORDER_API_URL || 'https://syriana-cadeau-order-api-mhwe.onrender.com')
     .trim()
-    .replace(/\\/$/, '');
+    .replace(/\/$/, '');
   try {
     const token = await user.getIdToken();
     const response = await fetch(`${apiUrl}/v1/platform/catalog`, {
