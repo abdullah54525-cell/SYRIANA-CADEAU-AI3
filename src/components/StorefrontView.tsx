@@ -472,7 +472,7 @@ export function StorefrontView({
       onSelectDeliveryCity(getDefaultDeliveryCity(governorateId || selectedGovernorate.id));
     }
     const chosenStore = publicStores.find((store) => store.storeId === storeId);
-    setSelectedCategory(chosenStore?.category || 'all');
+    setSelectedCategory(chosenStore?.categorySectionId || chosenStore?.category || 'all');
     setAudience('all');
     setSelectedStoreFilter(storeId || 'all');
     setShowInlineStorefront(true);
