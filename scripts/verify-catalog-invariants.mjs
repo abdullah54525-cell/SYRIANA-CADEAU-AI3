@@ -48,5 +48,18 @@ assert.match(panel, /const removeCustomCategory = async \(categoryId: string\)[\
 assert.match(panel, /type="url" dir="ltr" value=\{newCategoryImage\}/, 'Custom category images must support a direct URL when Storage uploads are unavailable.');
 assert.match(ownerPortal, /platformCatalog\?\.customCategories/, 'The owner store creation form must offer custom categories.');
 assert.match(media, /MAX_IMAGE_BYTES = 5 \* 1024 \* 1024/, 'Image upload size must stay below the Storage rules limit.');
+assert.match(panel, /const categoryRows = draft\.categoryRows \?\? DEFAULT_CATEGORY_ROWS/, 'An intentionally empty group list must remain empty instead of recreating default groups.');
+assert.match(panel, /const next = \{ \.\.\.draft, categoryRows: categoryRows\.filter\(\(item\) => item\.id !== row\.id\) \}; void persistConfig\(next/, 'Deleting a display group must persist the deletion immediately.');
+assert.match(panel, /const saved = await onImage\(image\);[\s\S]*?if \(saved === false\) return/, 'Image upload must not report success when saving its URL failed.');
+const contentPanel = fs.readFileSync('src/components/PlatformContentPanel.tsx', 'utf8');
+assert.match(contentPanel, /offerGroups: content\.offerGroups \|\| \[\]/, 'Deleting the last offer group must not recreate a default group.');
+assert.match(contentPanel, /const next = \{ \.\.\.draft, offerGroups: \(draft\.offerGroups \|\| \[\]\)\.filter\(\(item\) => item\.id !== group\.id\) \};[\s\S]*?onSave\(next\)/, 'Offer-group deletion must be committed to Firestore.');
+const home = fs.readFileSync('src/components/SyrianRedesignedHome.tsx', 'utf8');
+assert.doesNotMatch(home, /CURATED_GIFT_GALLERY|CATEGORY_CARDS\.filter/, 'The customer homepage must not inject demo offers or fixed demo sections.');
+assert.match(home, /platformCatalog\?\.categoryRows \?\?/, 'An intentionally empty category-group list must be respected.');
+const storefront = fs.readFileSync('src/components/StorefrontView.tsx', 'utf8');
+assert.doesNotMatch(storefront, /getFlagshipProductsForGovernorate|CATEGORY_SUBCATEGORIES/, 'The customer storefront must not show seeded products or hard-coded fake subcategories.');
+assert.match(storefront, /const allProductsInSelection = useMemo\(\(\) => liveGovernorateProducts\.filter/, 'Category product counts must come only from live merchant products.');
+
 
 console.log('Catalog checks passed: 14 Syrian governorates, dynamic city selection, immediate catalog saves, custom categories, image limits, and destination highlights.');
