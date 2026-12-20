@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createHash, randomUUID } from 'node:crypto';
 import { createCloudinarySignature } from './cloudinary-signature.mjs';
+import { resolveStoreImageFolder } from './cloudinary-upload-policy.mjs';
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
@@ -91,14 +92,15 @@ app.post('/v1/media/signature', requireFirebaseUser, async (req, res) => {
       if (!isOwner && !staffCanManageCatalog && !isMerchantOwner) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
       folder = `syriana-cadeau/stores/${storeId}/products`;
     } else if (area === 'store') {
-      if (isOwner || staffCanManageCatalog) {
-        folder = `syriana-cadeau/platform/${user.uid}/stores/${entityId}`;
-      } else {
-        if (entityId !== user.uid) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
-        const profileSnap = await db.collection('users').doc(user.uid).get();
-        if (!profileSnap.exists || profileSnap.data()?.role !== 'merchant') return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
-        folder = `syriana-cadeau/merchant-applications/${user.uid}/store`;
-      }
+      const profileSnap = isOwner || staffCanManageCatalog ? null : await db.collection('users').doc(user.uid).get();
+      folder = resolveStoreImageFolder({
+        isOwner,
+        staffCanManageCatalog,
+        userUid: user.uid,
+        entityId,
+        profileRole: profileSnap?.exists ? profileSnap.data()?.role : null,
+      });
+      if (!folder) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
     } else {
       if (!isOwner && !staffCanManageCatalog) return res.status(403).json({ error: 'IMAGE_UPLOAD_FORBIDDEN' });
       folder = `syriana-cadeau/platform/${user.uid}/${area}/${entityId}`;
