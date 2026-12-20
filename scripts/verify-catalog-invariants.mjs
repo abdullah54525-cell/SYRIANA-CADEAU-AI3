@@ -54,9 +54,9 @@ assert.match(panel, /const saved = await onImage\(image\);[\s\S]*?if \(saved ===
 const contentPanel = fs.readFileSync('src/components/PlatformContentPanel.tsx', 'utf8');
 assert.match(contentPanel, /offerGroups: content\.offerGroups \|\| \[\]/, 'Deleting the last offer group must not recreate a default group.');
 assert.match(contentPanel, /const next = \{ \.\.\.draft, offerGroups: \(draft\.offerGroups \|\| \[\]\)\.filter\(\(item\) => item\.id !== group\.id\) \};[\s\S]*?onSave\(next\)/, 'Offer-group deletion must be committed to Firestore.');
-const home = fs.readFileSync('src/components/SyrianRedesignedHome.tsx', 'utf8');
-assert.doesNotMatch(home, /CURATED_GIFT_GALLERY|CATEGORY_CARDS\.filter/, 'The customer homepage must not inject demo offers or fixed demo sections.');
-assert.match(home, /platformCatalog\?\.categoryRows \?\?/, 'An intentionally empty category-group list must be respected.');
+const homePage = fs.readFileSync('src/components/SyrianRedesignedHome.tsx', 'utf8');
+assert.doesNotMatch(homePage, /CURATED_GIFT_GALLERY|CATEGORY_CARDS\.filter/, 'The customer homepage must not inject demo offers or fixed demo sections.');
+assert.match(homePage, /platformCatalog\?\.categoryRows \?\?/, 'An intentionally empty category-group list must be respected.');
 const storefront = fs.readFileSync('src/components/StorefrontView.tsx', 'utf8');
 assert.doesNotMatch(storefront, /getFlagshipProductsForGovernorate|CATEGORY_SUBCATEGORIES/, 'The customer storefront must not show seeded products or hard-coded fake subcategories.');
 assert.match(storefront, /const allProductsInSelection = useMemo\(\(\) => liveGovernorateProducts\.filter/, 'Category product counts must come only from live merchant products.');
