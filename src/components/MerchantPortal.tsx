@@ -172,9 +172,20 @@ export function MerchantPortal({
     { id: 'shopping', title: { ar: 'الإلكترونيات والتسوق', en: 'Electronics & Shopping' }, categoryIds: ['home_supplies', 'electronics_telecom', 'gift_stores'], visible: true, order: 1 },
     { id: 'food', title: { ar: 'المطاعم والمناسبات', en: 'Restaurants & Occasions' }, categoryIds: ['restaurants_cafes', 'flowers_cakes_sweets', 'cleaning_companies'], visible: true, order: 2 },
   ];
-  const merchantSections = (platformCatalog?.customCategories || []).filter((section) =>
+  const allMerchantSections = (platformCatalog?.customCategories || []).filter((section) =>
     section.parentCategoryId === category || merchantCategoryRows.find((row) => row.id === category)?.categoryIds?.includes(section.parentCategoryId || '')
-  ).filter((section) => !(platformCatalog?.hiddenCategoryIds || []).includes(section.id));
+  );
+  const merchantSections = (allMerchantSections.length ? allMerchantSections : CATEGORY_CARDS
+    .filter((item) => merchantCategoryRows.find((row) => row.id === category)?.categoryIds?.includes(item.id))
+    .map((item) => ({ id: item.id, label: platformCatalog?.categoryLabels?.[item.id] || STORE_CATEGORY_LABELS[item.id as StoreCategory] || item.label, subLabel: item.label, image: platformCatalog?.categoryImages?.[item.id] || item.image, parentCategoryId: category })))
+    .filter((section) => !(platformCatalog?.hiddenCategoryIds || []).includes(section.id));
+  const allSectionsForCategory = (categoryId: string) => {
+    const row = merchantCategoryRows.find((item) => item.id === categoryId);
+    const configured = (platformCatalog?.customCategories || []).filter((section) =>
+      section.parentCategoryId === categoryId || row?.categoryIds?.includes(section.parentCategoryId || '')
+    );
+    return configured.length ? configured : CATEGORY_CARDS.filter((item) => row?.categoryIds?.includes(item.id)).map((item) => ({ id: item.id }));
+  };
 
   useEffect(() => {
     setCity(selectedGov.cities[0]?.[lang] || selectedGov.name[lang]);
@@ -1093,7 +1104,7 @@ export function MerchantPortal({
 
             <div>
               <label className="block text-xs font-medium text-[#5B554E] mb-1">{lang === 'ar' ? 'الكاتجوري الرئيسية' : 'Main category'}</label>
-              <select value={category} onChange={(e) => { const nextId = e.target.value; setCategory(nextId); const firstSection = merchantSections.find((section) => section.parentCategoryId === nextId || merchantCategoryRows.find((row) => row.id === nextId)?.categoryIds?.includes(section.parentCategoryId || '')); setCategorySectionId(firstSection?.id || ''); }} className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg" required>
+              <select value={category} onChange={(e) => { const nextId = e.target.value; setCategory(nextId); const firstSection = allSectionsForCategory(nextId)[0]; setCategorySectionId(firstSection?.id || ''); }} className="w-full px-3.5 py-2.5 text-sm bg-[#F4F2EC] border border-[#CBC5B7] rounded-lg" required>
                 {merchantCategoryRows.map((row) => <option key={row.id} value={row.id}>{row.title[lang]}</option>)}
               </select>
             </div>
