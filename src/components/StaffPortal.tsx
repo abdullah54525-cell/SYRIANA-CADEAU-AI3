@@ -16,7 +16,6 @@ import {
   createStaffActivationRequest,
   fetchMyStaffActivationRequest,
   loginUserWithEmail,
-  loginWithGoogle,
   logoutUser,
   registerMerchantStore,
   removeStoreByStaffOrOwner,
@@ -163,8 +162,8 @@ export function StaffPortal({
             </h1>
             <p className="text-sm text-[#5B554E]">
               {lang === 'ar'
-                ? 'سجّل دخولك بالإيميل وكلمة السر التي أنشأها المالك لك، أو عبر حساب Google المصرّح له.'
-                : 'Sign in using the email & password assigned by the owner, or with your authorized Google account.'}
+                ? 'سجّل دخولك باستخدام البريد الإلكتروني وكلمة المرور التي أنشأها المالك لك.'
+                : 'Sign in using the email and password assigned by the owner.'}
             </p>
           </div>
 
@@ -209,18 +208,6 @@ export function StaffPortal({
             </button>
           </form>
 
-          <div className="space-y-2">
-
-
-            <button
-              type="button"
-              disabled={authBusy}
-              onClick={() => void loginWithGoogle('customer')}
-              className="w-full py-2.5 text-sm font-medium border border-[#CBC5B7] rounded-xl hover:border-[#0D5D43] cursor-pointer transition-colors"
-            >
-              {lang === 'ar' ? 'الدخول بحساب Google' : 'Sign In with Google'}
-            </button>
-          </div>
         </div>
       </section>
     );
