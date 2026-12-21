@@ -31,8 +31,6 @@ import {
   fetchAllUsersForOwner,
   fetchScaleCounts,
   loginUserWithEmail,
-  loginWithGoogle,
-  loginOwnerWithGoogleRedirect,
   logoutUser,
   registerMerchantStore,
   removeStaffPermission,
@@ -347,19 +345,6 @@ export function OwnerAdminPortal({
 
   const pendingStores = useMemo(() => stores.filter((s) => s.status === 'pending'), [stores]);
 
-  const handleOwnerGoogleSignIn = async () => {
-    setAuthError('');
-    setAuthLoading(true);
-    try {
-      localStorage.setItem('sc_owner_login_intent', '1');
-      await loginOwnerWithGoogleRedirect();
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر التحقق من حساب المالك.' : 'Owner verification failed.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
   const handleOwnerEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -411,20 +396,6 @@ export function OwnerAdminPortal({
             </div>
           )}
 
-          <div className="space-y-3">
-            <button
-              type="button"
-              disabled={authLoading}
-              onClick={() => void handleOwnerGoogleSignIn()}
-              className="w-full py-3 text-sm font-bold bg-[#0D5D43] text-white rounded-xl hover:bg-[#094733] transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2 shadow-sm"
-            >
-              <Crown className="w-4 h-4 text-[#D4AF37]" />
-              <span>{lang === 'ar' ? 'الدخول السريع بحساب Google للمالك' : 'Owner Sign In with Google'}</span>
-            </button>
-
-
-          </div>
-
           <div className="relative flex py-1 items-center">
             <div className="grow border-t border-[#DCD7CB]" />
             <span className="shrink mx-3 text-[11px] text-[#5B554E]">
@@ -471,8 +442,8 @@ export function OwnerAdminPortal({
           <div className="space-y-2 rounded-lg border border-[#E4E0D5] bg-[#F8F6EF] p-3 text-[11px] leading-relaxed text-[#4B4E52]">
             <p>
               {lang === 'ar'
-                ? 'إذا كان حساب المالك مسجلاً عبر Google فقط فلن يعمل الدخول بالرقم السري. استخدم زر «الدخول السريع بحساب Google» بالأعلى، أو اطلب رابط تعيين كلمة مرور الآن.'
-                : 'If the owner account was created with Google only, the password field will not work. Use the Google button above, or request a password setup link below.'}
+                ? 'استخدم البريد الإلكتروني وكلمة المرور للدخول. إذا لم تكن كلمة المرور مفعّلة لحسابك، أرسل رابط تعيين كلمة مرور إلى بريد المالك.'
+                : 'Sign in with your email and password. If your password is not set, send a password setup link to the owner email.'}
             </p>
             <button
               type="button"
