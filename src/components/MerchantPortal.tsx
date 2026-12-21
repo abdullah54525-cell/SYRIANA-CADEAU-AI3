@@ -30,7 +30,6 @@ import {
   deleteStoreProduct,
   activateMerchantRoleForCurrentUser,
   loginUserWithEmail,
-  loginWithGoogle,
   logoutUser,
   registerMerchantStore,
   registerUserWithEmail,
@@ -336,19 +335,6 @@ export function MerchantPortal({
       }
     } catch (err) {
       setAuthError(readableAuthError(err));
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleGoogleMerchantSignIn = async () => {
-    setAuthError('');
-    setAuthBusy(true);
-    try {
-      const p = await loginWithGoogle('merchant');
-      onProfileUpdated(p);
-    } catch (error) {
-      setAuthError(readableAuthError(error));
     } finally {
       setAuthBusy(false);
     }
@@ -739,18 +725,6 @@ export function MerchantPortal({
             </button>
           </form>
 
-          <div className="space-y-2">
-
-
-            <button
-              type="button"
-              disabled={authBusy}
-              onClick={() => void handleGoogleMerchantSignIn()}
-              className="w-full py-2.5 text-sm font-medium border border-[#CBC5B7] rounded-xl hover:border-[#0D5D43] cursor-pointer transition-colors"
-            >
-              {lang === 'ar' ? 'الدخول بحساب Google' : 'Continue with Google'}
-            </button>
-          </div>
         </div>
       </section>
     );
