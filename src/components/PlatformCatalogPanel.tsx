@@ -1,6 +1,6 @@
 import { ImagePlus, MapPin, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { SYRIAN_GOVERNORATES } from '../data/catalog';
+import { CATEGORY_CARDS, SYRIAN_GOVERNORATES } from '../data/catalog';
 import { Governorate, Language, LocalizedText, PlatformCatalogConfig, Store } from '../types';
 import { uploadImageFromDevice } from '../services/mediaService';
 
