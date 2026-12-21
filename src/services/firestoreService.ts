@@ -3,12 +3,9 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   getAuth,
-  GoogleAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -240,74 +237,6 @@ export async function activateMerchantRoleForCurrentUser(): Promise<UserProfile>
     throw new Error('This account role cannot register a merchant store. Use the staff or owner console.');
   }
   return profile;
-}
-
-export async function loginWithGoogle(defaultRole: 'customer' | 'merchant' = 'customer'): Promise<UserProfile> {
-  try {
-    const provider = new GoogleAuthProvider();
-    const cred = await signInWithPopup(auth, provider);
-    const existing = await fetchUserProfile(cred.user.uid);
-    if (existing) {
-      if (isOwnerEmail(cred.user.email)) {
-        await ensureOwnerAdminDoc(cred.user.uid, cred.user.email);
-        if (existing.role !== 'owner') {
-          await setDoc(doc(db, 'users', cred.user.uid), {
-            role: 'owner',
-            email: (cred.user.email || OWNER_DISPLAY_EMAIL).toLowerCase(),
-            updatedAt: serverTimestamp(),
-          }, { merge: true });
-          const ownerProfile = await fetchUserProfile(cred.user.uid);
-          if (!ownerProfile) throw new Error('Owner profile could not be refreshed after role repair.');
-          return ownerProfile;
-        }
-      }
-      if (defaultRole === 'merchant' && existing.role === 'customer') {
-        await updateDoc(doc(db, 'users', cred.user.uid), {
-          role: 'merchant',
-          updatedAt: serverTimestamp(),
-        });
-        const upgraded = await fetchUserProfile(cred.user.uid);
-        if (!upgraded) throw new Error('Merchant profile could not be refreshed after role activation.');
-        return upgraded;
-      }
-      if (defaultRole === 'merchant' && existing.role !== 'merchant' && existing.role !== 'owner') {
-        throw new Error('This account role cannot register a merchant store. Use the staff or owner console.');
-      }
-      return existing;
-    }
-
-    const role: UserRole = isOwnerEmail(cred.user.email) ? 'owner' : defaultRole;
-    const profile: UserProfile = {
-      uid: cred.user.uid,
-      role,
-      fullName: cred.user.displayName || cred.user.email?.split('@')[0] || '',
-      email: (cred.user.email || '').toLowerCase(),
-      phone: cred.user.phoneNumber || '',
-      residenceLocation: '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-    try {
-      await setDoc(doc(db, 'users', cred.user.uid), profile);
-      if (role === 'owner') {
-        await ensureOwnerAdminDoc(cred.user.uid, profile.email);
-      }
-    } catch (error) {
-      // Never report a successful Google sign-in profile when Firestore rejected it.
-      handleFirestoreError(error, OperationType.WRITE, `users/${cred.user.uid}`);
-    }
-    return profile;
-  } catch (error) {
-    console.warn('Firebase Google sign in failed; no local/demo account was created.', error);
-    throw error;
-  }
-}
-
-/** Same-origin Google sign-in used by the owner console. */
-export async function loginOwnerWithGoogleRedirect(): Promise<void> {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  await signInWithRedirect(auth, provider);
 }
 
 export async function logoutUser(): Promise<void> {
