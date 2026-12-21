@@ -1,12 +1,18 @@
-import { auth, storage } from '../firebase';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { auth } from '../firebase';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-
-type UploadArea = 'catalog' | 'content' | 'products' | 'store';
+const ORDER_API_URL = (import.meta.env.VITE_ORDER_API_URL || 'https://syriana-cadeau-order-api-mhwe.onrender.com').trim().replace(/\/$/, '');
 
 type UploadArea = 'catalog' | 'content' | 'products' | 'store';
+
+interface UploadSignature {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  publicId: string;
+  signature: string;
+}
 
 async function prepareImage(file: File): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new Error('يرجى اختيار ملف صورة فقط.');
@@ -39,25 +45,62 @@ async function prepareImage(file: File): Promise<Blob> {
   });
 }
 
+async function requestUploadSignature(area: UploadArea, entityId: string): Promise<UploadSignature> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('يجب تسجيل الدخول قبل رفع الصور.');
+  const idToken = await user.getIdToken();
+  const response = await fetch(`${ORDER_API_URL}/v1/media/signature`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      area,
+      entityId: entityId.trim().replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100) || 'shared',
+      ...(area === 'products' ? { storeId: entityId } : {}),
+    }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const code = typeof result.error === 'string' ? result.error : 'IMAGE_UPLOAD_AUTHORIZATION_FAILED';
+    if (code === 'IMAGE_STORAGE_NOT_CONFIGURED') {
+      throw new Error('خدمة Cloudinary لم تُربط بالخادم بعد. أضف بيانات Cloudinary السرية إلى إعدادات Render.');
+    }
+    if (code === 'IMAGE_UPLOAD_FORBIDDEN') throw new Error('ليس لديك صلاحية رفع الصور لهذا القسم أو المتجر.');
+    throw new Error(code);
+  }
+  return result as UploadSignature;
+}
+
 export async function uploadImageFromDevice(
   file: File,
   area: UploadArea,
   entityId = 'shared'
 ): Promise<string> {
-  const user = auth.currentUser;
-  if (!user) throw new Error('يجب تسجيل الدخول قبل رفع الصور.');
   const blob = await prepareImage(file);
-  const safeEntity = entityId.trim().replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80) || 'shared';
-  const objectRef = ref(storage, `platform/${user.uid}/${area}/${safeEntity}-${Date.now()}.jpg`);
-  try {
-    await uploadBytes(objectRef, blob, { contentType: 'image/jpeg', cacheControl: 'public,max-age=31536000' });
-    return await getDownloadURL(objectRef);
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'storage/unauthorized') throw new Error('رفض Firebase Storage رفع الصورة. تحقق من توثيق بريد المالك ونشر قواعد Storage.');
-    if (code === 'storage/bucket-not-found') throw new Error('حاوية Firebase Storage غير مفعّلة أو غير موجودة في المشروع.');
-    throw error;
+  const signed = await requestUploadSignature(area, entityId);
+  const form = new FormData();
+  form.append('file', blob, 'image.jpg');
+  form.append('api_key', signed.apiKey);
+  form.append('timestamp', String(signed.timestamp));
+  form.append('folder', signed.folder);
+  form.append('public_id', signed.publicId);
+  form.append('signature', signed.signature);
+
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/image/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof result.error?.message === 'string' ? result.error.message : 'فشل رفع الصورة إلى Cloudinary.');
   }
+  const url = typeof result.secure_url === 'string' ? result.secure_url : '';
+  if (!url.startsWith('https://res.cloudinary.com/')) {
+    throw new Error('أعاد مخزن الصور رابطاً غير صالح؛ لم يتم حفظ الصورة.');
+  }
+  return url;
 }
 
 // Images are stored in Cloudinary. Removing a reference from Firestore does not
