@@ -910,6 +910,18 @@ export async function updateStoreGovernance(params: {
   }
 }
 
+export async function updateStoreImage(storeId: string, imageUrl: string): Promise<void> {
+  if (!storeId || !imageUrl.startsWith('https://')) throw new Error('رابط صورة المتجر غير صالح.');
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'stores', storeId), { storeImageUrl: imageUrl, updatedAt: serverTimestamp() });
+    batch.set(doc(db, 'storePublicProfiles', storeId), { storeImageUrl: imageUrl, updatedAt: serverTimestamp() }, { merge: true });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `stores/${storeId}/storeImageUrl`);
+  }
+}
+
 export async function renameGovernorateCity(governorateId: string, oldCityNames: string[], newCityName: string): Promise<void> {
   const oldNames = new Set(oldCityNames.map((name) => name.trim().toLocaleLowerCase()).filter(Boolean));
   const nextCity = newCityName.trim();
