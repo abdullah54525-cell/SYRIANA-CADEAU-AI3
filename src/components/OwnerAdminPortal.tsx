@@ -45,6 +45,7 @@ import {
   subscribeAllPayouts,
   subscribeAllStores,
   syncPublicStoreDirectory,
+  updateStoreImage,
   subscribeIssuesForStaffOrOwner,
   updateStoreGovernance,
   reassignStoresToCategory,
@@ -58,6 +59,7 @@ import { ChatBoardStoreManagement } from './ChatBoardStoreManagement';
 import { CustomerChatMonitor } from './CustomerChatMonitor';
 import { PlatformCatalogPanel } from './PlatformCatalogPanel';
 import { PlatformContentPanel } from './PlatformContentPanel';
+import { uploadImageFromDevice } from '../services/mediaService';
 import {
   AppUser,
   Currency,
@@ -1617,7 +1619,10 @@ export function OwnerAdminPortal({
                   key={st.storeId}
                   className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
-                  {st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-16 w-16 shrink-0 rounded-lg border border-[#DCD7CB] object-cover" />}
+                  <div className="flex items-center gap-2">
+                    {st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-16 w-16 shrink-0 rounded-lg border border-[#DCD7CB] object-cover" />}
+                    <label className="cursor-pointer rounded-lg border border-[#007A3D] px-2 py-1.5 text-[10px] font-bold text-[#007A3D]">{lang === 'ar' ? 'تغيير صورة المتجر' : 'Change store image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return; void (async () => { try { const imageUrl = await uploadImageFromDevice(file, 'store', st.storeId); await updateStoreImage(st.storeId, imageUrl); } catch (error) { window.alert(error instanceof Error ? error.message : 'Image update failed'); } })(); }} /></label>
+                  </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="font-semibold text-sm text-[#141517]">
                       {st.storeName} · <span className="text-[#007A3D]">{st.ownerName}</span>
