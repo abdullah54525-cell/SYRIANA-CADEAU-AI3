@@ -6,7 +6,6 @@ import { SYRIAN_GOVERNORATES } from '../data/catalog';
 import { formatMoney } from '../data/translations';
 import {
   loginUserWithEmail,
-  loginWithGoogle,
   logoutUser,
   registerUserWithEmail,
   reportOrderIssue,
@@ -200,19 +199,6 @@ export function CustomerPortal({
       setAuthError(error instanceof Error ? error.message : 'Biometric setup failed');
     } finally {
       setBioBusy(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    setAuthError('');
-    setAuthLoading(true);
-    try {
-      const p = await loginWithGoogle('customer');
-      onProfileUpdated(p);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google Sign-In failed');
-    } finally {
-      setAuthLoading(false);
     }
   };
 
@@ -456,14 +442,6 @@ export function CustomerPortal({
               <p className="text-[11px] text-center font-semibold text-[#0D5D43]">{bioMsg}</p>
             )}
 
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={authLoading}
-              className="w-full py-2.5 text-sm font-medium bg-white border border-[#D8CFC0] text-[#141517] rounded-xl hover:border-[#0D5D43] transition-colors cursor-pointer"
-            >
-              {lang === 'ar' ? 'الدخول السريع بحساب Google' : 'Continue with Google'}
-            </button>
           </div>
         </div>
       </section>
