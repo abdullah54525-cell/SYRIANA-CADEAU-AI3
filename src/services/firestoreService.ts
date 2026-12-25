@@ -896,22 +896,28 @@ export async function reassignStoresToCategory(storeIds: string[], categoryId: s
 }
 
 export async function removeStoreByStaffOrOwner(storeId: string): Promise<void> {
-  while (true) {
-    const products = await getDocs(query(collection(db, 'products'), where('storeId', '==', storeId), limit(400)));
-    if (products.empty) break;
-    const batch = writeBatch(db);
-    products.docs.forEach((product) => batch.delete(product.ref));
-    await batch.commit();
-  }
+  const cleanStoreId = sanitizeId(storeId);
+  if (!cleanStoreId) throw new Error('معرّف المتجر غير صالح.');
   try {
-    // Remove the private store record and its public directory profile atomically.
-    // Staff deletion is permitted only when the matching store is removed in the same batch.
+    // Delete products in bounded batches first. Keep the store record until all
+    // dependent product deletions succeed so a failed operation is visible/retryable.
+    while (true) {
+      const products = await getDocs(
+        query(collection(db, 'products'), where('storeId', '==', cleanStoreId), limit(400))
+      );
+      if (products.empty) break;
+      const batch = writeBatch(db);
+      products.docs.forEach((product) => batch.delete(product.ref));
+      await batch.commit();
+    }
+
     const batch = writeBatch(db);
-    batch.delete(doc(db, 'stores', storeId));
-    batch.delete(doc(db, 'storePublicProfiles', storeId));
+    batch.delete(doc(db, 'stores', cleanStoreId));
+    batch.delete(doc(db, 'storePublicProfiles', cleanStoreId));
     await batch.commit();
   } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `stores/${storeId}`);
+    handleFirestoreError(error, OperationType.DELETE, `stores/${cleanStoreId}`);
+    throw error;
   }
 }
 
