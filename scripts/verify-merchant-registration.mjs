@@ -14,8 +14,8 @@ assert.match(merchant, /setStoreRegistrationBusy\(true\)/,
   'Store registration must show a pending state.');
 assert.match(merchant, /disabled=\{storeRegistrationBusy\}/,
   'Store registration must prevent duplicate submissions.');
-assert.match(merchant, /const handleGoogleMerchantSignIn = async/,
-  'Google merchant sign-in errors must be handled.');
+assert.doesNotMatch(merchant, /GoogleAuthProvider|loginWithGoogle|handleGoogleMerchantSignIn|Continue with Google|الدخول بحساب Google/,
+  'Merchant authentication must use email and password only.');
 assert.match(merchant, /min="0\.01"[\s\S]*?step="0\.01"[\s\S]*?value=\{editProdPrice\}/,
   'Editing an existing product must allow decimal prices.');
 assert.match(merchant, /setEditProdAudience\(prod\.audience \|\| 'unisex'\)/,
@@ -36,8 +36,8 @@ assert.match(merchant, /activateMerchantRoleForCurrentUser\(\)/,
   'Existing customer accounts signing into the merchant portal must be upgraded before store registration.');
 assert.match(service, /export async function activateMerchantRoleForCurrentUser/,
   'Email-based merchant login must have a safe customer-to-merchant activation path.');
-assert.match(service, /defaultRole === 'merchant' && existing\.role === 'customer'[\s\S]*?role: 'merchant'/,
-  'Existing Google customer profiles must be upgraded when entering the merchant portal.');
+assert.match(service, /export async function activateMerchantRoleForCurrentUser[\s\S]*?profile\.role === 'customer'[\s\S]*?role: 'merchant'/,
+  'Existing email-authenticated customer profiles must be upgraded before merchant store registration.');
 assert.match(merchant, /!activeStore \|\| showAddAnotherStore/,
   'New merchants without a store must see the first-store registration form.');
 assert.match(service, /const cleanEmail = params\.email\.trim\(\)\.toLowerCase\(\)/,
@@ -45,7 +45,7 @@ assert.match(service, /const cleanEmail = params\.email\.trim\(\)\.toLowerCase\(
 assert.match(service, /await deleteUser\(cred\.user\)/,
   'A newly created Auth identity must be rolled back if its Firestore profile cannot be created.');
 assert.match(service, /handleFirestoreError\(error, OperationType\.WRITE, `users\/\$\{cred\.user\.uid\}`\)/,
-  'Google profile creation failures must be surfaced rather than silently reported as successful.');
+  'Email profile creation failures must be surfaced rather than silently reported as successful.');
 assert.match(service, /export async function registerMerchantStore\(/,
   'Merchant store registration must use the Firestore service layer.');
 assert.match(merchant, /categorySectionId/,

@@ -141,6 +141,10 @@ export function OwnerAdminPortal({
   const [adminRecords, setAdminRecords] = useState<Array<{ uid: string; email: string }>>([]);
   const [activationRequests, setActivationRequests] = useState<StaffActivationRequest[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
+  const [storeActionMessage, setStoreActionMessage] = useState('');
+  const [storeActionBusyId, setStoreActionBusyId] = useState('');
+  const [storeImageBusyId, setStoreImageBusyId] = useState('');
+  const [pendingStoreDelete, setPendingStoreDelete] = useState<{ storeId: string; storeName: string } | null>(null);
   const [privateFinanceByStore, setPrivateFinanceByStore] = useState<Record<string, StorePrivateFinance>>({});
   const [financeMigrationStatus, setFinanceMigrationStatus] = useState('');
   const [financeMigrationBusy, setFinanceMigrationBusy] = useState(false);
@@ -685,6 +689,36 @@ export function OwnerAdminPortal({
       setStoreFeedbackMsg(error instanceof Error ? error.message : String(error));
     } finally {
       setStoreSaving(false);
+    }
+  };
+
+  const handleStoreImageUpload = async (file: File | undefined, storeId: string) => {
+    if (!file || storeImageBusyId) return;
+    setStoreImageBusyId(storeId);
+    setStoreActionMessage(lang === 'ar' ? 'جارٍ رفع صورة المتجر...' : 'Uploading store image...');
+    try {
+      const imageUrl = await uploadImageFromDevice(file, 'store', storeId);
+      await updateStoreImage(storeId, imageUrl);
+      setStoreActionMessage(lang === 'ar' ? 'تم رفع صورة المتجر وحفظها بنجاح.' : 'Store image uploaded and saved.');
+    } catch (error) {
+      setStoreActionMessage(error instanceof Error ? error.message : (lang === 'ar' ? 'تعذر رفع صورة المتجر.' : 'Store image upload failed.'));
+    } finally {
+      setStoreImageBusyId('');
+    }
+  };
+
+  const handleDeleteStore = async (storeId: string, storeName: string) => {
+    if (storeActionBusyId) return;
+    setStoreActionBusyId(storeId);
+    setStoreActionMessage(lang === 'ar' ? 'جارٍ حذف المتجر ومنتجاته...' : 'Deleting store and its products...');
+    try {
+      await removeStoreByStaffOrOwner(storeId);
+      setPendingStoreDelete(null);
+      setStoreActionMessage(lang === 'ar' ? `تم حذف متجر "${storeName}" بنجاح.` : `Store "${storeName}" was deleted successfully.`);
+    } catch (error) {
+      setStoreActionMessage(error instanceof Error ? error.message : (lang === 'ar' ? 'تعذر حذف المتجر. لم يتم تأكيد الحذف.' : 'Store deletion failed. The deletion was not confirmed.'));
+    } finally {
+      setStoreActionBusyId('');
     }
   };
 
@@ -1582,6 +1616,7 @@ export function OwnerAdminPortal({
               </form>
             )}
 
+            {storeActionMessage && <div role="status" aria-live="polite" className="mb-3 rounded-lg border border-[#C6DDD1] bg-[#EAF4EE] p-3 text-xs font-semibold text-[#073B21]">{storeActionMessage}</div>}
             <div dir="ltr" className="grid gap-4 xl:grid-cols-2">
               <section dir={lang === 'ar' ? 'rtl' : 'ltr'} className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
                 <h3 className="mb-2 font-bold text-sm text-amber-900">{lang === 'ar' ? `متاجر بانتظار الاعتماد (${pendingStores.length})` : `Pending approval (${pendingStores.length})`}</h3>
@@ -1592,7 +1627,7 @@ export function OwnerAdminPortal({
                 >
                   <div className="flex items-center gap-2">
                     {st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-16 w-16 shrink-0 rounded-lg border border-[#DCD7CB] object-cover" />}
-                    <label className="cursor-pointer rounded-lg border border-[#007A3D] px-2 py-1.5 text-[10px] font-bold text-[#007A3D]">{lang === 'ar' ? 'تغيير صورة المتجر' : 'Change store image'}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return; void (async () => { try { const imageUrl = await uploadImageFromDevice(file, 'store', st.storeId); await updateStoreImage(st.storeId, imageUrl); } catch (error) { window.alert(error instanceof Error ? error.message : 'Image update failed'); } })(); }} /></label>
+                    <label className={`cursor-pointer rounded-lg border border-[#007A3D] px-2 py-1.5 text-[10px] font-bold text-[#007A3D] ${storeImageBusyId === st.storeId ? 'opacity-60 pointer-events-none' : ''}`}>{storeImageBusyId === st.storeId ? (lang === 'ar' ? 'جارٍ الرفع...' : 'Uploading...') : (lang === 'ar' ? 'تغيير صورة المتجر' : 'Change store image')}<input type="file" accept="image/*" className="hidden" disabled={Boolean(storeImageBusyId)} onChange={(event) => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; void handleStoreImageUpload(file, st.storeId); }} /></label>
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="font-semibold text-sm text-[#141517]">
@@ -1644,19 +1679,18 @@ export function OwnerAdminPortal({
                     >
                       {lang === 'ar' ? 'كشف حساب المتجر' : 'Statement'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
-                          void removeStoreByStaffOrOwner(st.storeId);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#CE1126] bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer"
-                      aria-label={lang === 'ar' ? 'حذف المتجر نهائياً' : 'Delete store permanently'}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
-                    </button>
+                    {pendingStoreDelete?.storeId === st.storeId ? (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-2">
+                        <span className="text-[11px] font-bold text-red-800">{lang === 'ar' ? 'تأكيد حذف المتجر نهائياً؟' : 'Confirm permanent deletion?'}</span>
+                        <button type="button" disabled={Boolean(storeActionBusyId)} onClick={() => void handleDeleteStore(st.storeId, st.storeName)} className="rounded bg-red-700 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50">{storeActionBusyId === st.storeId ? (lang === 'ar' ? 'جارٍ الحذف...' : 'Deleting...') : (lang === 'ar' ? 'نعم، احذف' : 'Yes, delete')}</button>
+                        <button type="button" disabled={Boolean(storeActionBusyId)} onClick={() => setPendingStoreDelete(null)} className="rounded border border-gray-300 bg-white px-3 py-1.5 text-[11px] font-bold text-gray-700">{lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
+                      </div>
+                    ) : (
+                      <button type="button" disabled={Boolean(storeActionBusyId)} onClick={() => setPendingStoreDelete({ storeId: st.storeId, storeName: st.storeName })} className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-[#CE1126] hover:bg-red-100 disabled:opacity-50" aria-label={lang === 'ar' ? 'حذف المتجر نهائياً' : 'Delete store permanently'}>
+                        <Trash2 className="w-4 h-4" />
+                        <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1717,19 +1751,18 @@ export function OwnerAdminPortal({
                     >
                       {lang === 'ar' ? 'كشف حساب المتجر' : 'Statement'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
-                          void removeStoreByStaffOrOwner(st.storeId);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#CE1126] bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer"
-                      aria-label={lang === 'ar' ? 'حذف المتجر نهائياً' : 'Delete store permanently'}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
-                    </button>
+                    {pendingStoreDelete?.storeId === st.storeId ? (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-2">
+                        <span className="text-[11px] font-bold text-red-800">{lang === 'ar' ? 'تأكيد حذف المتجر نهائياً؟' : 'Confirm permanent deletion?'}</span>
+                        <button type="button" disabled={Boolean(storeActionBusyId)} onClick={() => void handleDeleteStore(st.storeId, st.storeName)} className="rounded bg-red-700 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50">{storeActionBusyId === st.storeId ? (lang === 'ar' ? 'جارٍ الحذف...' : 'Deleting...') : (lang === 'ar' ? 'نعم، احذف' : 'Yes, delete')}</button>
+                        <button type="button" disabled={Boolean(storeActionBusyId)} onClick={() => setPendingStoreDelete(null)} className="rounded border border-gray-300 bg-white px-3 py-1.5 text-[11px] font-bold text-gray-700">{lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
+                      </div>
+                    ) : (
+                      <button type="button" disabled={Boolean(storeActionBusyId)} onClick={() => setPendingStoreDelete({ storeId: st.storeId, storeName: st.storeName })} className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-[#CE1126] hover:bg-red-100 disabled:opacity-50" aria-label={lang === 'ar' ? 'حذف المتجر نهائياً' : 'Delete store permanently'}>
+                        <Trash2 className="w-4 h-4" />
+                        <span>{lang === 'ar' ? 'حذف المتجر' : 'Delete store'}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
