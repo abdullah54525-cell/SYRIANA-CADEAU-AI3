@@ -1646,9 +1646,18 @@ export function OwnerAdminPortal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
-                          void removeStoreByStaffOrOwner(st.storeId);
+                      onClick={async () => {
+                        const approved = window.confirm(
+                          lang === 'ar'
+                            ? `هل تريد حذف متجر ${st.storeName} نهائياً؟ سيتم حذف منتجاته أيضاً.`
+                            : `Permanently delete ${st.storeName} and its products?`
+                        );
+                        if (!approved) return;
+                        try {
+                          await removeStoreByStaffOrOwner(st.storeId);
+                          window.alert(lang === 'ar' ? 'تم حذف المتجر ومنتجاته.' : 'Store and products deleted.');
+                        } catch (error) {
+                          window.alert(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر حذف المتجر. تحقق من الصلاحيات والاتصال ثم أعد المحاولة.' : 'Store deletion failed. Check permissions and connection, then retry.');
                         }
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#CE1126] bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer"
@@ -1719,9 +1728,18 @@ export function OwnerAdminPortal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm(lang === 'ar' ? `حذف متجر ${st.storeName} نهائياً؟` : `Permanently delete ${st.storeName}?`)) {
-                          void removeStoreByStaffOrOwner(st.storeId);
+                      onClick={async () => {
+                        const approved = window.confirm(
+                          lang === 'ar'
+                            ? `هل تريد حذف متجر ${st.storeName} نهائياً؟ سيتم حذف منتجاته أيضاً.`
+                            : `Permanently delete ${st.storeName} and its products?`
+                        );
+                        if (!approved) return;
+                        try {
+                          await removeStoreByStaffOrOwner(st.storeId);
+                          window.alert(lang === 'ar' ? 'تم حذف المتجر ومنتجاته.' : 'Store and products deleted.');
+                        } catch (error) {
+                          window.alert(error instanceof Error ? error.message : lang === 'ar' ? 'تعذر حذف المتجر. تحقق من الصلاحيات والاتصال ثم أعد المحاولة.' : 'Store deletion failed. Check permissions and connection, then retry.');
                         }
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#CE1126] bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer"
