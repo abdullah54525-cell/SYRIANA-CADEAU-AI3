@@ -197,6 +197,7 @@ export function PlatformCatalogPanel({ lang, mode = 'governorates', config, stor
   ) => {
     if (!file) return;
     setBusy(true);
+    setMessage(lang === 'ar' ? 'جارٍ تجهيز الصورة ورفعها، يرجى الانتظار...' : 'Preparing and uploading image, please wait...');
     try {
       const image = await uploadImageFromDevice(file, area, entityId);
       const saved = await onImage(image);
