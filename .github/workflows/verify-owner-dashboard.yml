@@ -1,0 +1,37 @@
+name: Verify application
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/owner-media-store-catalog-actions]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: TypeScript checks
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Verify application invariants
+        run: |
+          npm run test:order-safety
+          npm run test:catalog-invariants
+          npm run test:owner-staff-auth
+          npm run test:merchant-registration
+          npm run test:store-product-visibility
+          npm run test:server-upload-security

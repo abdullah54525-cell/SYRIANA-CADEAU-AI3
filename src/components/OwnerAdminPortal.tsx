@@ -1627,7 +1627,7 @@ export function OwnerAdminPortal({
                 >
                   <div className="flex items-center gap-2">
                     {st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-16 w-16 shrink-0 rounded-lg border border-[#DCD7CB] object-cover" />}
-                    <label className={`cursor-pointer rounded-lg border border-[#007A3D] px-2 py-1.5 text-[10px] font-bold text-[#007A3D] ${storeImageBusyId === st.storeId ? 'opacity-60 pointer-events-none' : ''}`}>{storeImageBusyId === st.storeId ? (lang === 'ar' ? 'جارٍ الرفع...' : 'Uploading...') : (lang === 'ar' ? 'تغيير صورة المتجر' : 'Change store image')}<input type="file" accept="image/*" className="hidden" disabled={Boolean(storeImageBusyId)} onChange={(event) => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; void handleStoreImageUpload(file, st.storeId); }} /></label>
+                    <label className={`cursor-pointer rounded-lg border border-[#007A3D] px-2 py-1.5 text-[10px] font-bold text-[#007A3D] ${storeImageBusyId === st.storeId ? 'opacity-60 pointer-events-none' : ''}`}>{storeImageBusyId === st.storeId ? (lang === 'ar' ? 'جارٍ الرفع...' : 'Uploading...') : (lang === 'ar' ? 'تغيير صورة المتجر' : 'Change store image')}<input type="file" accept="image/*" className="block max-w-[190px] text-[10px] text-[#007A3D] file:mr-2 file:rounded file:border-0 file:bg-[#007A3D] file:px-2 file:py-1 file:text-white" disabled={Boolean(storeImageBusyId)} onChange={(event) => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; void handleStoreImageUpload(file, st.storeId); }} /></label>
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="font-semibold text-sm text-[#141517]">
@@ -1703,7 +1703,14 @@ export function OwnerAdminPortal({
                   key={st.storeId}
                   className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1">
+                  <div className="flex items-center gap-3">
+                    {st.storeImageUrl && <img src={st.storeImageUrl} alt={st.storeName} className="h-16 w-16 shrink-0 rounded-lg border border-[#DCD7CB] object-cover" />}
+                    <label className={`cursor-pointer rounded-lg border border-[#007A3D] px-2 py-1.5 text-[10px] font-bold text-[#007A3D] ${storeImageBusyId === st.storeId ? 'opacity-60 pointer-events-none' : ''}`}>
+                      {storeImageBusyId === st.storeId ? (lang === 'ar' ? 'جارٍ الرفع...' : 'Uploading...') : (lang === 'ar' ? 'رفع / تغيير صورة المتجر' : 'Upload / change store image')}
+                      <input type="file" accept="image/*" disabled={Boolean(storeImageBusyId)} className="mt-1 block max-w-[190px] text-[10px] text-[#007A3D] file:mr-2 file:rounded file:border-0 file:bg-[#007A3D] file:px-2 file:py-1 file:text-white" onChange={(event) => { const input = event.currentTarget; const file = input.files?.[0]; input.value = ''; void handleStoreImageUpload(file, st.storeId); }} />
+                    </label>
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="font-semibold text-sm text-[#141517]">
                       {st.storeName} · <span className="text-[#007A3D]">{st.ownerName}</span>
                     </div>

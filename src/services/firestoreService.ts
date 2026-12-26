@@ -896,22 +896,37 @@ export async function reassignStoresToCategory(storeIds: string[], categoryId: s
 }
 
 export async function removeStoreByStaffOrOwner(storeId: string): Promise<void> {
-  while (true) {
-    const products = await getDocs(query(collection(db, 'products'), where('storeId', '==', storeId), limit(400)));
-    if (products.empty) break;
-    const batch = writeBatch(db);
-    products.docs.forEach((product) => batch.delete(product.ref));
-    await batch.commit();
-  }
+  const cleanStoreId = sanitizeId(storeId);
+  if (!cleanStoreId) throw new Error('معرّف المتجر غير صالح.');
+
   try {
-    // Remove the private store record and its public directory profile atomically.
-    // Staff deletion is permitted only when the matching store is removed in the same batch.
+    // Remove every product in bounded batches before removing the store record.
+    // If any batch fails, keep the store record so the operation can be retried safely.
+    while (true) {
+      const products = await getDocs(
+        query(collection(db, 'products'), where('storeId', '==', cleanStoreId), limit(400))
+      );
+      if (products.empty) break;
+      const batch = writeBatch(db);
+      products.docs.forEach((product) => batch.delete(product.ref));
+      await batch.commit();
+    }
+
+    const storeRef = doc(db, 'stores', cleanStoreId);
+    const publicRef = doc(db, 'storePublicProfiles', cleanStoreId);
     const batch = writeBatch(db);
-    batch.delete(doc(db, 'stores', storeId));
-    batch.delete(doc(db, 'storePublicProfiles', storeId));
+    batch.delete(storeRef);
+    batch.delete(publicRef);
     await batch.commit();
+
+    // Confirm the primary record is actually gone; do not report success on a
+    // silent/partial deletion or stale UI state.
+    const remainingStore = await getDoc(storeRef);
+    if (remainingStore.exists()) {
+      throw new Error('لم يؤكد Firestore حذف المتجر. أعد المحاولة أو تحقق من صلاحيات الحساب.');
+    }
   } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `stores/${storeId}`);
+    handleFirestoreError(error, OperationType.DELETE, `stores/${cleanStoreId} and related products`);
   }
 }
 
